@@ -13,9 +13,9 @@
 
 ## 1. Resumen ejecutivo
 - **Objetivo:** crear el proyecto Android y el ring overlay base (arco de batería + 4 puntos de señal + centro Wi-Fi/4G/5G).
-- **Resultado:** proyecto compila y genera APK debug. Pruebas en dispositivo **no ejecutadas (dispositivos no conectados)**.
-- **Veredicto propuesto:** **COMPLETADA CON RESERVAS** — la parte de build está verificada; la validación física (REQ-001/002, criterios de aceptación de F1) queda pendiente de conectar Pixel y Xiaomi.
-- **Riesgos principales:** sin validación en dispositivo no se puede confirmar visibilidad del overlay ni comportamiento de señal/telefonía.
+- **Resultado:** proyecto compilado, APK instalado y **verificado en el Pixel 7 Pro**: ring visible sobre launcher y apps de terceros, cambio de centro Wi-Fi → 4G confirmado. Pendiente: Xiaomi (no conectado) y el ring no se dibuja sobre pantallas protegidas del sistema (Ajustes).
+- **Veredicto propuesto:** **COMPLETADA CON RESERVAS** — validado en Pixel; reserva sobre pantallas protegidas del sistema (limitación de plataforma) y validación en Xiaomi pendiente.
+- **Riesgos principales:** la limitación de overlays en pantallas protegidas del sistema condiciona dónde es visible el ring (REQ-001).
 - **¿Se modificó el proyecto?** Sí (creación completa del árbol, con autorización).
 
 ## 2. Autorización y alcance
@@ -81,11 +81,16 @@ Cambios indirectos: `build/`, `.gradle/` (generados por Gradle, excluidos del re
 | Compilación Kotlin | incluida en el build (34 tareas; 0 errores tras correcciones) | **PASS** | Ídem |
 | Generación de APK | `app\build\outputs\apk\debug\app-debug.apk` (6.903.790 bytes) | **PASS** | §8 |
 | Verificación de manifiesto (sin INTERNET) | Revisión del `AndroidManifest.xml` | **PASS** — sin `android.permission.INTERNET` | `hashes_despues.txt` |
-| Instalación en Pixel | `adb install` | **NO EJECUTADA — BLOCKED**: dispositivo no conectado (`adb devices` vacío) | — |
-| Instalación en Xiaomi | `adb install` | **NO EJECUTADA — BLOCKED**: dispositivo no conectado | — |
-| Ring visible sobre launcher/apps | Manual, ambos dispositivos | **NO EJECUTADA** (depende de instalación) | — |
-| Cambio de icono Wi-Fi → 4G/5G | Manual (cambiar conectividad) | **NO EJECUTADA** | — |
-| Arco de batería en carga/descarga | Manual | **NO EJECUTADA** | — |
+| Instalación en Pixel 7 Pro | `adb install -r app-debug.apk` + `pm grant`/`appops set` | **PASS** — Success; permisos concedidos; `SYSTEM_ALERT_WINDOW: allow` | Log de sesión |
+| Identidad del dispositivo | `adb shell getprop` | **PASS** — Pixel 7 Pro `cheetah`, serial `29221FDH300G3F` (autorizado) | Log de sesión |
+| Inicio del servicio (desde la app) | Tap en "2. Iniciar ring" (uiautomator + input tap) | **PASS** — `isForeground=true`, notificación activa, `mAlertWindows={Window{...com.auroranotification.ring}}` | Log de sesión |
+| Ring visible sobre launcher | screencap | **PASS** — ring visible (arco verde de carga + Wi-Fi + puntos) | `capturas/01_ring_launcher.png` |
+| Ring visible sobre app de terceros (Chrome) | screencap | **PASS** — ring visible sobre el navegador | `capturas/07_ring_sobre_app_terceros.png` |
+| Cambio de centro Wi-Fi → 4G | `svc wifi disable` + screencap | **PASS** — el centro cambia a "4G"; puntos de señal visibles | `capturas/05_ring_datos_moviles_launcher.png` |
+| Restauración de Wi-Fi | `svc wifi enable` + `cmd wifi status` | **PASS** — `Wifi is enabled` (estado del usuario restaurado) | `capturas/06_...png` (aún "4G": sin asociación de red en el momento de la captura) |
+| Ring sobre Ajustes (pantalla protegida) | screencap | **FAIL (limitación de plataforma)** — el ring no se dibuja sobre la app Ajustes; Android oculta overlays en pantallas protegidas | `capturas/02-04_...ajustes.png`; I-002 |
+| Arco de batería en carga | Visual en capturas | **PASS** — arco verde (cargando) coherente con el estado del sistema | `capturas/01/05/07` |
+| Instalación y pruebas en Xiaomi | `adb install` + manual | **NO EJECUTADA — BLOCKED**: dispositivo no conectado | — |
 
 **Incidencia I-001 (severidad media, estado: abierta):** los primeros intentos de build fallaron (SDK no declarado → `local.properties`; 2 errores de tipos en `dp()` y la constante no pública `NETWORK_TYPE_LTE_CA`). Corregidos sin salir del alcance. Cero pruebas flaky.
 
@@ -98,23 +103,30 @@ Cambios indirectos: `build/`, `.gradle/` (generados por Gradle, excluidos del re
 Compilado únicamente, **no instalado ni probado en dispositivo**.
 
 ## 9. Validación física o externa
-**No ejecutada.** No había dispositivos conectados en el momento de la ejecución (`adb devices` sin entradas). Pendiente de sesión con Pixel (`29221FDH300G3F`) y Xiaomi Redmi Note 9 Pro (`bab28ac9`) con depuración USB.
+- **Entorno/dispositivo:** Pixel 7 Pro (`cheetah`), Android 17, serial `29221FDH300G3F` (verificado y autorizado).
+- **Artefacto instalado:** `app-debug.apk`, SHA-256 `A562DFEC…E575` (§8).
+- **Casos probados y resultados:** ver §7 (7 PASS, 1 FAIL por limitación de plataforma, 1 NO EJECUTADA en Xiaomi).
+- **Evidencias:** `evidencias\F1_20261214\capturas\` (7 capturas) — `01_ring_launcher.png`, `02-04_...ajustes.png`, `05_ring_datos_moviles_launcher.png`, `06_ring_wifi_restaurado_launcher.png`, `07_ring_sobre_app_terceros.png`.
+- **Datos preservados:** configuración de Wi-Fi del usuario restaurada (`svc wifi enable`, verificado con `cmd wifi status`). No se borró ningún dato, no se desinstaló nada.
+- **Limitaciones:** capturas vía ADB (screencap), no cámara física; solo un dispositivo; el ring no se probó con batería descargándose; el nivel de señal depende de la cobertura del momento (1-2 puntos en las capturas).
 
 ## 10. Incidencias y desviaciones
-- **I-001** (media): fallos iniciales de build resueltos (SDK, tipos, constante). Evidencia: registros de la sesión. Impacto: nulo tras corrección.
-- **D-001** (desviación de procedimiento, sin fallo): la "PoC de overlay" no se ejecutó como hito separado; quedó absorbida por F1 y su prueba de instalación, que a su vez está bloqueada. Sin impacto sobre el código.
+- **I-001** (media, resuelta): fallos iniciales de build (SDK no declarado → `local.properties`; errores de tipos en `dp()` y constante no pública `NETWORK_TYPE_LTE_CA`). Corregidos sin salir del alcance.
+- **I-002** (media, abierta — limitación de plataforma): el ring **no se dibuja sobre pantallas protegidas del sistema** (app Ajustes): Android oculta `TYPE_APPLICATION_OVERLAY` en ventanas protegidas (`setHideOverlayWindows`). No es un defecto del código; comportamiento documentado de Android. **Acción recomendada:** aceptar la limitación (pantallas del sistema) o evaluar en F3 si un AccessibilityService con `TYPE_ACCESSIBILITY_OVERLAY` mejora la cobertura (requiere nueva autorización por permiso sensible).
+- **I-003** (baja, resuelta): iniciar el servicio desde shell (`am start-foreground-service`) fue **denegado** por las restricciones de FGS de Android 17 (`app=null`, `startForegroundCount=0`). Solución documentada: iniciar desde la propia app (contexto en primer plano), que funciona.
+- **D-001** (desviación de procedimiento, sin fallo): la "PoC de overlay" prevista como hito separado quedó absorbida por la validación de F1.
 
 ## 11. Riesgos y pendientes
-- **Bloqueantes:** ninguno para el código; la aceptación de F1 exige las pruebas en dispositivo.
-- **Reservas no bloqueantes:** consumo de batería sin medir (F3); comportamiento de `READ_PHONE_STATE` en MIUI sin verificar.
-- **Pruebas pendientes:** todas las de dispositivo (§7).
-- **Decisiones del usuario:** tema visual (diferido); confirmación formal de los valores provisionales.
+- **Bloqueantes:** ninguno.
+- **Reservas no bloqueantes:** I-002 (overlays ocultos en pantallas protegidas del sistema); consumo de batería sin medir (F3); comportamiento en MIUI sin verificar.
+- **Pruebas pendientes:** instalación y verificación en el Xiaomi Redmi Note 9 Pro (Android 12); arco de batería con descarga real.
+- **Decisiones del usuario:** tema visual (diferido); confirmación formal de los valores provisionales; cómo tratar I-002.
 - **Fuera de alcance:** F2 (música/notificaciones), F3 (MIUI, licencia, README).
 
 ## 12. Estado final y cierre
-- **Repositorio:** Git `main`, commit `01f5300` ("F1: esqueleto del proyecto y ring base…"), 21 archivos.
+- **Repositorio:** Git `main`, commits `01f5300` (código), `af1e89f` (informe inicial) y el commit de esta actualización.
 - **Hashes relevantes:** APK y fuentes en `evidencias\F1_20261214\hashes_despues.txt` (y §8 para el APK).
-- **Archivos fuera de alcance:** Aurora Music y el resto de carpetas del escritorio **no se tocaron** (wrapper copiado desde Aurora Music en modo lectura).
+- **Archivos fuera de alcance:** Aurora Music y el resto de carpetas del escritorio **no se tocaron**. Estado del dispositivo restaurado (Wi-Fi activo).
 - **No se inició otra fase.**
-- **Veredicto propuesto: COMPLETADA CON RESERVAS** — build verificado; validación física pendiente.
-- **Próximo paso recomendado (sin ejecutar):** conectar Pixel y/o Xiaomi con depuración USB para completar instalación, pruebas y capturas de F1; o autorizar F2 en paralelo si se acepta la reserva.
+- **Veredicto propuesto: COMPLETADA CON RESERVAS** — build y validación física en Pixel verificados (REQ-001/002); reserva por I-002 y Xiaomi pendiente.
+- **Próximo paso recomendado (sin ejecutar):** decidir sobre I-002, validar en el Xiaomi cuando se conecte, y/o autorizar F2 (nota musical + icono de notificación ~4 s).
