@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurora Notification</string>
+    <string name="notif_channel_name">Servicio del ring</string>
+    <string name="notif_title">Aurora Notification activo</string>
+    <string name="notif_text">El ring de estado está visible</string>
+    <string name="btn_grant_overlay">1. Conceder permiso de overlay</string>
+    <string name="btn_start_ring">2. Iniciar ring</string>
+    <string name="btn_stop_ring">Detener ring</string>
+</resources>

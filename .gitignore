@@ -1,0 +1,11 @@
+# AURORA NOTIFICATION — .gitignore
+# Build
+.gradle/
+build/
+# Local (ruta del SDK)
+local.properties
+# Backups externos (no se versionan; trazabilidad por hashes)
+backups/
+# IDE
+.idea/
+*.iml
