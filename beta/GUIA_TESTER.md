@@ -39,4 +39,7 @@ Al abrir la app verás la pantalla de permisos. Aurora necesita:
 - ❌ No se leen los **contenidos** de las notificaciones (solo el nombre del paquete emisor)
 - ✅ Todo se guarda **en tu teléfono** (preferencias locales)
 
+## 6. ¿Dudas o reportes?
+Grupo de testers en Telegram: **https://t.me/+aqNAxPRv4L0wZWIx**
+
 ¡Gracias por construir Aurora con nosotros! 🌠

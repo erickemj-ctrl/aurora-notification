@@ -31,7 +31,7 @@ La firma usa `keystore/keystore.properties` (no versionado). **⚠ La clave
 pueden publicar actualizaciones de esta beta.
 
 ## Reportar problemas
-Escríbelos en el **grupo de Telegram de la beta** con:
+Escríbelos en el **grupo de Telegram de la beta**: https://t.me/+aqNAxPRv4L0wZWIx
 - Tu modelo de teléfono y versión de Android
 - Qué pasaba y qué esperabas
 - Una captura de pantalla si puedes

@@ -65,3 +65,10 @@
 - Nueva fila de **10 temas** bajo los botones de animación, con los colores **literales de `RingTheme.kt`** (glifo, puntos/pista y sus alfas): Aurora, Neón, Fiel Apple, Violeta, Sol, Fuego, Océano, Lima, Rosa y Hielo. El arco de batería se mantiene semántico (verde) en todos, como en la app.
 - Al elegir tema, el ring se repinta y la animación actual se repite; el resplandor del canvas adopta el color de acento del tema.
 - Verificado en el navegador con el tema **Rosa** (puntos/pista rosas, glifo rosado) y sin errores de consola.
+
+## Adenda F19e — Enlace de Telegram y screenshots de la configuración
+
+- **Telegram activo** en la web (hero y bloque de la beta: `https://t.me/+aqNAxPRv4L0wZWIx`, `target=_blank`) y en `beta/README.md` + `beta/GUIA_TESTER.md`. Ya no quedan placeholders de Telegram.
+- Nueva sección **"Dentro de la configuración"** con 3 capturas **del interior de la app** (pantalla principal/permisos, apariencia+escenas y comportamiento), optimizadas para web — nada de pantalla de inicio, como pidió el usuario.
+- Verificado en el navegador: ambos `href` correctos, sección visible y consola sin errores.
+- **Pendiente para publicar:** usuario de GitHub (placeholder `USER/…` en la web) y su visto bueno; nada se ha subido todavía.
