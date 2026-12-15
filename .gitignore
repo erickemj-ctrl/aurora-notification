@@ -15,3 +15,6 @@ keystore/
 
 
 beta/*.apk
+
+# Capturas de evidencia locales (contienen pantalla personal): NO publicar
+evidencias/
