@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 2400">
+  <g id="marco">
+    <path fill="#17181A" fill-rule="evenodd" d="M 130 60 H 1070 A 70 70 0 0 1 1140 130 V 2270 A 70 70 0 0 1 1070 2340 H 130 A 70 70 0 0 1 60 2270 V 130 A 70 70 0 0 1 130 60 Z M 126 86 H 1074 A 40 40 0 0 1 1114 126 V 2274 A 40 40 0 0 1 1074 2314 H 126 A 40 40 0 0 1 86 2274 V 126 A 40 40 0 0 1 126 86 Z"/>
+  </g>
+  <g id="detalles">
+    <path fill="#3A3A3A" fill-rule="evenodd" d="M 130 60 H 1070 A 70 70 0 0 1 1140 130 V 2270 A 70 70 0 0 1 1070 2340 H 130 A 70 70 0 0 1 60 2270 V 130 A 70 70 0 0 1 130 60 Z M 130 64 H 1070 A 66 66 0 0 1 1136 130 V 2270 A 66 66 0 0 1 1070 2336 H 130 A 66 66 0 0 1 64 2270 V 130 A 66 66 0 0 1 130 64 Z"/>
+    <rect x="48" y="430" width="12" height="230" rx="6" fill="#26272A"/>
+    <rect x="1140" y="360" width="12" height="140" rx="6" fill="#26272A"/>
+    <rect x="1140" y="560" width="12" height="260" rx="6" fill="#26272A"/>
+    <circle cx="600" cy="156" r="34" fill="#0D0D0F" fill-opacity="1"/>
+  </g>
+</svg>
+<!-- samsung_s25_ultra.svg -->

@@ -33,8 +33,15 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(32), dp(24), dp(24))
+            setPadding(dp(24), dp(32), dp(24), dp(56))
         }
+
+        root.addView(TextView(this).apply {
+            text = getString(R.string.app_name)
+            textSize = 24f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(8), 0, dp(4))
+        })
 
         root.addView(title(getString(R.string.onboarding_title)))
         root.addView(body(getString(R.string.onboarding_hint)))

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 2400">
+  <g id="marco">
+    <path fill="#17181A" fill-rule="evenodd" d="M 150 450 H 1050 A 100 100 0 0 1 1150 550 V 1850 A 100 100 0 0 1 1050 1950 H 150 A 100 100 0 0 1 50 1850 V 550 A 100 100 0 0 1 150 450 Z M 150 490 H 1050 A 60 60 0 0 1 1110 550 V 1850 A 60 60 0 0 1 1050 1910 H 150 A 60 60 0 0 1 90 1850 V 550 A 60 60 0 0 1 150 490 Z"/>
+  </g>
+  <g id="detalles">
+    <path fill="#3A3A3A" fill-rule="evenodd" d="M 150 450 H 1050 A 100 100 0 0 1 1150 550 V 1850 A 100 100 0 0 1 1050 1950 H 150 A 100 100 0 0 1 50 1850 V 550 A 100 100 0 0 1 150 450 Z M 150 454 H 1050 A 96 96 0 0 1 1146 550 V 1850 A 96 96 0 0 1 1050 1946 H 150 A 96 96 0 0 1 54 1850 V 550 A 96 96 0 0 1 150 454 Z"/>
+    <rect x="38" y="820" width="12" height="230" rx="6" fill="#26272A"/>
+    <rect x="1150" y="750" width="12" height="140" rx="6" fill="#26272A"/>
+    <rect x="1150" y="950" width="12" height="260" rx="6" fill="#26272A"/>
+    <circle cx="600" cy="560" r="22" fill="#0D0D0F" fill-opacity="0.22"/>
+  </g>
+</svg>
+<!-- samsung_z_fold7_abierto.svg -->

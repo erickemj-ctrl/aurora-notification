@@ -69,6 +69,11 @@ La limitación del Pixel quedó **RESUELTA**: la no-visibilidad del tile en el p
 - Veredicto final del tile: **COMPLETADA en ambos dispositivos**. La única salvedad restante es el permiso "Mostrar ventanas emergentes en segundo plano" de MIUI (con respaldo que no crashea).
 
 ## 7. Estado final y cierre
-- Commits de esta fase (F4 + F4-B). Dispositivos restaurados (ring activo en ambos).
+- Commits de esta fase (F4 + F4-B + este fix). Dispositivos restaurados (ring activo en ambos).
 - **Veredicto propuesto: COMPLETADA** (con limitaciones de plataforma documentadas para el tile en Pixel/Android 17).
 - **Próximo paso recomendado (sin ejecutar):** si el nuevo icono del tile no te convence, se ajusta con gusto; y queda abierto el tema visual del ring (REQ-009) y la etiqueta `v0.1.0`.
+
+## 8. Addendum — Pantalla de configuración recortada (feedback del usuario)
+- **Problema:** en el Pixel 7 Pro la pantalla de configuración se veía cortada: el título "Permisos de Aurora Notification" y el inicio del texto quedaban **ocultos tras la barra de acción**, y abajo el último botón quedaba junto a la barra de gestos. Era el mismo solape ya corregido en la pantalla Reubicar (I-009), presente desde F1B.
+- **Corrección:** tema `Theme.DeviceDefault.Light.NoActionBar` en `MainActivity` + título propio "Aurora Notification" dentro del contenido desplazable + margen inferior de 56 dp para la barra de gestos.
+- **Verificado en ambos dispositivos:** `23_config_pixel_corregida.png` (título y texto completos) y `24_config_xiaomi_corregida.png`.
