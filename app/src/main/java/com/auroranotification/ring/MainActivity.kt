@@ -38,6 +38,7 @@ class MainActivity : Activity() {
 
         root.addView(title(getString(R.string.onboarding_title)))
         root.addView(body(getString(R.string.onboarding_hint)))
+        root.addView(body(getString(R.string.miui_hint)))
 
         root.addView(permRow(
             getString(R.string.perm_overlay),

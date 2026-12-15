@@ -9,6 +9,7 @@
     <!-- Onboarding de permisos -->
     <string name="onboarding_title">Permisos de Aurora Notification</string>
     <string name="onboarding_hint">El ring necesita estos permisos para mostrarse sobre las apps y leer el estado del dispositivo. No se envía ningún dato fuera del teléfono.</string>
+    <string name="miui_hint">Nota MIUI/Xiaomi: tras instalar o actualizar la app, el permiso \"Dibujar sobre otras apps\" puede resetearse; vuelve a activarlo. Si el acceso a notificaciones no surte efecto, cierra y vuelve a abrir la app. Conviene permitir el autoarranque de la app.</string>
     <string name="perm_overlay">Dibujar sobre otras apps</string>
     <string name="perm_overlay_desc">Para mostrar el ring encima de cualquier app</string>
     <string name="perm_notif">Notificaciones del servicio</string>

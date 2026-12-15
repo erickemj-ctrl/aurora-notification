@@ -74,7 +74,8 @@ class RingOverlayService : Service() {
         telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
         isRunning = true
         // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
-        RingEvents.onAppNotification = { pkg -> showNotificationIcon(pkg) }
+        // Se encola en el hilo principal para tocar el estado del ring con seguridad.
+        RingEvents.onAppNotification = { pkg -> mainHandler.post { showNotificationIcon(pkg) } }
         // F2B: cambios de ajustes (tamaño del ring) aplicados en vivo.
         RingEvents.onSettingsChanged = { applyRingSize() }
     }
@@ -304,11 +305,16 @@ class RingOverlayService : Service() {
     }
 
     /**
-     * F2: muestra el icono de la app que notificó durante ~4 s.
+     * F2/F3: muestra el icono de la app que notificó durante ~4 s.
      * Solo se usa el paquete para obtener su icono; nunca el contenido.
+     *
+     * I-005: se ignoran las notificaciones de apps con sesión multimedia activa
+     * (Spotify, reproductores…), porque sus notificaciones se actualizan al
+     * pausar o cambiar de canción y pisaban la nota musical sin motivo.
      */
     private fun showNotificationIcon(pkg: String) {
         if (pkg == packageName) return   // evita bucles con la notificación propia
+        if (trackedControllers.any { it.packageName == pkg }) return   // I-005
         val icon = runCatching {
             packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
         }.getOrNull() ?: return
