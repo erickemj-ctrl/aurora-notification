@@ -71,3 +71,17 @@
 - **No se inició otra fase.** Xiaomi sigue pendiente por decisión del usuario.
 - **Veredicto propuesto: COMPLETADA.**
 - **Próximo paso recomendado (sin ejecutar):** autorizar **F2** (nota musical con reproducción + icono de app ~4 s con el listener ya habilitado), o pulir el tema visual del icono (REQ-009) si prefieres definirlo antes.
+
+## 10. Addendum F1B-2 — Integración del icono neón del usuario (2026-12-14 20:30)
+- **Autorización:** "Sí, integrar mi icono" (el usuario aportó `Iconos\Ícono Aurora con anillo de actividad neón.png` + copias `.png`/`.ico`, originales intactos).
+- **Cambios:**
+  | Archivo | Estado | Detalle |
+  |---|---|---|
+  | `res/drawable-nodpi/ic_launcher_foreground_neon.png` | Nuevo | Derivado del PNG del usuario (1254×1254): recorte interior 87 px + reescalado al 68% sobre lienzo transparente para que el anillo quepa en la zona segura del mask |
+  | `res/values/colors.xml` | Nuevo | `ic_launcher_background = #000000` (funde con el fondo del diseño) |
+  | `res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml` | Modificados | Adaptive icon → foreground neón + fondo negro |
+  | `res/drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml` | Eliminados | Vectores provisionales sustituidos (obra propia de esta fase) |
+- **Build:** BUILD SUCCESSFUL; verificado que el APK contiene el PNG (1.514.646 bytes) y los XML adaptive (2×448 bytes); APK 8.480.186 bytes.
+- **Backup previo:** `backups\F1B2_20261214_2027\res\`.
+- **Pruebas:** **instalación y verificación visual NO EJECUTADAS — BLOCKED**: el Pixel se desconectó antes de la instalación (`adb: no devices/emulators found`). El icono se verificó solo a nivel de recursos y render estático.
+- **Pendiente:** conectar el Pixel para instalar y capturar el icono final (y comprobar si el marco neón queda bien bajo el mask circular; si no, ajustar el recorte).
