@@ -1,6 +1,7 @@
 package com.auroranotification.ring
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -101,17 +102,21 @@ class RingView(context: Context) : View(context) {
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
-        // 4. Centro: slot contextual (Wi-Fi o 4G/5G; en F2: música/notificación)
-        if (status.onWifi) {
-            drawWifi(canvas, c, c)
-        } else {
-            val baseline = c - (textPaint.descent() + textPaint.ascent()) / 2f
-            canvas.drawText(status.networkLabel, c, baseline, textPaint)
+        // 4. Centro: slot contextual con prioridad
+        //    NOTIFICACIÓN (icono de app) > MÚSICA (nota) > CONECTIVIDAD (Wi-Fi / 4G/5G)
+        val icon = status.notificationIcon
+        when {
+            icon != null -> drawAppIcon(canvas, c, c, icon)
+            status.musicPlaying -> drawNote(canvas, c, c)
+            status.onWifi -> drawWifi(canvas, c, c)
+            else -> {
+                val baseline = c - (textPaint.descent() + textPaint.ascent()) / 2f
+                canvas.drawText(status.networkLabel, c, baseline, textPaint)
+            }
         }
     }
 
-    /** Abanico Wi-Fi: 3 arcos concéntricos + punto, proporción de la referencia. */
-    private fun drawWifi(canvas: Canvas, cx: Float, cy: Float) {
+    /** Abanico Wi-Fi: 3 arcos concéntricos + punto, proporción de la referencia. */    private fun drawWifi(canvas: Canvas, cx: Float, cy: Float) {
         val baseY = cy + dp(5f)               // vértice del abanico
         iconPaint.strokeWidth = dp(2.2f)
         for (r in floatArrayOf(dp(4.2f), dp(7.8f), dp(11.4f))) {
@@ -119,6 +124,16 @@ class RingView(context: Context) : View(context) {
             canvas.drawArc(rect, -135f, 90f, false, iconPaint)
         }
         canvas.drawCircle(cx, baseY, dp(1.7f), fillPaint)
+    }
+
+    /** Icono de la app que notificó (F2): bitmap recortado en círculo. */
+    private fun drawAppIcon(canvas: Canvas, cx: Float, cy: Float, icon: Bitmap) {
+        val r = dp(11.5f)
+        val path = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
+        canvas.save()
+        canvas.clipPath(path)
+        canvas.drawBitmap(icon, null, RectF(cx - r, cy - r, cx + r, cy + r), fillPaint)
+        canvas.restore()
     }
 
     /**

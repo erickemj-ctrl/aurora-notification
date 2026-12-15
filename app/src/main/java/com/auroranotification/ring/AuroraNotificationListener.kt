@@ -16,7 +16,9 @@ import android.service.notification.StatusBarNotification
 class AuroraNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        // F2: notificar al servicio del ring con el paquete emisor (sin contenido).
+        // F2: se transmite SOLO el nombre de paquete (para mostrar su icono ~4 s).
+        // El contenido (título/cuerpo) no se lee, no se guarda y no sale del proceso.
+        sbn?.packageName?.let { pkg -> RingEvents.onAppNotification?.invoke(pkg) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {

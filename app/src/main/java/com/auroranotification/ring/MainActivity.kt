@@ -84,6 +84,9 @@ class MainActivity : Activity() {
                 }
                 RingOverlayService.start(this@MainActivity)
                 refreshStates()
+                // I-004: el servicio se marca activo en su onCreate (asíncrono);
+                // se refresca de nuevo tras un margen.
+                it.postDelayed({ refreshStates() }, 600)
             }
         })
         root.addView(Button(this).apply {

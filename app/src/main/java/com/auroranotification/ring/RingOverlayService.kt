@@ -7,12 +7,19 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ComponentName
+import android.graphics.Bitmap
 import android.graphics.PixelFormat
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
@@ -20,6 +27,7 @@ import android.view.Gravity
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 
 /**
  * Servicio en primer plano que mantiene el ring visible sobre las apps (F1).
@@ -41,6 +49,9 @@ class RingOverlayService : Service() {
     private var batteryReceiver: BroadcastReceiver? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var telephonyCallback: TelephonyCallback? = null
+    private var mediaCallback: MediaController.Callback? = null
+    private var sessionsListener: MediaSessionManager.OnActiveSessionsChangedListener? = null
+    private val trackedControllers = mutableListOf<MediaController>()
 
     // Estado acumulado
     private var batteryPct = 100
@@ -48,12 +59,21 @@ class RingOverlayService : Service() {
     private var onWifi = true
     private var networkLabel = "•"
     private var signalLevel = 0
+    private var musicPlaying = false          // F2
+    private var notifIcon: Bitmap? = null     // F2: icono de la app que notificó (4 s)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val clearNotifRunnable = Runnable {
+        notifIcon = null
+        publish()
+    }
 
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
         isRunning = true
+        // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
+        RingEvents.onAppNotification = { pkg -> showNotificationIcon(pkg) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -71,6 +91,8 @@ class RingOverlayService : Service() {
 
     override fun onDestroy() {
         unregisterSources()
+        RingEvents.onAppNotification = null
+        mainHandler.removeCallbacks(clearNotifRunnable)
         ringView?.let { windowManager.removeView(it) }
         ringView = null
         isRunning = false
@@ -168,6 +190,22 @@ class RingOverlayService : Service() {
         } catch (_: SecurityException) {
             // Sin READ_PHONE_STATE: el ring sigue con batería y conectividad.
         }
+
+        // F2: reproducción de música → nota musical.
+        // MediaSessionManager (API pública) vía el listener de notificaciones ya habilitado.
+        val msm = getSystemService(MediaSessionManager::class.java)
+        val component = ComponentName(this, AuroraNotificationListener::class.java)
+        val listener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
+            trackControllers(controllers)
+        }
+        try {
+            msm.addOnActiveSessionsChangedListener(listener, component, mainHandler)
+            sessionsListener = listener
+            trackControllers(msm.getActiveSessions(component))
+        } catch (_: SecurityException) {
+            // Sin acceso a notificaciones: el ring sigue con conectividad/notificaciones.
+        }
+
         updateNetworkLabel()
         publish()
     }
@@ -186,6 +224,37 @@ class RingOverlayService : Service() {
             runCatching { telephonyManager.unregisterTelephonyCallback(it) }
         }
         telephonyCallback = null
+        val msm = runCatching { getSystemService(MediaSessionManager::class.java) }.getOrNull()
+        sessionsListener?.let { listener ->
+            runCatching { msm?.removeOnActiveSessionsChangedListener(listener) }
+        }
+        sessionsListener = null
+        mediaCallback?.let { cb ->
+            trackedControllers.forEach { c -> runCatching { c.unregisterCallback(cb) } }
+        }
+        trackedControllers.clear()
+        mediaCallback = null
+    }
+
+    /** F2: sigue los controladores de sesión multimedia y detecta reproducción activa. */
+    private fun trackControllers(controllers: List<MediaController>?) {
+        val cb = mediaCallback ?: object : MediaController.Callback() {
+            override fun onPlaybackStateChanged(state: PlaybackState?) = updateMusicState()
+        }.also { mediaCallback = it }
+        trackedControllers.forEach { c -> runCatching { c.unregisterCallback(cb) } }
+        trackedControllers.clear()
+        controllers?.forEach { c ->
+            runCatching { c.registerCallback(cb) }
+            trackedControllers.add(c)
+        }
+        updateMusicState()
+    }
+
+    private fun updateMusicState() {
+        musicPlaying = trackedControllers.any {
+            it.playbackState?.state == PlaybackState.STATE_PLAYING
+        }
+        publish()
     }
 
     private fun updateNetworkLabel() {
@@ -209,12 +278,29 @@ class RingOverlayService : Service() {
         }
     }
 
+    /**
+     * F2: muestra el icono de la app que notificó durante ~4 s.
+     * Solo se usa el paquete para obtener su icono; nunca el contenido.
+     */
+    private fun showNotificationIcon(pkg: String) {
+        if (pkg == packageName) return   // evita bucles con la notificación propia
+        val icon = runCatching {
+            packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
+        }.getOrNull() ?: return
+        notifIcon = icon
+        mainHandler.removeCallbacks(clearNotifRunnable)
+        mainHandler.postDelayed(clearNotifRunnable, 4000)
+        publish()
+    }
+
     private fun buildStatus() = RingStatus(
         batteryPct = batteryPct,
         charging = charging,
         onWifi = onWifi,
         networkLabel = networkLabel,
         signalLevel = signalLevel,
+        musicPlaying = musicPlaying,
+        notificationIcon = notifIcon,
     )
 
     private fun publish() {
