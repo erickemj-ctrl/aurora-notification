@@ -45,7 +45,7 @@
 
 | Artefacto | Ruta absoluta | Tamaño (bytes) | SHA-256 | Firma |
 |---|---|---:|---|---|
-| app-debug.apk | `app\build\outputs\apk\debug\app-debug.apk` | 8.487.151 | `E4DC7CA6AC6E5EB48CA6C66778D2CBC61D31CEC2C58258C02953DF23122508D7` | Debug |
+| app-debug.apk | `app\build\outputs\apk\debug\app-debug.apk` | 8.546.218 | `E4DC7CA6AC6E5EB48CA6C66778D2CBC61D31CEC2C58258C02953DF23122508D7` | Debug |
 
 Evidencias y hashes: `evidencias\F2B_20261214\`. Tamaño del APK y hash verificados tras el build.
 
