@@ -38,3 +38,20 @@
 ## 5. Estado final
 - Tres widgets desplegados y probados en el Pixel. Ring actual en tema personalizado (prueba 🎲).
 - **Veredicto propuesto: COMPLETADA.** Pendiente: replicar la prueba en el Xiaomi cuando se conecte (MIUI ya validó la base del widget en F17).
+
+---
+
+# ANEJO — Validación en el Xiaomi Redmi Note 9 Pro (MIUI 14) · 2026-12-15
+
+| # | Prueba | Estado | Evidencia |
+|---|---|---|---|
+| 1 | Los tres widgets aparecen en el selector de MIUI y se colocan (drag con pulsación mantenida) | **PASS** | `20`, `21`, `22` |
+| 2 | Widget Ring: compacto, sin título, miniatura fiel (Wi‑Fi + puntos + arco) | **PASS** | `20_xiaomi_w1_ring.png` |
+| 3 | Interruptor: toque 1 → `user_hidden=true` · toque 2 → `false` | **PASS** | `21` + prefs |
+| 4 | 🎲 Tema → `theme_id=custom` | **PASS** | `23` + prefs |
+| 5 | Widget Acciones renderizado (▶/⏸ + Linterna) | **PASS** | `22_xiaomi_w3_acciones.png` |
+
+Notas: MIUI ordena el selector de widgets de forma distinta en cada apertura (barrido por texto con `uiautomator`); el arrastre exige `input motionevent` con pulsación mantenida (igual que F17). Los tres widgets quedan colocados en la página 1 del escritorio del Xiaomi — se pueden mover/quitar con normalidad.
+
+### Estado final (ambos dispositivos)
+- **Veredicto: COMPLETADA** — F18 validada en Pixel y Xiaomi.
