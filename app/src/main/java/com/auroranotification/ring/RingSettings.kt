@@ -167,9 +167,9 @@ object RingSettings {
     }
 
     fun animDurationMs(context: Context): Int = when (animSpeed(context)) {
-        SPEED_FAST -> 420
-        SPEED_SLOW -> 1200
-        else -> 750
+        SPEED_FAST -> 550
+        SPEED_SLOW -> 1500
+        else -> 950
     }
 
     private fun prefs(context: Context) =

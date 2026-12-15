@@ -199,7 +199,7 @@ class RingView(context: Context) : View(context) {
                 sweepIn = (appear / 0.7f).coerceIn(0f, 1f)
                 scale = 0.85f + 0.15f * sweepIn
                 iconAlpha = ((appear - 0.68f) / 0.32f).coerceIn(0f, 1f)
-                dotsAlpha = ((sweepIn - 0.75f) / 0.25f).coerceIn(0f, 1f)
+                dotsAlpha = ((sweepIn - 0.5f) / 0.5f).coerceIn(0f, 1f)   // base; escalonado por punto
                 seedPoint = sweepIn <= 0.02f
             }
         }
@@ -238,7 +238,7 @@ class RingView(context: Context) : View(context) {
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
-        // 3. Puntos de señal
+        // 3. Puntos de señal — en "Folding" aparecen uno a uno
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
             val angleDeg = 60f + i * 20f
@@ -246,7 +246,13 @@ class RingView(context: Context) : View(context) {
             val x = c + (arcR * cos(rad)).toFloat()
             val y = c + (arcR * sin(rad)).toFloat()
             val base = if (i < status.signalLevel) t.dotOn else t.dotOff
-            dotPaint.color = withAlpha(base, dotsAlpha)
+            val dotAlpha = if (animStyleId == RingSettings.ANIM_UNFOLD) {
+                // F15b: uno a uno (y al salir, al revés)
+                ((sweepIn - (0.5f + i * 0.12f)) / 0.12f).coerceIn(0f, 1f)
+            } else {
+                dotsAlpha
+            }
+            dotPaint.color = withAlpha(base, dotAlpha)
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 

@@ -231,13 +231,13 @@ class MainActivity : Activity() {
                 setTextColor(RingTheme.TEXT_SECONDARY)
             }
             val animNames = mapOf(
-                RingSettings.ANIM_UNFOLD to "Desdoblado",
+                RingSettings.ANIM_UNFOLD to "Folding",
                 RingSettings.ANIM_SOFT to "Suave",
                 RingSettings.ANIM_CIRCLE to "Círculo",
                 RingSettings.ANIM_SPRING to "Rebote",
             )
             stateProviders[animLabel] = {
-                "Animación: ${animNames[RingSettings.animStyle(this)] ?: "Desdoblado"} · " +
+                "Animación: ${animNames[RingSettings.animStyle(this)] ?: "Folding"} · " +
                     "Velocidad: " + when (RingSettings.animSpeed(this)) {
                         RingSettings.SPEED_FAST -> "Rápida"
                         RingSettings.SPEED_SLOW -> "Lenta"
