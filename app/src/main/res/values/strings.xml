@@ -9,7 +9,7 @@
     <!-- Onboarding de permisos -->
     <string name="onboarding_title">Permisos de Aurora Notification</string>
     <string name="onboarding_hint">El ring necesita estos permisos para mostrarse sobre las apps y leer el estado del dispositivo. No se envía ningún dato fuera del teléfono.</string>
-    <string name="miui_hint">Nota MIUI/Xiaomi: tras instalar o actualizar la app, el permiso \"Dibujar sobre otras apps\" puede resetearse; vuelve a activarlo. Si el acceso a notificaciones no surte efecto, cierra y vuelve a abrir la app. Conviene permitir el autoarranque de la app.</string>
+    <string name="miui_hint">Nota MIUI/Xiaomi: tras instalar o actualizar la app, o tras reiniciar el teléfono, el permiso \"Dibujar sobre otras apps\" puede resetearse; vuelve a activarlo o el ring no aparecerá. Si el acceso a notificaciones no surte efecto, cierra y vuelve a abrir la app. Conviene permitir el autoarranque de la app.</string>
     <string name="perm_overlay">Dibujar sobre otras apps</string>
     <string name="perm_overlay_desc">Para mostrar el ring encima de cualquier app</string>
     <string name="perm_notif">Notificaciones del servicio</string>
@@ -26,4 +26,14 @@
     <string name="btn_stop_ring">Detener ring</string>
     <string name="size_title">Tamaño del ring</string>
     <string name="size_value">Tamaño: %1$.1f dp</string>
+    <!-- F4: reubicación -->
+    <string name="reubicar_title">Reubicar ring</string>
+    <string name="reubicar_device">Dispositivo: %1$s</string>
+    <string name="reubicar_hint">Arrastra el punto a la posición donde quieras el ring. El ring reaparecerá ahí al soltar.</string>
+    <string name="reubicar_done_toast">Ring reubicado</string>
+    <string name="reubicar_reset_toast">Posición restablecida (esquina superior derecha)</string>
+    <string name="btn_reubicar">Reubicar ring</string>
+    <string name="btn_reset_position">Restablecer posición</string>
+    <string name="btn_done">Listo</string>
+    <string name="tile_label">Reubicar ring</string>
 </resources>

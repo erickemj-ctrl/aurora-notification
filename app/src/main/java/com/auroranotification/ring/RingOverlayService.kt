@@ -24,6 +24,7 @@ import android.provider.Settings
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -76,8 +77,12 @@ class RingOverlayService : Service() {
         // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
         // Se encola en el hilo principal para tocar el estado del ring con seguridad.
         RingEvents.onAppNotification = { pkg -> mainHandler.post { showNotificationIcon(pkg) } }
-        // F2B: cambios de ajustes (tamaño del ring) aplicados en vivo.
+        // F2B/F4: cambios de ajustes (tamaño y posición del ring) aplicados en vivo.
         RingEvents.onSettingsChanged = { applyRingSize() }
+        // F4: ocultar/mostrar el ring durante la reubicación.
+        RingEvents.onRingVisibility = { visible ->
+            ringView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -97,6 +102,7 @@ class RingOverlayService : Service() {
         unregisterSources()
         RingEvents.onAppNotification = null
         RingEvents.onSettingsChanged = null
+        RingEvents.onRingVisibility = null
         mainHandler.removeCallbacks(clearNotifRunnable)
         ringView?.let { windowManager.removeView(it) }
         ringView = null
@@ -126,19 +132,45 @@ class RingOverlayService : Service() {
             x = dp(10)
             y = dp(10)
         }
-        // F2B: tamaño configurable
+        // F2B/F4: tamaño y posición configurables
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
         windowManager.addView(view, params)
         ringView = view
         ringParams = params
+        applyRingPosition()
         view.update(buildStatus())
     }
 
     /** F2B: aplica en vivo el tamaño configurado (pide re-medida al WindowManager). */
     private fun applyRingSize() {
         val view = ringView ?: return
-        val params = ringParams ?: return
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
+        applyRingPosition()
+    }
+
+    /**
+     * F4: posiciona el ring. Con posición por defecto, esquina superior derecha
+     * (referencia iPhone Duo); con posición guardada, coordenadas relativas (0..1)
+     * al centro del ring sobre la pantalla.
+     */
+    private fun applyRingPosition() {
+        val view = ringView ?: return
+        val params = ringParams ?: return
+        val ringPx = view.ringSizePx.toInt()
+        val bounds = windowManager.currentWindowMetrics.bounds
+        val maxX = (bounds.width() - ringPx).coerceAtLeast(0)
+        val maxY = (bounds.height() - ringPx).coerceAtLeast(0)
+        val relX = RingSettings.posX(this)
+        val relY = RingSettings.posY(this)
+        if (relX == RingSettings.DEFAULT_POS || relY == RingSettings.DEFAULT_POS) {
+            params.gravity = Gravity.TOP or Gravity.END
+            params.x = dp(10)
+            params.y = dp(10)
+        } else {
+            params.gravity = Gravity.TOP or Gravity.START
+            params.x = (relX * maxX).toInt().coerceIn(0, maxX)
+            params.y = (relY * maxY).toInt().coerceIn(0, maxY)
+        }
         runCatching { windowManager.updateViewLayout(view, params) }
     }
 

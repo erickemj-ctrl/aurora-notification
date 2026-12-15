@@ -1,12 +1,12 @@
 package com.auroranotification.ring
 
 /**
- * Puente de eventos entre componentes de la misma app (F2/F2B).
+ * Puente de eventos entre componentes de la misma app (F2/F2B/F4).
  *
  * - onAppNotification: el listener avisa de una notificación, pasando SOLO el
  *   paquete (nunca el contenido; REQ-007).
- * - onSettingsChanged: MainActivity avisa al servicio de un cambio de ajustes
- *   (p. ej. tamaño del ring) para aplicarlo en vivo.
+ * - onSettingsChanged: avisa de cambios de ajustes (tamaño, posición).
+ * - onRingVisibility: oculta/muestra el ring durante la reubicación (F4).
  */
 object RingEvents {
     @Volatile
@@ -14,4 +14,7 @@ object RingEvents {
 
     @Volatile
     var onSettingsChanged: (() -> Unit)? = null
+
+    @Volatile
+    var onRingVisibility: ((Boolean) -> Unit)? = null
 }

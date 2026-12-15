@@ -99,6 +99,13 @@ class MainActivity : Activity() {
         root.addView(sizeLabel)
         root.addView(seek)
 
+        root.addView(Button(this).apply {
+            text = getString(R.string.btn_reubicar)
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, ReubicarActivity::class.java))
+            }
+        })
+
         root.addView(title("Ring"))
         root.addView(Button(this).apply {
             text = getString(R.string.btn_start_ring)

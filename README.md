@@ -45,10 +45,16 @@ superior derecha, con:
 
 ## Notas para MIUI / Xiaomi
 
-- Tras **instalar o actualizar** la app, el permiso "Dibujar sobre otras apps"
-  puede resetearse; vuelve a activarlo o el ring no aparecerá.
+- Tras **instalar, actualizar o reiniciar** el teléfono, el permiso "Dibujar
+  sobre otras apps" puede resetearse; vuelve a activarlo o el ring no aparecerá.
 - Si el acceso a notificaciones no surte efecto, cierra y vuelve a abrir la app.
-- Conviene permitir el **autoarranque** de la app (el ring se reanuda al reiniciar).
+- Conviene permitir el **autoarranque** de la app. MIUI puede no entregar el
+  arranque automático tras reiniciar si el autoarranque está bloqueado; en ese
+  caso basta con abrir la app y pulsar "Iniciar ring".
+- El **tile de acciones rápidas** abre la pantalla Reubicar, pero MIUI puede
+  bloquear esa apertura si la app no tiene permiso "Mostrar ventanas emergentes
+  en segundo plano" (Ajustes de MIUI → Aplicaciones → Aurora Notification →
+  Otros permisos).
 
 ## Instalación
 

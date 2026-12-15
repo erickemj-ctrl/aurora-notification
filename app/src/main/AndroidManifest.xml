@@ -64,5 +64,24 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- F4: pantalla de reubicación -->
+        <activity
+            android:name=".ReubicarActivity"
+            android:exported="false"
+            android:label="@string/reubicar_title"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+
+        <!-- F4: acceso directo en acciones rápidas -->
+        <service
+            android:name=".ReubicarTileService"
+            android:icon="@drawable/ic_stat_ring"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
