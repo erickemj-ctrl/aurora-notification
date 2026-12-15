@@ -137,20 +137,16 @@ class RingOverlayService : Service() {
         }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
-                val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
-                if (level >= 0 && scale > 0) batteryPct = (level * 100) / scale
-                val status = intent.getIntExtra(
-                    android.os.BatteryManager.EXTRA_STATUS,
-                    android.os.BatteryManager.BATTERY_STATUS_UNKNOWN
-                )
-                charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
-                    status == android.os.BatteryManager.BATTERY_STATUS_FULL
-                publish()
+                handleBatteryIntent(intent)
             }
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         batteryReceiver = receiver
+        // I-006: lectura explícita del intent pegajoso. En algunos dispositivos
+        // (MIUI) el registro no entrega el estado inicial y el ring se quedaba
+        // con los valores por defecto (100%) hasta el primer evento.
+        ContextCompat.registerReceiver(this, null, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            ?.let { handleBatteryIntent(it) }
 
         // Conectividad: Wi-Fi vs móvil
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -254,6 +250,20 @@ class RingOverlayService : Service() {
         musicPlaying = trackedControllers.any {
             it.playbackState?.state == PlaybackState.STATE_PLAYING
         }
+        publish()
+    }
+
+    /** Estado de batería desde un intent (evento o pegajoso). */
+    private fun handleBatteryIntent(intent: Intent) {
+        val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+        if (level >= 0 && scale > 0) batteryPct = (level * 100) / scale
+        val status = intent.getIntExtra(
+            android.os.BatteryManager.EXTRA_STATUS,
+            android.os.BatteryManager.BATTERY_STATUS_UNKNOWN
+        )
+        charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == android.os.BatteryManager.BATTERY_STATUS_FULL
         publish()
     }
 
