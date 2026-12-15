@@ -72,3 +72,9 @@
 - Nueva sección **"Dentro de la configuración"** con 3 capturas **del interior de la app** (pantalla principal/permisos, apariencia+escenas y comportamiento), optimizadas para web — nada de pantalla de inicio, como pidió el usuario.
 - Verificado en el navegador: ambos `href` correctos, sección visible y consola sin errores.
 - **Pendiente para publicar:** usuario de GitHub (placeholder `USER/…` en la web) y su visto bueno; nada se ha subido todavía.
+
+## Adenda F19f — Sección "El ring, vivo" (centro cambiante)
+
+- Nuevo segundo canvas (`docs/live-ring.js`) con el arco completo y **el centro recorriendo los estados como en la app**: Wi‑Fi → nota de música (glifo copiado de `drawNote`) → notificación tipo WhatsApp (burbuja con auricular, flotación suave) → etiqueta de red "4G" → engranaje de Ajustes (girando despacio), con caption del estado y botones para saltar a cada uno.
+- La transición replica el **morph de la app** (anterior se encoge/desvanece mientras el nuevo crece/aparece; 650 ms aquí para apreciarla) y cada estado descansa 1,9 s antes del siguiente.
+- Verificado en el navegador: ciclo automático hasta WhatsApp, salto a Ajustes por botón, consola sin errores.

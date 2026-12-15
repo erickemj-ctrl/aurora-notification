@@ -244,6 +244,19 @@ footer {
 .footer-links a:hover { text-decoration: underline; }
 .footer-note { margin-top: 10px; opacity: .75; }
 
+/* ---- Live ring section ---- */
+.live-stage { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#liveCanvas {
+  width: 230px; height: 230px;
+  filter: drop-shadow(0 0 30px rgba(80, 220, 130, .4));
+}
+.live-caption {
+  color: var(--cyan);
+  font-weight: 600;
+  font-size: 1.02rem;
+  min-height: 1.5em;
+}
+
 @media (max-width: 520px) {
   .hero { padding: 72px 16px 60px; }
   .shots figure { width: 200px; }
