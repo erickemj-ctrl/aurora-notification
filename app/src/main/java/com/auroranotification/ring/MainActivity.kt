@@ -399,6 +399,21 @@ class MainActivity : Activity() {
         // SECCIÓN: Comportamiento (F11/F12)
         content.addView(section(getString(R.string.section_behavior)) { card ->
             card.addView(body(getString(R.string.auto_hide_desc)))
+            // F16c: gestos opcionales en el ring
+            card.addView(permRow(
+                "Gestos en el ring",
+                "Tocar abre la configuración; mantener = acciones rápidas. " +
+                    "Desactivado: el ring es solo decorativo y los toques pasan a la app",
+                { RingSettings.touchEnabled(this) },
+                {
+                    RingSettings.setTouchEnabled(this, !RingSettings.touchEnabled(this))
+                    RingEvents.onSettingsChanged?.invoke()
+                    refreshStates()
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activados",
+                missingText = "Decorativo"
+            ))
             card.addView(permRow(
                 getString(R.string.auto_hide),
                 getString(R.string.picker_hint),
@@ -672,7 +687,10 @@ class MainActivity : Activity() {
             textSize = 11f
             setTextColor(RingTheme.TEXT_SECONDARY)
         })
-        val state = TextView(this).apply { textSize = 12f }
+        val state = TextView(this).apply {
+            textSize = 12f
+            maxLines = 2
+        }
         stateProviders[state] = {
             if (isGranted()) grantedText ?: getString(R.string.state_granted)
             else missingText ?: getString(R.string.state_missing)
@@ -690,7 +708,11 @@ class MainActivity : Activity() {
         }
         row.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(state)
+            // F16c: el estado ocupa el ancho restante (peso 1) para que el
+            // botón mantenga su tamaño natural y nunca se aplaste en vertical.
+            addView(state, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ))
             addView(action, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT

@@ -225,6 +225,16 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_HAPTICS, value).apply()
     }
 
+    // ---- F16c: gestos en el ring (opcional) ----
+    private const val KEY_TOUCH = "ring_touch_enabled"
+
+    fun touchEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_TOUCH, true)
+
+    fun setTouchEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_TOUCH, value).apply()
+    }
+
     // ---- F16: escenas (presets) ----
 
     /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */

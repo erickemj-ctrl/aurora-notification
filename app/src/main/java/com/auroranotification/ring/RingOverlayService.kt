@@ -147,10 +147,15 @@ class RingOverlayService : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // F16: recibe toques (tocar = configuración; mantener = acciones rápidas)
+            // F16c: los gestos son opcionales; si están desactivados el ring
+            // es decorativo y los toques pasan a la app de debajo.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                (if (RingSettings.touchEnabled(this)) {
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                } else {
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                }),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.END
@@ -215,6 +220,7 @@ class RingOverlayService : Service() {
         view.animStyleId = RingSettings.animStyle(this)
         view.animDurationMs = RingSettings.animDurationMs(this)
         view.showBatteryPct = RingSettings.showBatteryPct(this)
+        applyTouchMode()
         applyRingPosition()
     }
 
@@ -248,6 +254,24 @@ class RingOverlayService : Service() {
             params.x = (relX * maxX).toInt().coerceIn(0, maxX)
             params.y = (relY * maxY).toInt()
                 .coerceIn(topInset + dp(4), maxY)
+        }
+        runCatching { windowManager.updateViewLayout(view, params) }
+    }
+
+    /** F16c: activa/desactiva la recepción de toques del ring. */
+    private fun applyTouchMode() {
+        val view = ringView ?: return
+        val params = ringParams ?: return
+        if (RingSettings.touchEnabled(this)) {
+            params.flags = (params.flags and
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()) or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        } else {
+            hideQuickActions()
+            params.flags = (params.flags or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) and
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL.inv()
         }
         runCatching { windowManager.updateViewLayout(view, params) }
     }
