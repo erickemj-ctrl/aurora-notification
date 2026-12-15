@@ -95,8 +95,19 @@
     ctx.stroke();
   }
 
+  // Icono de WhatsApp aportado por el usuario (img/whatsapp.png, 512×512).
+  // Se dibuja tal cual dentro del ring; si aún no cargó, respaldo vectorial.
+  var waImg = new Image();
+  waImg.src = "img/whatsapp.png";
+
   function drawWhatsApp(now) {
-    // Icono de app notificada (recortado en círculo, como drawAppIcon) en verde
+    var bob = Math.sin(now / 600) * 0.8 * UNIT; // flotación suave al recibir
+    if (waImg.complete && waImg.naturalWidth > 0) {
+      var s = 25 * UNIT;
+      ctx.drawImage(waImg, -s / 2, -s / 2 + bob, s, s);
+      return;
+    }
+    // Respaldo vectorial (burbuja + auricular) mientras carga la imagen
     var r = 11.5 * UNIT;
     var bob = Math.sin(now / 600) * 0.8 * UNIT; // flotación suave al recibir
     ctx.save();

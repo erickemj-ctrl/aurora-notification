@@ -78,3 +78,8 @@
 - Nuevo segundo canvas (`docs/live-ring.js`) con el arco completo y **el centro recorriendo los estados como en la app**: Wi‑Fi → nota de música (glifo copiado de `drawNote`) → notificación tipo WhatsApp (burbuja con auricular, flotación suave) → etiqueta de red "4G" → engranaje de Ajustes (girando despacio), con caption del estado y botones para saltar a cada uno.
 - La transición replica el **morph de la app** (anterior se encoge/desvanece mientras el nuevo crece/aparece; 650 ms aquí para apreciarla) y cada estado descansa 1,9 s antes del siguiente.
 - Verificado en el navegador: ciclo automático hasta WhatsApp, salto a Ajustes por botón, consola sin errores.
+
+## Adenda F19g — Icono de WhatsApp real en "El ring, vivo"
+
+- El estado WhatsApp dibuja ahora la imagen oficial aportada por el usuario (`docs/img/whatsapp.png`, 512×512, 22 KB — localizada en su escritorio y copiado tal cual) en lugar del dibujo vectorial aproximado, manteniendo la flotación suave; el vectorial queda como respaldo mientras carga.
+- Verificado en el navegador (botón WhatsApp): burbuja y auricular correctos dentro del anillo, consola sin errores.
