@@ -45,3 +45,8 @@
 - **Corrección:** permiso `QUERY_ALL_PACKAGES` (uso personal: elegir apps para ocultar el ring) + `getInstalledApplications(0)` en lugar de la consulta de launcher.
 - **Resultado:** la lista muestra **todas las apps instaladas** (usuario y sistema), con icono, nombre y paquete. Verificado: `capturas/18_lista_completa_apps.png`.
 - Nota de privacidad: `QUERY_ALL_PACKAGES` solo se usa para poblar este selector; la app no lista ni envía la lista a ningún sitio.
+
+## 8. Addendum — Buscador y filtro de apps del sistema (F12c)
+- **Apps del sistema ocultas por defecto** (filtro por `FLAG_SYSTEM`) con interruptor **"Mostrar apps del sistema"** para verlas si se quiere. Las apps del sistema ya seleccionadas (p. ej. Configuración) siguen en la lista oculta de ocultado aunque no se muestren.
+- **Buscador en vivo** ("Buscar apps…") que filtra por **nombre o paquete** mientras se teclea (p. ej. "chrome" encuentra *Home* por `chromecast`).
+- **Verificado:** `19_buscador_sin_sistema.png` (solo apps de usuario + buscador + interruptor) y `20_buscador_filtrado.png` (búsqueda "chrome" filtrando al instante).

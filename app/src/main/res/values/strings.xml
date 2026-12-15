@@ -47,6 +47,8 @@
     <string name="picker_title">Apps donde se oculta el ring</string>
     <string name="picker_hint">Elige las apps en las que el ring se esconda con animación al abrirlas. Se guarda al instante.</string>
     <string name="picker_count">Seleccionadas: %1$d</string>
+    <string name="search_hint">Buscar apps…</string>
+    <string name="show_system">Mostrar apps del sistema</string>
     <!-- F4: reubicación -->
     <string name="reubicar_title">Reubicar ring</string>
     <string name="reubicar_device">Dispositivo: %1$s</string>

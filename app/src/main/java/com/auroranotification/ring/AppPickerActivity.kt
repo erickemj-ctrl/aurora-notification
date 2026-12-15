@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -12,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -30,9 +32,13 @@ class AppPickerActivity : Activity() {
         val label: String,
         val pkg: String,
         val icon: Drawable?,
+        val isSystem: Boolean,
     )
 
     private var all = listOf<AppRow>()
+    private var filtered = listOf<AppRow>()
+    private var filterText = ""
+    private var showSystem = false
     private val selected = mutableSetOf<String>()
     private lateinit var countLabel: TextView
     private lateinit var adapter: AppAdapter
@@ -60,6 +66,39 @@ class AppPickerActivity : Activity() {
             setTextColor(RingTheme.TEXT_SECONDARY)
             setPadding(0, dp(4), 0, dp(6))
         })
+
+        // F12c: buscador
+        root.addView(EditText(this).apply {
+            hint = getString(R.string.search_hint)
+            setTextColor(RingTheme.TEXT_PRIMARY)
+            setHintTextColor(RingTheme.TEXT_SECONDARY)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(26, 32, 40))
+                cornerRadius = dp(14).toFloat()
+            }
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {
+                    filterText = s?.toString() ?: ""
+                    applyFilter()
+                }
+
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
+        })
+
+        // F12c: ocultar/mostrar apps del sistema
+        root.addView(CheckBox(this).apply {
+            text = getString(R.string.show_system)
+            setTextColor(RingTheme.TEXT_SECONDARY)
+            isChecked = showSystem
+            setOnCheckedChangeListener { _, checked ->
+                showSystem = checked
+                applyFilter()
+            }
+        })
+
         countLabel = TextView(this).apply {
             textSize = 12f
             setTextColor(RingTheme.TEXT_SECONDARY)
@@ -96,15 +135,29 @@ class AppPickerActivity : Activity() {
                             label = pm.getApplicationLabel(info).toString(),
                             pkg = info.packageName,
                             icon = pm.getApplicationIcon(info),
+                            isSystem = (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
                         )
                     }.getOrNull()
                 }
                 .sortedBy { it.label.lowercase() }
             runOnUiThread {
                 all = rows
-                adapter.notifyDataSetChanged()
+                applyFilter()
             }
         }.start()
+    }
+
+    /** F12c: filtra por texto de búsqueda y por apps del sistema. */
+    private fun applyFilter() {
+        val q = filterText.trim()
+        filtered = all.filter { row ->
+            (showSystem || !row.isSystem) &&
+                (q.isEmpty() ||
+                    row.label.contains(q, ignoreCase = true) ||
+                    row.pkg.contains(q, ignoreCase = true))
+        }
+        adapter.notifyDataSetChanged()
+        refreshCount()
     }
 
     private fun refreshCount() {
@@ -114,12 +167,12 @@ class AppPickerActivity : Activity() {
     // ---------- Lista ----------
 
     private inner class AppAdapter : BaseAdapter() {
-        override fun getCount(): Int = all.size
-        override fun getItem(position: Int): AppRow = all[position]
+        override fun getCount(): Int = filtered.size
+        override fun getItem(position: Int): AppRow = filtered[position]
         override fun getItemId(position: Int): Long = position.toLong()
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-            val row = all[position]
+            val row = filtered[position]
             val layout = LinearLayout(this@AppPickerActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
