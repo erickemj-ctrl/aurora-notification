@@ -21,4 +21,12 @@ object RingEvents {
     /** F11: paquete de la app que pasa a primer plano. */
     @Volatile
     var onForegroundApp: ((String) -> Unit)? = null
+
+    /** F15: previsualizar la animación (ocultar y mostrar el ring). */
+    @Volatile
+    var onPreviewAnimation: (() -> Unit)? = null
+
+    /** F15: asegurar que el ring esté visible/adjunto (p. ej. al abrir la app). */
+    @Volatile
+    var onEnsureVisible: (() -> Unit)? = null
 }

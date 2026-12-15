@@ -224,6 +224,75 @@ class MainActivity : Activity() {
             })
         })
 
+        // SECCIÓN: Animaciones (F15)
+        content.addView(section("Animaciones") { card ->
+            val animLabel = TextView(this).apply {
+                textSize = 13f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+            }
+            val animNames = mapOf(
+                RingSettings.ANIM_UNFOLD to "Desdoblado",
+                RingSettings.ANIM_SOFT to "Suave",
+                RingSettings.ANIM_CIRCLE to "Círculo",
+                RingSettings.ANIM_SPRING to "Rebote",
+            )
+            stateProviders[animLabel] = {
+                "Animación: ${animNames[RingSettings.animStyle(this)] ?: "Desdoblado"} · " +
+                    "Velocidad: " + when (RingSettings.animSpeed(this)) {
+                        RingSettings.SPEED_FAST -> "Rápida"
+                        RingSettings.SPEED_SLOW -> "Lenta"
+                        else -> "Normal"
+                    }
+            }
+            card.addView(label("Estilo de animación"))
+            card.addView(animLabel)
+            for (row in animNames.entries.chunked(4)) {
+                card.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    for ((id, name) in row) {
+                        addView(Button(this@MainActivity).apply {
+                            text = name
+                            textSize = 12f
+                            setOnClickListener {
+                                RingSettings.setAnimStyle(this@MainActivity, id)
+                                RingEvents.onSettingsChanged?.invoke()
+                                refreshStates()
+                            }
+                        }, LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        ))
+                    }
+                })
+            }
+            card.addView(label("Velocidad").apply { setPadding(0, dp(14), 0, 0) })
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                for ((id, name) in listOf(
+                    RingSettings.SPEED_FAST to "Rápida",
+                    RingSettings.SPEED_NORMAL to "Normal",
+                    RingSettings.SPEED_SLOW to "Lenta",
+                )) {
+                    addView(Button(this@MainActivity).apply {
+                        text = name
+                        textSize = 12f
+                        setOnClickListener {
+                            RingSettings.setAnimSpeed(this@MainActivity, id)
+                            RingEvents.onSettingsChanged?.invoke()
+                            refreshStates()
+                        }
+                    }, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ))
+                }
+            })
+            card.addView(Button(this).apply {
+                text = getString(R.string.btn_preview_anim)
+                setOnClickListener {
+                    RingEvents.onPreviewAnimation?.invoke()
+                }
+            })
+        })
+
         // SECCIÓN: Comportamiento (F11/F12)
         content.addView(section(getString(R.string.section_behavior)) { card ->
             card.addView(body(getString(R.string.auto_hide_desc)))
@@ -333,6 +402,8 @@ class MainActivity : Activity() {
             RingOverlayService.start(this)
             refreshStates()
         }
+        // F15: asegurar que el ring esté visible al abrir la app
+        RingEvents.onEnsureVisible?.invoke()
     }
 
     // ---------- UI Aurora ----------

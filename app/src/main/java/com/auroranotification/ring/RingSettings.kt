@@ -139,6 +139,39 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_AUTO_START, enabled).apply()
     }
 
+    // ---- F15: estilo y velocidad de animación ----
+    private const val KEY_ANIM_STYLE = "ring_anim_style"
+    private const val KEY_ANIM_SPEED = "ring_anim_speed"
+
+    const val ANIM_UNFOLD = "unfold"
+    const val ANIM_SOFT = "soft"
+    const val ANIM_CIRCLE = "circle"
+    const val ANIM_SPRING = "spring"
+
+    const val SPEED_FAST = "fast"
+    const val SPEED_NORMAL = "normal"
+    const val SPEED_SLOW = "slow"
+
+    fun animStyle(context: Context): String =
+        prefs(context).getString(KEY_ANIM_STYLE, ANIM_UNFOLD) ?: ANIM_UNFOLD
+
+    fun setAnimStyle(context: Context, style: String) {
+        prefs(context).edit().putString(KEY_ANIM_STYLE, style).apply()
+    }
+
+    fun animSpeed(context: Context): String =
+        prefs(context).getString(KEY_ANIM_SPEED, SPEED_NORMAL) ?: SPEED_NORMAL
+
+    fun setAnimSpeed(context: Context, speed: String) {
+        prefs(context).edit().putString(KEY_ANIM_SPEED, speed).apply()
+    }
+
+    fun animDurationMs(context: Context): Int = when (animSpeed(context)) {
+        SPEED_FAST -> 420
+        SPEED_SLOW -> 1200
+        else -> 750
+    }
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

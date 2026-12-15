@@ -47,6 +47,7 @@ class RingOverlayService : Service() {
     private lateinit var telephonyManager: TelephonyManager
     private var ringView: RingView? = null
     private var ringParams: WindowManager.LayoutParams? = null
+    private var windowAttached = false
 
     private var batteryReceiver: BroadcastReceiver? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -86,6 +87,22 @@ class RingOverlayService : Service() {
         }
         // F11: ocultado animado al entrar en apps protegidas/elegidas.
         RingEvents.onForegroundApp = { pkg -> mainHandler.post { applyForeground(pkg) } }
+        // F15: previsualizar la animación desde la configuración.
+        RingEvents.onPreviewAnimation = {
+            mainHandler.post {
+                val view = ringView ?: return@post
+                ensureWindowAttached()
+                view.setRingVisible(false, animated = false)
+                view.setRingVisible(true, animated = true)
+            }
+        }
+        // F15: asegurar visibilidad (p. ej. al abrir la app tras un ocultado).
+        RingEvents.onEnsureVisible = {
+            mainHandler.post {
+                ensureWindowAttached()
+                ringView?.setRingVisible(true, animated = true)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -106,6 +123,9 @@ class RingOverlayService : Service() {
         RingEvents.onAppNotification = null
         RingEvents.onSettingsChanged = null
         RingEvents.onRingVisibility = null
+        RingEvents.onForegroundApp = null
+        RingEvents.onPreviewAnimation = null
+        RingEvents.onEnsureVisible = null
         mainHandler.removeCallbacks(clearNotifRunnable)
         ringView?.let { windowManager.removeView(it) }
         ringView = null
@@ -135,12 +155,15 @@ class RingOverlayService : Service() {
             x = dp(10)
             y = dp(10)
         }
-        // F2B/F4: tamaño y posición configurables
+        // F2B/F4/F15: tamaño, escala del icono y animación configurables
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
         view.glyphScaleFactor = RingSettings.glyphScale(this)
+        view.animStyleId = RingSettings.animStyle(this)
+        view.animDurationMs = RingSettings.animDurationMs(this)
         windowManager.addView(view, params)
         ringView = view
         ringParams = params
+        windowAttached = true
         applyRingPosition()
         view.update(buildStatus())
         // F13: entrada animada — el ring se desdobla desde un punto
@@ -148,11 +171,34 @@ class RingOverlayService : Service() {
         view.setRingVisible(true, animated = true)
     }
 
-    /** F2B: aplica en vivo el tamaño configurado (pide re-medida al WindowManager). */
+    /**
+     * F15 (fix apps bancarias): al ocultar el ring se RETIRA LA VENTANA del
+     * overlay (no solo deja de dibujarse). Muchas apps bancarias detectan la
+     * existencia de ventanas de superposición y se bloquean; sin ventana, no
+     * hay nada que detectar. Al volver, se re-adjunta y se anima la entrada.
+     */
+    private fun ensureWindowAttached() {
+        val view = ringView ?: return
+        if (windowAttached) return
+        runCatching { windowManager.addView(view, ringParams ?: return) }
+        windowAttached = true
+        applyRingPosition()
+    }
+
+    private fun detachWindow() {
+        val view = ringView ?: return
+        if (!windowAttached) return
+        runCatching { windowManager.removeView(view) }
+        windowAttached = false
+    }
+
+    /** F2B/F15: aplica en vivo tamaño, escala y animación configurados. */
     private fun applyRingSize() {
         val view = ringView ?: return
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
-        view.glyphScaleFactor = RingSettings.glyphScale(this)   // F8
+        view.glyphScaleFactor = RingSettings.glyphScale(this)
+        view.animStyleId = RingSettings.animStyle(this)
+        view.animDurationMs = RingSettings.animDurationMs(this)
         applyRingPosition()
     }
 
@@ -345,14 +391,22 @@ class RingOverlayService : Service() {
     }
 
     /**
-     * F11: al cambiar de app, el ring se oculta con animación en las apps
-     * protegidas/elegidas (icono → círculo → escondite) y reaparece al salir.
+     * F11/F15: al cambiar de app, el ring se oculta con animación en las apps
+     * elegidas y RETIRA su ventana del overlay (apps bancarias); reaparece con
+     * animación al salir.
      */
     private fun applyForeground(pkg: String) {
-        val view = ringView ?: return
         val hide = RingSettings.autoHideEnabled(this) &&
             RingSettings.hiddenApps(this).contains(pkg)
-        view.setRingVisible(!hide, animated = true)
+        if (hide) {
+            ringView?.setRingVisible(false, animated = true) {
+                detachWindow()   // sin ventana: nada que detectar por las apps
+            }
+        } else {
+            val view = ringView ?: return
+            ensureWindowAttached()
+            view.setRingVisible(true, animated = true)
+        }
     }
 
     /**

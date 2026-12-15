@@ -10,20 +10,20 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Status ring (referencia visual: indicador circular del iPhone Duo, medidas en
- * docs/informes/Informe_AuroraNotification_Investigacion_y_Definicion_20261214.md §3).
+ * Status ring (referencia visual: indicador circular del iPhone Duo).
  *
- * F6/F7:
- * - Color del arco de batería SEMÁNTICO por nivel: 100–50 % verde,
- *   50–25 % amarillo, < 25 % rojo. Con carga, glow sutil del tema.
- * - Temas configurables (RingTheme): puntos, glifos, glow y acento propios.
- * - Tamaño configurable y animación de transformación del centro (F2B).
- *
- * Glifos propios; no se usan assets de Apple.
+ * F15 — Animaciones elegibles:
+ * - "unfold": nace de un punto y se desdobla como un círculo; sale el icono.
+ * - "soft":   fundido con escala suave.
+ * - "circle": el icono se desvanece y el hueco se cierra como un círculo.
+ * - "spring": entrada con rebote elástico.
+ * Velocidad configurable (rápida/normal/lenta). La salida es la inversa.
  */
 class RingView(context: Context) : View(context) {
 
@@ -33,9 +33,9 @@ class RingView(context: Context) : View(context) {
     /** Caja de diseño de los glifos; la escala real = ringSizePx / baseBoxPx. */
     private val baseBoxPx = dp(64f)
 
-    // Geometría del anillo (proporciones de la referencia: trazo ≈ 0,067 del ancho)
+    // Geometría del anillo (proporciones de la referencia)
     private val strokeRatio = 0.067f
-    private val arcStart = -210.8f   // arco de 241,6° centrado arriba
+    private val arcStart = -210.8f
     private val arcSweep = 241.6f
 
     // ---------- Contenido del centro (slot contextual) ----------
@@ -46,7 +46,7 @@ class RingView(context: Context) : View(context) {
         data class AppIcon(val bmp: Bitmap) : CenterContent()
     }
 
-    // ---------- Tamaño configurable ----------
+    // ---------- Tamaño y escala del icono ----------
     var ringSizePx: Float = dp(RingSettings.DEFAULT_SIZE_DP)
         set(value) {
             field = value
@@ -54,22 +54,26 @@ class RingView(context: Context) : View(context) {
             invalidate()
         }
 
-    /** F8: escala independiente del icono central (0,5–1,5). */
     var glyphScaleFactor: Float = 1f
         set(value) {
             field = value
             invalidate()
         }
 
-    // ---------- F11/F13: animación de ocultado/mostrado ----------
-    // 1 = ring completo · 0 = oculto (un punto).
-    // ENTRADA: nace de un punto, se desdobla como un círculo y al final
-    // aparece el icono del centro. SALIDA: la inversa (icono → círculo → punto).
+    // ---------- F15: estilo y velocidad de animación ----------
+    var animStyleId: String = RingSettings.ANIM_UNFOLD
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var animDurationMs: Int = 750
+
+    // ---------- Animación de aparición ----------
+    // 1 = ring completo · 0 = oculto
     private var appear = 1f
 
     private val appearAnimator = ValueAnimator.ofFloat(1f, 1f).apply {
-        // F14: un poco más lenta para apreciar la animación
-        duration = 750
         interpolator = DecelerateInterpolator()
         addUpdateListener {
             appear = it.animatedValue as Float
@@ -77,41 +81,30 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    fun setRingVisible(show: Boolean, animated: Boolean) {
+    fun setRingVisible(show: Boolean, animated: Boolean, onEnd: (() -> Unit)? = null) {
         val target = if (show) 1f else 0f
         if (!animated) {
             appearAnimator.cancel()
             appear = target
             invalidate()
+            onEnd?.invoke()
             return
         }
-        if (appear == target) return
+        if (appear == target) {
+            onEnd?.invoke()
+            return
+        }
         appearAnimator.cancel()
+        appearAnimator.duration = animDurationMs.toLong()
+        appearAnimator.removeAllListeners()
+        appearAnimator.addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                if (!show && appear <= 0.01f) onEnd?.invoke()
+                if (show && appear >= 0.99f) onEnd?.invoke()
+            }
+        })
         appearAnimator.setFloatValues(appear, target)
         appearAnimator.start()
-    }
-
-    // ---------- Animación de transformación ----------
-    private var currentContent: CenterContent = CenterContent.Wifi
-    private var previousContent: CenterContent? = null
-    private var transition = 1f   // 0 = arranca el nuevo · 1 = nuevo estable
-
-    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 280
-        interpolator = DecelerateInterpolator()
-        addUpdateListener {
-            transition = it.animatedValue as Float
-            invalidate()
-        }
-    }
-
-    private fun setCenterContent(content: CenterContent) {
-        if (content == currentContent) return
-        previousContent = currentContent
-        currentContent = content
-        transition = 0f
-        animator.cancel()
-        animator.start()
     }
 
     // ---------- Estado ----------
@@ -133,7 +126,7 @@ class RingView(context: Context) : View(context) {
         setMeasuredDimension(ringSizePx.toInt(), ringSizePx.toInt())
     }
 
-    // ---------- Pinturas (los colores se fijan en cada dibujo desde el tema) ----------
+    // ---------- Pinturas ----------
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -164,7 +157,7 @@ class RingView(context: Context) : View(context) {
 
     // ---------- Dibujo ----------
     override fun onDraw(canvas: Canvas) {
-        if (appear <= 0.01f) return   // oculto (colapsado a un punto)
+        if (appear <= 0.01f) return
 
         val t = RingTheme.current
         val c = width / 2f
@@ -172,17 +165,52 @@ class RingView(context: Context) : View(context) {
         val arcR = c - stroke / 2f
         val rect = RectF(c - arcR, c - arcR, c + arcR, c + arcR)
 
-        // F13: el ring se desdobla desde un punto como un círculo
-        val sweepIn = (appear / 0.7f).coerceIn(0f, 1f)
-        val globalScale = 0.85f + 0.15f * sweepIn
+        // Parámetros según el estilo elegido
+        var sweepIn = 1f          // despliegue del arco (0 = punto, 1 = completo)
+        var ringAlpha = 1f
+        var dotsAlpha = 1f
+        var iconAlpha = 1f
+        var scale = 1f
+        var gapClose = 0f         // cierre del hueco (estilo "circle")
+        var seedPoint = false     // "nace de un punto"
+
+        when (animStyleId) {
+            RingSettings.ANIM_SOFT -> {
+                scale = 0.8f + 0.2f * appear
+                ringAlpha = appear
+                dotsAlpha = appear
+                iconAlpha = ((appear - 0.4f) / 0.6f).coerceIn(0f, 1f)
+            }
+            RingSettings.ANIM_CIRCLE -> {
+                scale = 0.55f + 0.45f * min(1f, appear / 0.3f)
+                ringAlpha = min(1f, appear / 0.3f)
+                dotsAlpha = ((appear - 0.45f) / 0.35f).coerceIn(0f, 1f)
+                iconAlpha = ((appear - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                gapClose = ((0.6f - appear) / 0.6f).coerceIn(0f, 1f)
+            }
+            RingSettings.ANIM_SPRING -> {
+                val bounce = sin(appear * PI).toFloat()
+                scale = 0.6f + 0.4f * appear + bounce * 0.12f
+                ringAlpha = min(1f, appear * 1.6f)
+                dotsAlpha = appear
+                iconAlpha = ((appear - 0.5f) / 0.5f).coerceIn(0f, 1f)
+            }
+            else -> {   // ANIM_UNFOLD
+                sweepIn = (appear / 0.7f).coerceIn(0f, 1f)
+                scale = 0.85f + 0.15f * sweepIn
+                iconAlpha = ((appear - 0.68f) / 0.32f).coerceIn(0f, 1f)
+                dotsAlpha = ((sweepIn - 0.75f) / 0.25f).coerceIn(0f, 1f)
+                seedPoint = sweepIn <= 0.02f
+            }
+        }
 
         canvas.save()
         canvas.translate(c, c)
-        canvas.scale(globalScale, globalScale)
+        canvas.scale(scale, scale)
         canvas.translate(-c, -c)
 
-        if (sweepIn <= 0.02f) {
-            // "El ring empieza en un punto": semilla en el origen del arco
+        // Semilla del punto de partida (estilo "unfold")
+        if (seedPoint) {
             val rad = Math.toRadians(arcStart.toDouble())
             val px = c + arcR * cos(rad).toFloat()
             val py = c + arcR * sin(rad).toFloat()
@@ -192,17 +220,17 @@ class RingView(context: Context) : View(context) {
             return
         }
 
-        // 1. Pista de batería desplegándose
+        // 1. Pista de batería
         trackPaint.strokeWidth = stroke
-        trackPaint.color = t.batteryTrack
+        trackPaint.color = withAlpha(t.batteryTrack, ringAlpha)
         canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, trackPaint)
 
-        // 2. Batería: color semántico por nivel (F7), crece con el desdoblado
+        // 2. Batería (color semántico por nivel; glow al cargar)
         val pct = status.batteryPct.coerceIn(0, 100)
         val batteryFull = arcSweep * pct / 100f
-        val sweep = minOf(batteryFull, arcSweep * sweepIn)
+        val sweep = min(batteryFull, arcSweep * sweepIn)
         batteryPaint.strokeWidth = stroke
-        batteryPaint.color = RingTheme.batteryColorFor(pct)
+        batteryPaint.color = withAlpha(RingTheme.batteryColorFor(pct), ringAlpha)
         if (status.charging) {
             glowPaint.color = t.glow
             glowPaint.strokeWidth = stroke + dp(3f)
@@ -210,8 +238,7 @@ class RingView(context: Context) : View(context) {
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
-        // 3. Cuatro puntos de señal — aparecen al final del desdoblado
-        val dotsAlpha = ((sweepIn - 0.75f) / 0.25f).coerceIn(0f, 1f)
+        // 3. Puntos de señal
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
             val angleDeg = 60f + i * 20f
@@ -223,8 +250,15 @@ class RingView(context: Context) : View(context) {
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
-        // 4. Centro con animación de transformación (el icono sale el último)
-        drawCenter(canvas, c, c)
+        // 3b. Estilo "circle": el hueco se cierra con el acento del tema
+        if (gapClose > 0f) {
+            glowPaint.color = withAlpha(t.dotOn, 0.35f * gapClose * ringAlpha)
+            glowPaint.strokeWidth = stroke * 0.9f
+            canvas.drawArc(rect, arcStart + arcSweep, 360f - arcSweep, false, glowPaint)
+        }
+
+        // 4. Centro con animación de transformación
+        drawCenter(canvas, c, c, iconAlpha)
 
         canvas.restore()
     }
@@ -234,13 +268,30 @@ class RingView(context: Context) : View(context) {
         return (a shl 24) or (color and 0x00FFFFFF)
     }
 
-    /**
-     * Transformación entre iconos: el anterior se reduce y desvanece mientras
-     * el nuevo crece desde 0,75 y aparece (crossfade + escala, 280 ms).
-     */
-    private fun drawCenter(canvas: Canvas, cx: Float, cy: Float) {
-        // F13: el icono sale el último al entrar y se va el primero al salir
-        val iconAlpha = ((appear - 0.68f) / 0.32f).coerceIn(0f, 1f)
+    // ---------- Transformación del centro ----------
+    private var currentContent: CenterContent = CenterContent.Wifi
+    private var previousContent: CenterContent? = null
+    private var transition = 1f
+
+    private val morphAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 280
+        interpolator = DecelerateInterpolator()
+        addUpdateListener {
+            transition = it.animatedValue as Float
+            invalidate()
+        }
+    }
+
+    private fun setCenterContent(content: CenterContent) {
+        if (content == currentContent) return
+        previousContent = currentContent
+        currentContent = content
+        transition = 0f
+        morphAnimator.cancel()
+        morphAnimator.start()
+    }
+
+    private fun drawCenter(canvas: Canvas, cx: Float, cy: Float, iconAlpha: Float) {
         if (iconAlpha <= 0.01f) return
         val k = ringSizePx / baseBoxPx * glyphScaleFactor * (0.85f + 0.15f * iconAlpha)
         previousContent?.let { prev ->
@@ -277,7 +328,6 @@ class RingView(context: Context) : View(context) {
 
     // ---------- Glifos (caja base de 64 dp) ----------
 
-    /** Abanico Wi-Fi: 3 arcos concéntricos + punto. */
     private fun drawWifi(canvas: Canvas, cx: Float, cy: Float, alpha: Int) {
         val baseY = cy + dp(5f)
         iconPaint.alpha = alpha
@@ -290,7 +340,6 @@ class RingView(context: Context) : View(context) {
         canvas.drawCircle(cx, baseY, dp(1.7f), fillPaint)
     }
 
-    /** Etiqueta de red móvil (4G/5G). */
     private fun drawLabel(canvas: Canvas, cx: Float, cy: Float, text: String, alpha: Int) {
         textPaint.alpha = alpha
         textPaint.textSize = dp(14f)
@@ -298,7 +347,6 @@ class RingView(context: Context) : View(context) {
         canvas.drawText(text, cx, baseline, textPaint)
     }
 
-    /** Nota musical (corchea): cabeza + asta + púa. */
     private fun drawNote(canvas: Canvas, cx: Float, cy: Float, alpha: Int) {
         fillPaint.alpha = alpha
         iconPaint.alpha = alpha
@@ -326,7 +374,6 @@ class RingView(context: Context) : View(context) {
         canvas.drawPath(flag, iconPaint)
     }
 
-    /** Icono de la app que notificó: bitmap recortado en círculo. */
     private fun drawAppIcon(canvas: Canvas, cx: Float, cy: Float, icon: Bitmap, alpha: Int) {
         val r = dp(11.5f)
         val path = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
