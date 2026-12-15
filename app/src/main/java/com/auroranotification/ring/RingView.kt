@@ -61,6 +61,34 @@ class RingView(context: Context) : View(context) {
             invalidate()
         }
 
+    // ---------- F11: animación de ocultado/mostrado ----------
+    // 1 = ring completo · 0 = oculto. El icono se desvanece primero, el arco
+    // cierra el círculo después y el ring entero se reduce y desaparece.
+    private var appear = 1f
+
+    private val appearAnimator = ValueAnimator.ofFloat(1f, 1f).apply {
+        duration = 420
+        interpolator = DecelerateInterpolator()
+        addUpdateListener {
+            appear = it.animatedValue as Float
+            invalidate()
+        }
+    }
+
+    fun setRingVisible(show: Boolean, animated: Boolean) {
+        val target = if (show) 1f else 0f
+        if (!animated) {
+            appearAnimator.cancel()
+            appear = target
+            invalidate()
+            return
+        }
+        if (appear == target) return
+        appearAnimator.cancel()
+        appearAnimator.setFloatValues(appear, target)
+        appearAnimator.start()
+    }
+
     // ---------- Animación de transformación ----------
     private var currentContent: CenterContent = CenterContent.Wifi
     private var previousContent: CenterContent? = null
@@ -134,22 +162,33 @@ class RingView(context: Context) : View(context) {
 
     // ---------- Dibujo ----------
     override fun onDraw(canvas: Canvas) {
+        if (appear <= 0.01f) return   // oculto
+
         val t = RingTheme.current
         val c = width / 2f
+
+        // F11: escala y opacidad globales al final del ocultado
+        val globalAlpha = (appear / 0.3f).coerceIn(0f, 1f)
+        val globalScale = 0.55f + 0.45f * globalAlpha
+        canvas.save()
+        canvas.translate(c, c)
+        canvas.scale(globalScale, globalScale)
+        canvas.translate(-c, -c)
+
         val stroke = ringSizePx * strokeRatio
         val arcR = c - stroke / 2f
         val rect = RectF(c - arcR, c - arcR, c + arcR, c + arcR)
 
-        // 1. Pista de batería
+        // 1. Pista de batería (se oscurece con el ocultado)
         trackPaint.strokeWidth = stroke
-        trackPaint.color = t.batteryTrack
+        trackPaint.color = withAlpha(t.batteryTrack, globalAlpha)
         canvas.drawArc(rect, arcStart, arcSweep, false, trackPaint)
 
         // 2. Batería: color semántico por nivel (F7). Con carga, glow del tema.
         val pct = status.batteryPct.coerceIn(0, 100)
         val sweep = arcSweep * pct / 100f
         batteryPaint.strokeWidth = stroke
-        batteryPaint.color = RingTheme.batteryColorFor(pct)
+        batteryPaint.color = withAlpha(RingTheme.batteryColorFor(pct), globalAlpha)
         if (status.charging) {
             glowPaint.color = t.glow
             glowPaint.strokeWidth = stroke + dp(3f)
@@ -157,19 +196,36 @@ class RingView(context: Context) : View(context) {
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
-        // 3. Cuatro puntos de señal (60°, 80°, 100°, 120°) — colores del tema
+        // 3. Cuatro puntos de señal — se desvanecen al ocultar
+        val dotsAlpha = ((appear - 0.45f) / 0.35f).coerceIn(0f, 1f)
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
             val y = c + (arcR * sin(rad)).toFloat()
-            dotPaint.color = if (i < status.signalLevel) t.dotOn else t.dotOff
+            val base = if (i < status.signalLevel) t.dotOn else t.dotOff
+            dotPaint.color = withAlpha(base, dotsAlpha)
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
-        // 4. Centro con animación de transformación
+        // 4. "El ring hace un círculo": el hueco se cierra mientras se oculta
+        val gapClose = ((0.6f - appear) / 0.6f).coerceIn(0f, 1f)
+        if (gapClose > 0f) {
+            glowPaint.color = withAlpha(t.dotOn, 0.35f * gapClose * globalAlpha)
+            glowPaint.strokeWidth = stroke * 0.9f
+            canvas.drawArc(rect, arcStart + arcSweep, 360f - arcSweep, false, glowPaint)
+        }
+
+        // 5. Centro con animación de transformación (el icono se va primero)
         drawCenter(canvas, c, c)
+
+        canvas.restore()
+    }
+
+    private fun withAlpha(color: Int, alpha: Float): Int {
+        val a = (alpha * ((color ushr 24) and 0xFF)).toInt().coerceIn(0, 255)
+        return (a shl 24) or (color and 0x00FFFFFF)
     }
 
     /**
@@ -177,14 +233,17 @@ class RingView(context: Context) : View(context) {
      * el nuevo crece desde 0,75 y aparece (crossfade + escala, 280 ms).
      */
     private fun drawCenter(canvas: Canvas, cx: Float, cy: Float) {
-        val k = ringSizePx / baseBoxPx * glyphScaleFactor   // F8: escala del icono
+        // F11: el icono se va primero en el ocultado (y vuelve el último)
+        val iconAlpha = ((appear - 0.55f) / 0.45f).coerceIn(0f, 1f)
+        if (iconAlpha <= 0.01f) return
+        val k = ringSizePx / baseBoxPx * glyphScaleFactor * (0.85f + 0.15f * iconAlpha)
         previousContent?.let { prev ->
-            val alpha = 1f - transition
+            val alpha = (1f - transition) * iconAlpha
             if (alpha > 0.01f) {
                 drawGlyph(canvas, cx, cy, k * (1f - 0.25f * transition), alpha, prev)
             }
         }
-        drawGlyph(canvas, cx, cy, k * (0.75f + 0.25f * transition), transition, currentContent)
+        drawGlyph(canvas, cx, cy, k * (0.75f + 0.25f * transition), transition * iconAlpha, currentContent)
         if (transition >= 1f) previousContent = null
     }
 

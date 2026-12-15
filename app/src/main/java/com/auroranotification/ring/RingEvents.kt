@@ -17,4 +17,8 @@ object RingEvents {
 
     @Volatile
     var onRingVisibility: ((Boolean) -> Unit)? = null
+
+    /** F11: paquete de la app que pasa a primer plano. */
+    @Volatile
+    var onForegroundApp: ((String) -> Unit)? = null
 }

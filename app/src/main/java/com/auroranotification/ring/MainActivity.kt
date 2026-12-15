@@ -224,6 +224,29 @@ class MainActivity : Activity() {
             })
         })
 
+        // SECCIÓN: Comportamiento (F11)
+        content.addView(section(getString(R.string.section_behavior)) { card ->
+            card.addView(body(getString(R.string.auto_hide_desc)))
+            card.addView(permRow(
+                getString(R.string.auto_hide),
+                getString(R.string.hidden_apps_label) + " " +
+                    RingSettings.hiddenApps(this).joinToString(", "),
+                { RingSettings.autoHideEnabled(this) },
+                {
+                    RingSettings.setAutoHideEnabled(this, !RingSettings.autoHideEnabled(this))
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
+            card.addView(permRow(
+                getString(R.string.accessibility_label),
+                getString(R.string.accessibility_desc),
+                { accessibilityEnabled() },
+                { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            ))
+        })
+
         // SECCIÓN: Posición
         content.addView(section(getString(R.string.section_position)) { card ->
             card.addView(Button(this).apply {
@@ -327,7 +350,10 @@ class MainActivity : Activity() {
         name: String,
         desc: String,
         isGranted: () -> Boolean,
-        onAction: () -> Unit
+        onAction: () -> Unit,
+        actionLabel: String? = null,
+        grantedText: String? = null,
+        missingText: String? = null
     ): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -346,10 +372,11 @@ class MainActivity : Activity() {
         })
         val state = TextView(this).apply { textSize = 12f }
         stateProviders[state] = {
-            if (isGranted()) getString(R.string.state_granted) else getString(R.string.state_missing)
+            if (isGranted()) grantedText ?: getString(R.string.state_granted)
+            else missingText ?: getString(R.string.state_missing)
         }
         val action = Button(this).apply {
-            text = when (name) {
+            text = actionLabel ?: when (name) {
                 getString(R.string.perm_overlay),
                 getString(R.string.perm_listener) -> getString(R.string.btn_open_settings)
                 else -> getString(R.string.btn_grant)
@@ -392,6 +419,15 @@ class MainActivity : Activity() {
             contentResolver, "enabled_notification_listeners"
         ) ?: return false
         val component = ComponentName(this, AuroraNotificationListener::class.java).flattenToString()
+        return flat.contains(component)
+    }
+
+    /** F11: el servicio de detección de apps está habilitado. */
+    private fun accessibilityEnabled(): Boolean {
+        val flat = Settings.Secure.getString(
+            contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        val component = ComponentName(this, ForegroundAppService::class.java).flattenToString()
         return flat.contains(component)
     }
 

@@ -84,6 +84,8 @@ class RingOverlayService : Service() {
         RingEvents.onRingVisibility = { visible ->
             ringView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
         }
+        // F11: ocultado animado al entrar en apps protegidas/elegidas.
+        RingEvents.onForegroundApp = { pkg -> mainHandler.post { applyForeground(pkg) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -337,6 +339,17 @@ class RingOverlayService : Service() {
         } catch (_: SecurityException) {
             "•"
         }
+    }
+
+    /**
+     * F11: al cambiar de app, el ring se oculta con animación en las apps
+     * protegidas/elegidas (icono → círculo → escondite) y reaparece al salir.
+     */
+    private fun applyForeground(pkg: String) {
+        val view = ringView ?: return
+        val hide = RingSettings.autoHideEnabled(this) &&
+            RingSettings.hiddenApps(this).contains(pkg)
+        view.setRingVisible(!hide, animated = true)
     }
 
     /**

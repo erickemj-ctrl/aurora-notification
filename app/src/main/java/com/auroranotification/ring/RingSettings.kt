@@ -106,6 +106,29 @@ object RingSettings {
         }
     }
 
+    // ---- F11: ocultado automático por app ----
+    private const val KEY_HIDDEN_APPS = "ring_hidden_apps"
+    private const val KEY_AUTO_HIDE = "ring_auto_hide"
+
+    /** Apps donde el ring se oculta automáticamente (paquetes separados por coma). */
+    const val DEFAULT_HIDDEN_APPS =
+        "com.android.settings,com.android.permissioncontroller,com.miui.securitycenter"
+
+    fun hiddenApps(context: Context): Set<String> =
+        (prefs(context).getString(KEY_HIDDEN_APPS, DEFAULT_HIDDEN_APPS) ?: DEFAULT_HIDDEN_APPS)
+            .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    fun setHiddenApps(context: Context, apps: Set<String>) {
+        prefs(context).edit().putString(KEY_HIDDEN_APPS, apps.joinToString(",")).apply()
+    }
+
+    fun autoHideEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_HIDE, true)
+
+    fun setAutoHideEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_HIDE, enabled).apply()
+    }
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }
