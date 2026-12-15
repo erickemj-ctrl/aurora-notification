@@ -44,3 +44,11 @@
 4. Subir el repo y activar **GitHub Pages** (carpeta `docs/`) — solo con el visto bueno del usuario.
 
 **Veredicto propuesto: COMPLETADA (preparación local).** La publicación queda en pausa a petición del usuario.
+
+---
+
+## Adenda F19b — Ring web 100% fiel + más suave, sin screenshots (feedback del usuario)
+
+- **`docs/ring.js` reescrito con la geometría literal de `RingView`**: arco con inicio −210,8° y barrido 241,6° (hueco inferior), grosor 6,7% del diámetro, **puntos de señal sobre el radio central del arco en 60°+20°·i** (antes quedaban dentro del aro), glifo Wi‑Fi con su caja de diseño de 64 unidades (arcos desde −135°, barrido 90°) y las **fórmulas exactas por estilo** (incluida la semilla de "Folding" y el cierre del hueco en "Círculo"). El progreso `appear` usa el mismo interpolador Decelerate de Android, pero con duración ampliada (2,6 s + 2,3 s de descanso + desvanecido entre estilos) para un movimiento más suave.
+- **Sección de screenshots eliminada** de la web (y sus imágenes de `docs/img/`), a petición del usuario; se añadirán las definitivas cuando las tenga.
+- Verificado en el navegador: estados intermedios de Folding (barrido + glifo apareciendo), botón "Círculo" activo, página completa sin la sección de capturas y consola sin errores.
