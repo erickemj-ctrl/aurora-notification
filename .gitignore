@@ -9,3 +9,9 @@ backups/
 # IDE
 .idea/
 *.iml
+
+# F19: clave de firma de la beta — NUNCA subir a git
+keystore/
+
+
+beta/*.apk

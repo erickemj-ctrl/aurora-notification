@@ -1,0 +1,220 @@
+/* Aurora Notification — landing (GitHub Pages) */
+:root {
+  --bg: #0a0e14;
+  --bg-soft: #10161f;
+  --card: #151c27;
+  --text: #eaf2ff;
+  --muted: #9fb0c4;
+  --green: #50dc82;
+  --violet: #a78bfa;
+  --cyan: #35d9ff;
+  --grad: linear-gradient(90deg, #a78bfa, #35d9ff, #57e6a6);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+  line-height: 1.6;
+}
+
+/* ---- Hero ---- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 96px 20px 80px;
+}
+.aurora-bg {
+  position: absolute;
+  inset: -4%;
+  background:
+    linear-gradient(180deg, rgba(10, 14, 20, .25) 0%, rgba(10, 14, 20, .05) 35%, rgba(10, 14, 20, .82) 82%, var(--bg) 100%),
+    url("img/aurora-hero.jpg") center top / cover no-repeat;
+  animation: breathe 16s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from { transform: scale(1) translateY(0); }
+  to   { transform: scale(1.06) translateY(-10px); }
+}
+.hero-content { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; }
+.ring-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#ringCanvas {
+  width: 196px; height: 196px;
+  filter: drop-shadow(0 0 26px rgba(80, 220, 130, .45));
+}
+.ring-controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ring-controls button {
+  appearance: none;
+  border: 1px solid rgba(234, 242, 255, .28);
+  background: rgba(10, 14, 20, .55);
+  color: var(--muted);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: all .18s ease;
+}
+.ring-controls button:hover { color: var(--text); border-color: rgba(234, 242, 255, .6); }
+.ring-controls button.active {
+  background: var(--grad);
+  border-color: transparent;
+  color: #06121c;
+}
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); margin-top: 18px; letter-spacing: -.5px; }
+.tagline {
+  font-size: clamp(1.15rem, 3vw, 1.5rem);
+  color: var(--muted);
+  margin-top: 6px;
+}
+.poetic { margin-top: 14px; color: var(--cyan); font-size: 1rem; }
+.poetic em { opacity: .9; }
+.cta { margin-top: 30px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  display: inline-block;
+  padding: 14px 26px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-primary {
+  background: var(--grad);
+  color: #06121c;
+  box-shadow: 0 10px 30px rgba(53, 217, 255, .35);
+}
+.btn-ghost {
+  border: 1.5px solid rgba(159, 176, 196, .4);
+  color: var(--text);
+}
+.hero-note { margin-top: 22px; color: var(--muted); font-size: .92rem; }
+
+/* ---- Sections ---- */
+.section { max-width: 1080px; margin: 0 auto; padding: 84px 20px; text-align: center; }
+.section-dark {
+  max-width: none;
+  background: var(--bg-soft);
+}
+.section-dark > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); letter-spacing: -.4px; }
+.section-sub { color: var(--muted); margin-top: 10px; font-size: 1.08rem; }
+
+/* ---- Feature grid ---- */
+.grid {
+  margin-top: 42px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
+  text-align: left;
+}
+.card {
+  background: var(--card);
+  border: 1px solid rgba(159, 176, 196, .12);
+  border-radius: 18px;
+  padding: 24px;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.card:hover { transform: translateY(-4px); border-color: rgba(53, 217, 255, .45); }
+.card-icon { font-size: 1.7rem; }
+.card h3 { margin: 12px 0 8px; font-size: 1.12rem; }
+.card p { color: var(--muted); font-size: .95rem; }
+
+/* ---- Screenshots ---- */
+.shots {
+  margin-top: 42px;
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x mandatory;
+}
+.shots figure {
+  flex: 0 0 auto;
+  width: 240px;
+  scroll-snap-align: center;
+}
+.shots img {
+  width: 100%;
+  border-radius: 20px;
+  border: 1px solid rgba(159, 176, 196, .18);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+}
+.shots figcaption { margin-top: 10px; color: var(--muted); font-size: .88rem; }
+
+/* ---- Privacy ---- */
+.privacy-list {
+  list-style: none;
+  max-width: 640px;
+  margin: 36px auto 0;
+  text-align: left;
+}
+.privacy-list li {
+  background: var(--card);
+  border-left: 3px solid var(--green);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+.privacy-list strong { color: var(--text); }
+
+/* ---- Beta steps ---- */
+.beta-steps {
+  margin: 36px auto 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  text-align: left;
+}
+.step {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.step span {
+  flex: 0 0 auto;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--grad);
+  color: #06121c;
+  font-weight: 700;
+}
+.step p { color: var(--muted); font-size: .95rem; }
+.miui-note {
+  margin: 26px auto 0;
+  max-width: 640px;
+  color: var(--muted);
+  font-size: .92rem;
+  background: rgba(167, 139, 250, .1);
+  border: 1px solid rgba(167, 139, 250, .3);
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+
+/* ---- Footer ---- */
+footer {
+  text-align: center;
+  padding: 56px 20px 48px;
+  color: var(--muted);
+  font-size: .92rem;
+}
+.footer-logo { width: 48px; height: 48px; border-radius: 12px; margin-bottom: 12px; }
+.footer-links { margin-top: 8px; }
+.footer-links a { color: var(--cyan); text-decoration: none; }
+.footer-links a:hover { text-decoration: underline; }
+.footer-note { margin-top: 10px; opacity: .75; }
+
+@media (max-width: 520px) {
+  .hero { padding: 72px 16px 60px; }
+  .shots figure { width: 200px; }
+}

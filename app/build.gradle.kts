@@ -12,9 +12,36 @@ android {
         applicationId = "com.auroranotification.ring"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0-beta"
     }
+
+    // F19: firma de release para la beta. La configuración vive en
+    // keystore/keystore.properties (NO se sube a git — ver .gitignore).
+    // Si no existe, se firma con la clave debug para no romper el build.
+    val keystoreProps = rootProject.file("keystore/keystore.properties")
+    val propsMap: Map<String, String> =
+        if (keystoreProps.exists()) {
+            keystoreProps.readLines()
+                .filter { it.contains("=") && !it.trim().startsWith("#") }
+                .associate {
+                    val parts = it.split("=", limit = 2)
+                    parts[0].trim() to parts[1].trim()
+                }
+        } else {
+            emptyMap()
+        }
+    val releaseSigning =
+        if (propsMap.isNotEmpty()) {
+            signingConfigs.create("release") {
+                storeFile = rootProject.file(propsMap.getValue("storeFile"))
+                storePassword = propsMap["storePassword"]
+                keyAlias = propsMap["keyAlias"]
+                keyPassword = propsMap["keyPassword"]
+            }
+        } else {
+            null
+        }
 
     buildTypes {
         release {
@@ -23,6 +50,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = releaseSigning ?: signingConfigs.getByName("debug")
         }
     }
 

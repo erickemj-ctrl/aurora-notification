@@ -70,8 +70,9 @@ class AboutActivity : Activity() {
         content.addView(card("La serie de versiones") {
             it.addView(body(
                 "Cada versión de Aurora Notification lleva su verso.\n\n" +
-                "v0.1.0 — Lights dancing in the sky\n\n" +
-                "Próximas versiones, nuevos versos."
+                "v0.1.0 — Lights dancing in the sky\n" +
+                "v0.2.0-beta — Lights dancing in the sky (beta)\n\n" +
+                "Próximo verso: First light over the horizon."
             ))
         })
         content.addView(card("Créditos") {

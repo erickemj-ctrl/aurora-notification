@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurora Notification — Tu estado, en un anillo</title>
+  <meta name="description" content="Aurora Notification: un ring de estado elegante para tu pantalla. Batería, señal, música y notificaciones en un anillo. Sin Internet, sin rastreo.">
+  <link rel="icon" type="image/png" href="img/logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="aurora-bg"></div>
+    <div class="hero-content">
+      <div class="ring-stage">
+        <canvas id="ringCanvas" width="360" height="360" role="img" aria-label="El ring de Aurora Notification desplegándose con animación"></canvas>
+        <div class="ring-controls" role="group" aria-label="Estilos de animación del ring">
+          <button type="button" data-anim="folding" class="active">Folding</button>
+          <button type="button" data-anim="suave">Suave</button>
+          <button type="button" data-anim="circulo">Círculo</button>
+          <button type="button" data-anim="rebote">Rebote</button>
+        </div>
+      </div>
+      <h1>Aurora Notification</h1>
+      <p class="tagline">Tu estado, en un anillo.</p>
+      <p class="poetic">v0.2.0-beta · <em>Lights dancing in the sky</em></p>
+      <div class="cta">
+        <!-- TODO(BETA): sustituir por el enlace real del APK (GitHub Releases) -->
+        <a class="btn btn-primary" href="https://github.com/USER/aurora-notification/releases/latest">⬇ Descargar APK</a>
+        <!-- TODO(BETA): sustituir por el link de Telegram cuando lo tengas -->
+        <a class="btn btn-ghost" href="#" id="telegram-btn">💬 Grupo de Telegram</a>
+      </div>
+      <p class="hero-note">Android 12+ · Sin Internet · Sin rastreo</p>
+    </div>
+  </header>
+
+  <!-- FEATURES -->
+  <section class="section">
+    <h2>Un anillo que lo dice todo</h2>
+    <p class="section-sub">Discreto, vivo y completamente tuyo.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="card-icon">🔋</div>
+        <h3>Estado real</h3>
+        <p>Batería con color semántico, señal, red (Wi‑Fi / 4G / 5G), música sonando y el ícono de la app que notifica — todo en un anillo.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎨</div>
+        <h3>10 temas + aleatorio</h3>
+        <p>Elige tu estilo o lanza los dados 🎲: combinaciones infinitas con un toque.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">✨</div>
+        <h3>Escenas favoritas</h3>
+        <p>Guarda tu combinación perfecta (tema, tamaño, animación, posición) con un nombre y actívala cuando quieras.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">👆</div>
+        <h3>Gestos opcionales</h3>
+        <p>Tocar abre la configuración; mantener muestra acciones rápidas (▶/⏸ y linterna). ¿Prefieres solo decoración? Desactívalos.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌙</div>
+        <h3>Ocultado inteligente</h3>
+        <p>Se esconde en tus apps bancarias, con horario "No molestar" y sin dejar ventanas que detectar.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎛️</div>
+        <h3>Tile y 3 widgets</h3>
+        <p>Un toque en Ajustes rápidos para mostrar/ocultar el ring, y widgets en el escritorio: miniatura del ring, interruptor y acciones.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎬</div>
+        <h3>Animaciones</h3>
+        <p>El ring se despliega al arrancar con 4 estilos de animación y 3 velocidades.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📳</div>
+        <h3>Detalles finos</h3>
+        <p>Zona segura (nunca tapa la barra de estado), feedback háptico y porcentaje de batería opcional.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREENSHOTS -->
+  <section class="section section-dark">
+    <h2>Así se ve</h2>
+    <div class="shots">
+      <figure>
+        <img src="img/hero.jpg" alt="Widgets de Aurora en la pantalla de inicio">
+        <figcaption>Widgets en tu pantalla de inicio</figcaption>
+      </figure>
+      <figure>
+        <img src="img/widget-ring.jpg" alt="Widget del ring con atajos">
+        <figcaption>Ring en miniatura + atajos</figcaption>
+      </figure>
+      <figure>
+        <img src="img/ring-closeup.jpg" alt="El ring sobre tus apps">
+        <figcaption>El ring sobre tus apps</figcaption>
+      </figure>
+      <figure>
+        <img src="img/acciones-rapidas.jpg" alt="Panel de acciones rápidas">
+        <figcaption>Acciones rápidas (mantener pulsado)</figcaption>
+      </figure>
+      <figure>
+        <img src="img/configuracion.jpg" alt="Pantalla de configuración">
+        <figcaption>Configuración clara y completa</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- PRIVACIDAD -->
+  <section class="section privacy">
+    <h2>Privacidad sin letra pequeña</h2>
+    <ul class="privacy-list">
+      <li><strong>❌ Sin permiso de Internet</strong> — la app no puede enviar nada a ninguna parte.</li>
+      <li><strong>❌ Sin analítica ni cuentas</strong> — ni un tracker, ni un registro.</li>
+      <li><strong>❌ No leemos el contenido de tus notificaciones</strong> — solo el nombre de la app emisora (para su ícono).</li>
+      <li><strong>✅ Todo se guarda en tu teléfono</strong> — preferencias locales, punto.</li>
+    </ul>
+  </section>
+
+  <!-- BETA -->
+  <section class="section section-dark">
+    <h2>Estás viendo la beta</h2>
+    <p class="section-sub">v0.2.0-beta · <em>Lights dancing in the sky</em> — la primera luz de algo grande. 🌅<br>El próximo verso será <em>First light over the horizon</em>.</p>
+    <div class="beta-steps">
+      <div class="step"><span>1</span><p>Descarga e instala el APK (permite instalar de orígenes desconocidos).</p></div>
+      <div class="step"><span>2</span><p>Concede los permisos que te pide la app (te explica para qué sirve cada uno).</p></div>
+      <div class="step"><span>3</span><p>Únete al grupo de Telegram y cuéntanos cómo se ve en tu móvil.</p></div>
+    </div>
+    <div class="cta">
+      <!-- TODO(BETA): sustituir por el link de Telegram cuando lo tengas -->
+      <a class="btn btn-primary" href="#" id="telegram-btn-2">💬 Unirme al grupo de Telegram</a>
+    </div>
+    <p class="miui-note"><strong>¿Xiaomi / MIUI?</strong> Tras instalar o reiniciar, reactiva "Dibujar sobre otras apps"
+      en Ajustes → Apps → Aurora Notification, y permite el autoarranque. La app te lo avisa dentro.</p>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <img src="img/logo.png" alt="" class="footer-logo">
+    <p>Aurora Notification · <em>Lights dancing in the sky</em></p>
+    <p class="footer-links">
+      <a href="https://github.com/USER/aurora-notification">Código en GitHub</a> ·
+      <a href="https://github.com/USER/aurora-notification/releases/latest">Descargas</a>
+    </p>
+    <p class="footer-note">Hecho con ✨ para Android · Requiere Android 12+</p>
+  </footer>
+
+  <script src="ring.js"></script>
+</body>
+</html>
