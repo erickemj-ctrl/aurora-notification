@@ -1,0 +1,38 @@
+package com.auroranotification.ring
+
+/**
+ * Puente de eventos entre componentes de la misma app (F2/F2B/F4).
+ *
+ * - onAppNotification: el listener avisa de una notificación, pasando SOLO el
+ *   paquete (nunca el contenido; REQ-007).
+ * - onSettingsChanged: avisa de cambios de ajustes (tamaño, posición).
+ * - onRingVisibility: oculta/muestra el ring durante la reubicación (F4).
+ */
+object RingEvents {
+    @Volatile
+    var onAppNotification: ((String) -> Unit)? = null
+
+    @Volatile
+    var onSettingsChanged: (() -> Unit)? = null
+
+    @Volatile
+    var onRingVisibility: ((Boolean) -> Unit)? = null
+
+    /** F11: paquete de la app que pasa a primer plano. */
+    @Volatile
+    var onForegroundApp: ((String) -> Unit)? = null
+
+    /** F15: previsualizar la animación (ocultar y mostrar el ring). */
+    @Volatile
+    var onPreviewAnimation: (() -> Unit)? = null
+
+    /** F15: asegurar que el ring esté visible/adjunto (p. ej. al abrir la app). */
+    @Volatile
+    var onEnsureVisible: (() -> Unit)? = null
+
+    /** F18: acciones rápidas desde el widget (reproducir/pausar). */
+    var onQuickMedia: (() -> Unit)? = null
+
+    /** F18: acciones rápidas desde el widget (linterna). */
+    var onQuickTorch: (() -> Unit)? = null
+}

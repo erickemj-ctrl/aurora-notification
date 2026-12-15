@@ -1,0 +1,20 @@
+# AURORA NOTIFICATION â€” .gitignore
+# Build
+.gradle/
+build/
+# Local (ruta del SDK)
+local.properties
+# Backups externos (no se versionan; trazabilidad por hashes)
+backups/
+# IDE
+.idea/
+*.iml
+
+# F19: clave de firma de la beta — NUNCA subir a git
+keystore/
+
+
+beta/*.apk
+
+# Capturas de evidencia locales (contienen pantalla personal): NO publicar
+evidencias/

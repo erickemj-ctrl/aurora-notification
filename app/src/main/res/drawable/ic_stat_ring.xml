@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F20 fix: icono de la barra de notificaciones.
+     Vector limpio y legible a tamaño miniatura: el arco del ring con su
+     hueco inferior (inicio -210.8°, barrido 241.6°, como el ring real) +
+     un arco Wi-Fi simplificado y su punto. Monocromo (alpha), como exige
+     el icono pequeño de una notificación. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Arco del ring: de (4.95,16.2) a (19.05,16.2) por arriba (hueco abajo) -->
+    <path
+        android:pathData="M4.95,16.2 A8.2,8.2 0 1 1 19.05,16.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- Punto central grande (misma lectura que el icono del tile):
+         a 17 dp el Wi-Fi se funde con el arco; el punto se lee al instante. -->
+    <path
+        android:pathData="M12,12.4 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0"
+        android:fillColor="#FFFFFF" />
+</vector>

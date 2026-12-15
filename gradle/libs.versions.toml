@@ -1,0 +1,17 @@
+# ============================================================
+# AURORA NOTIFICATION — Catálogo de versiones
+# F1: mínimo real. Mismo stack verificado en Aurora Music
+# (AGP 9.5.3 / Kotlin 2.4.21 / Gradle 9.6.0 / JDK 21).
+# ============================================================
+
+[versions]
+agp = "9.5.3"
+kotlin = "2.4.21"
+androidxCoreKtx = "1.19.1"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCoreKtx" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

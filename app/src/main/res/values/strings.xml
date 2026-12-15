@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurora Notification</string>
+    <string name="notif_channel_name">Servicio del ring</string>
+    <string name="notif_title">Aurora Notification activo</string>
+    <string name="notif_text">El ring de estado está visible</string>
+    <string name="listener_label">Aurora Notification Listener</string>
+
+    <!-- Onboarding de permisos -->
+    <string name="onboarding_title">Permisos de Aurora Notification</string>
+    <string name="onboarding_hint">El ring necesita estos permisos para mostrarse sobre las apps y leer el estado del dispositivo. No se envía ningún dato fuera del teléfono.</string>
+    <string name="miui_hint">Nota MIUI/Xiaomi: tras instalar o actualizar la app, o tras reiniciar el teléfono, el permiso \"Dibujar sobre otras apps\" puede resetearse; vuelve a activarlo o el ring no aparecerá. Si el acceso a notificaciones no surte efecto, cierra y vuelve a abrir la app. Conviene permitir el autoarranque de la app.</string>
+    <string name="perm_overlay">Dibujar sobre otras apps</string>
+    <string name="perm_overlay_desc">Para mostrar el ring encima de cualquier app</string>
+    <string name="perm_notif">Notificaciones del servicio</string>
+    <string name="perm_notif_desc">Aviso silencioso que mantiene el ring activo</string>
+    <string name="perm_phone">Estado de teléfono</string>
+    <string name="perm_phone_desc">Intensidad de señal y tipo de red (4G/5G)</string>
+    <string name="perm_listener">Acceso a notificaciones (F2)</string>
+    <string name="perm_listener_desc">Para mostrar el icono de la app que notifica (p. ej. WhatsApp) unos segundos en el ring. Solo se lee el icono; el contenido se descarta</string>
+    <string name="state_granted">Concedido</string>
+    <string name="state_missing">Pendiente</string>
+    <string name="btn_open_settings">Abrir ajustes</string>
+    <string name="btn_grant">Conceder</string>
+    <string name="btn_start_ring">Iniciar ring</string>
+    <string name="btn_stop_ring">Detener ring</string>
+    <string name="size_title">Tamaño del ring</string>
+    <string name="size_value">Tamaño: %1$.1f dp</string>
+    <string name="theme_title">Tema del ring</string>
+    <string name="icon_size_title">Tamaño del icono</string>
+    <string name="icon_size_value">Icono: %1$d%%</string>
+    <string name="btn_random_theme">Combinación aleatoria</string>
+    <!-- F10: experiencia Aurora -->
+    <string name="version_codename">Lights dancing in the sky</string>
+    <string name="section_permissions">Permisos</string>
+    <string name="section_appearance">Apariencia</string>
+    <string name="section_position">Posición</string>
+    <string name="section_ring">Control del ring</string>
+    <!-- F11: ocultado animado -->
+    <string name="section_behavior">Comportamiento</string>
+    <string name="accessibility_label">Aurora — detección de apps</string>
+    <string name="accessibility_desc">Permite a Aurora Notification saber qué app está en primer plano para ocultar y mostrar el ring con animación al entrar en apps protegidas. Solo se detecta el nombre de la app; no se lee el contenido de la pantalla. Tras instalar o actualizar la app, comprueba que siga activado.</string>
+    <string name="auto_hide">Ocultar el ring en apps protegidas</string>
+    <string name="auto_hide_desc">El icono se desvanece, el ring cierra el círculo y se esconde al entrar; reaparece al salir</string>
+    <string name="hidden_apps_label">Apps donde se oculta:</string>
+    <string name="btn_pick_apps">Elegir apps donde se oculta…</string>
+    <string name="picker_title">Apps donde se oculta el ring</string>
+    <string name="picker_hint">Elige las apps en las que el ring se esconda con animación al abrirlas. Se guarda al instante.</string>
+    <string name="picker_count">Seleccionadas: %1$d</string>
+    <string name="search_hint">Buscar apps…</string>
+    <string name="show_system">Mostrar apps del sistema</string>
+    <string name="auto_start">Arranque automático del ring</string>
+    <string name="auto_start_desc">Si el ring no está activo, se inicia solo al abrir la app o reiniciar el teléfono</string>
+    <string name="btn_preview_anim">Probar animación</string>
+    <string name="about_title">Acerca de</string>
+    <!-- F4: reubicación -->
+    <string name="reubicar_title">Reubicar ring</string>
+    <string name="reubicar_device">Dispositivo: %1$s</string>
+    <string name="reubicar_device_generic">Dispositivo: %1$s (mockup genérico)</string>
+    <string name="reubicar_hint">Arrastra el punto a la posición donde quieras el ring. El ring reaparecerá ahí al soltar.</string>
+    <string name="reubicar_done_toast">Ring reubicado</string>
+    <string name="reubicar_reset_toast">Posición restablecida (esquina superior derecha)</string>
+    <string name="btn_reubicar">Reubicar ring</string>
+    <string name="btn_reset_position">Restablecer posición</string>
+    <string name="btn_done">Listo</string>
+    <string name="tile_label">Aurora Notification</string>
+    <!-- F17: tile = mostrar/ocultar el ring -->
+    <string name="tile_state_visible">Ring visible</string>
+    <string name="tile_state_hidden">Ring oculto</string>
+    <!-- F17/F18: widget del escritorio -->
+    <string name="widget_title">Aurora Notification</string>
+    <string name="widget_btn_theme">🎲 Tema</string>
+    <string name="widget_btn_scene">Escena ▸</string>
+    <string name="widget_desc">Ring en miniatura con atajos de tema y escenas</string>
+    <string name="widget_toggle_hide">Ocultar ring</string>
+    <string name="widget_toggle_show">Mostrar ring</string>
+    <string name="widget_toggle_desc">Muestra u oculta el ring de un toque</string>
+    <string name="widget_btn_media">▶ / ⏸</string>
+    <string name="widget_btn_torch">Linterna</string>
+    <string name="widget_actions_desc">Reproducir/pausar y linterna sin abrir la app</string>
+</resources>

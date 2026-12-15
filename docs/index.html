@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurora Notification — Your status, in one ring</title>
+  <meta name="description" content="Aurora Notification: un ring de estado elegante para tu pantalla. Batería, señal, música y notificaciones en un anillo. Sin Internet, sin rastreo.">
+  <!-- Vista previa al compartir el enlace (Telegram, WhatsApp, redes) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Aurora Notification — Your status, in one ring">
+  <meta property="og:description" content="A discreet status ring for your screen: battery, signal, music and notifications. No internet, no tracking.">
+  <meta property="og:image" content="img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aurora Notification — Your status, in one ring">
+  <meta name="twitter:description" content="A discreet status ring for your screen: battery, signal, music and notifications. No internet, no tracking.">
+  <meta name="twitter:image" content="img/og.jpg">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Language switcher: una versión todo en español, otra todo en inglés -->
+  <div class="lang-switch" role="group" aria-label="Language / Idioma">
+    <button type="button" id="langEs" aria-label="Español">ES</button>
+    <button type="button" id="langEn" aria-label="English">EN</button>
+  </div>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="aurora-bg"></div>
+    <div class="hero-content">
+      <div class="ring-stage">
+        <canvas id="ringCanvas" width="360" height="360" role="img" aria-label="El ring de Aurora Notification desplegándose con animación"></canvas>
+        <div class="ring-controls" role="group" aria-label="Estilos de animación del ring">
+          <button type="button" data-anim="folding" class="active" data-i18n="anim_folding">Folding</button>
+          <button type="button" data-anim="suave" data-i18n="anim_soft">Suave</button>
+          <button type="button" data-anim="circulo" data-i18n="anim_circle">Círculo</button>
+          <button type="button" data-anim="rebote" data-i18n="anim_bounce">Rebote</button>
+        </div>
+        <div class="ring-themes" role="group" aria-label="Temas del ring">
+          <button type="button" id="playThemes" data-i18n="play_themes">▶ Ver los temas</button>
+          <button type="button" data-theme="aurora" class="active" style="--accent:#ffffff"><span class="swatch"></span><span data-i18n="theme_aurora">Aurora</span></button>
+          <button type="button" data-theme="neon" style="--accent:#35d9ff"><span class="swatch"></span><span data-i18n="theme_neon">Neón</span></button>
+          <button type="button" data-theme="fiel" style="--accent:#e8eef2"><span class="swatch"></span><span data-i18n="theme_fiel">Fiel Apple</span></button>
+          <button type="button" data-theme="violeta" style="--accent:#a78bfa"><span class="swatch"></span><span data-i18n="theme_violet">Violeta</span></button>
+          <button type="button" data-theme="sol" style="--accent:#ffb84d"><span class="swatch"></span><span data-i18n="theme_sun">Sol</span></button>
+          <button type="button" data-theme="fuego" style="--accent:#ff5c7a"><span class="swatch"></span><span data-i18n="theme_fire">Fuego</span></button>
+          <button type="button" data-theme="oceano" style="--accent:#4fa8ff"><span class="swatch"></span><span data-i18n="theme_ocean">Océano</span></button>
+          <button type="button" data-theme="lima" style="--accent:#b8f74a"><span class="swatch"></span><span data-i18n="theme_lime">Lima</span></button>
+          <button type="button" data-theme="rosa" style="--accent:#ff7ad9"><span class="swatch"></span><span data-i18n="theme_rose">Rosa</span></button>
+          <button type="button" data-theme="hielo" style="--accent:#96dcff"><span class="swatch"></span><span data-i18n="theme_ice">Hielo</span></button>
+        </div>
+      </div>
+      <h1>Aurora Notification</h1>
+      <p class="tagline" data-i18n="tagline">Tu estado, en un anillo.</p>
+      <p class="poetic">v0.2.0-beta · <em>Lights dancing in the sky</em></p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/erickemj-ctrl/aurora-notification/releases/latest" data-i18n="download">⬇ Descargar APK</a>
+        <a class="btn btn-ghost" href="https://t.me/+aqNAxPRv4L0wZWIx" target="_blank" rel="noopener" id="telegram-btn" data-i18n="join_group">💬 Unirme al grupo de Telegram</a>
+      </div>
+      <p class="hero-note" data-i18n="hero_note">Android 12+ · Sin Internet · Sin rastreo</p>
+    </div>
+  </header>
+
+  <!-- FEATURES -->
+  <section class="section">
+    <h2 data-i18n="feat_h">Un anillo que lo dice todo</h2>
+    <p class="section-sub" data-i18n="feat_sub">Discreto, vivo y completamente tuyo.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="card-icon">🔋</div>
+        <h3 data-i18n="f1t">Estado real</h3>
+        <p data-i18n="f1">Batería con color semántico, señal, red (Wi‑Fi / 4G / 5G), música sonando y el ícono de la app que notifica — todo en un anillo.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎨</div>
+        <h3 data-i18n="f2t">10 temas + aleatorio</h3>
+        <p data-i18n="f2">Elige tu estilo o lanza los dados 🎲: combinaciones infinitas con un toque.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">✨</div>
+        <h3 data-i18n="f3t">Escenas favoritas</h3>
+        <p data-i18n="f3">Guarda tu combinación perfecta (tema, tamaño, animación, posición) con un nombre y actívala cuando quieras.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">👆</div>
+        <h3 data-i18n="f4t">Gestos opcionales</h3>
+        <p data-i18n="f4">Tocar abre la configuración; mantener muestra acciones rápidas (▶/⏸ y linterna). ¿Prefieres solo decoración? Desactívalos.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌙</div>
+        <h3 data-i18n="f5t">Ocultado inteligente</h3>
+        <p data-i18n="f5">Se esconde en tus apps bancarias, con horario "No molestar" y sin dejar ventanas que detectar.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎛️</div>
+        <h3 data-i18n="f6t">Tile y 3 widgets</h3>
+        <p data-i18n="f6">Un toque en Ajustes rápidos para mostrar/ocultar el ring, y widgets en el escritorio: miniatura del ring, interruptor y acciones.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎬</div>
+        <h3 data-i18n="f7t">Animaciones</h3>
+        <p data-i18n="f7">El ring se despliega al arrancar con 4 estilos de animación y 3 velocidades.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📳</div>
+        <h3 data-i18n="f8t">Detalles finos</h3>
+        <p data-i18n="f8">Zona segura (nunca tapa la barra de estado), feedback háptico y porcentaje de batería opcional.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE RING -->
+  <section class="section">
+    <h2 data-i18n="live_h">El ring, vivo</h2>
+    <p class="section-sub" data-i18n="live_sub">El centro cambia con lo que pasa a tu alrededor.</p>
+    <div class="live-stage">
+      <canvas id="liveCanvas" width="440" height="440" role="img" aria-label="El ring cambiando su icono central"></canvas>
+      <p class="live-caption" id="liveCaption">Wi‑Fi conectado</p>
+      <div class="live-states ring-controls" role="group" aria-label="Estados del centro del ring">
+        <button type="button" data-state="0" class="active" data-i18n="st_wifi">Wi‑Fi</button>
+        <button type="button" data-state="1" data-i18n="st_music">Música</button>
+        <button type="button" data-state="2" data-i18n="st_whatsapp">WhatsApp</button>
+        <button type="button" data-state="3" data-i18n="st_net">Red 4G</button>
+        <button type="button" data-state="4" data-i18n="st_settings">Ajustes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSIDE THE APP -->
+  <section class="section section-dark">
+    <h2 data-i18n="cfg_h">Dentro de la configuración</h2>
+    <p class="section-sub" data-i18n="cfg_sub">Todo se ajusta desde la app — sin menús eternos.</p>
+    <div class="shots">
+      <figure>
+        <img src="img/configuracion.jpg" alt="Pantalla principal de configuración de Aurora Notification">
+        <figcaption data-i18n="cfg_c1">Permisos y ajustes principales</figcaption>
+      </figure>
+      <figure>
+        <img src="img/apariencia.jpg" alt="Sección de apariencia: temas y escenas">
+        <figcaption data-i18n="cfg_c2">Apariencia, temas y escenas</figcaption>
+      </figure>
+      <figure>
+        <img src="img/comportamiento.jpg" alt="Sección de comportamiento del ring">
+        <figcaption data-i18n="cfg_c3">Comportamiento del ring</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- PRIVACIDAD -->
+  <section class="section privacy">
+    <h2 data-i18n="priv_h">Privacidad sin letra pequeña</h2>
+    <ul class="privacy-list">
+      <li><strong data-i18n="p1t">Sin permiso de Internet</strong> <span data-i18n="p1">— la app no puede enviar nada a ninguna parte.</span></li>
+      <li><strong data-i18n="p2t">Sin analítica ni cuentas</strong> <span data-i18n="p2">— ni un tracker, ni un registro.</span></li>
+      <li><strong data-i18n="p3t">No leemos el contenido de tus notificaciones</strong> <span data-i18n="p3">— solo el nombre de la app emisora (para su ícono).</span></li>
+      <li><strong data-i18n="p4t">Todo se guarda en tu teléfono</strong> <span data-i18n="p4">— preferencias locales, punto.</span></li>
+    </ul>
+  </section>
+
+  <!-- BETA -->
+  <section class="section section-dark">
+    <h2 data-i18n="beta_h">Estás viendo la beta</h2>
+    <p class="section-sub" data-i18n="beta_sub">v0.2.0-beta · Lights dancing in the sky — el primer verso de la serie.</p>
+    <div class="beta-steps">
+      <div class="step"><span>1</span><p data-i18n="s1">Descarga e instala el APK (permite instalar de orígenes desconocidos).</p></div>
+      <div class="step"><span>2</span><p data-i18n="s2">Concede los permisos que te pide la app (te explica para qué sirve cada uno).</p></div>
+      <div class="step"><span>3</span><p data-i18n="s3">Únete al grupo de Telegram y cuéntanos cómo se ve en tu móvil.</p></div>
+    </div>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://t.me/+aqNAxPRv4L0wZWIx" target="_blank" rel="noopener" id="telegram-btn-2" data-i18n="join_group">💬 Unirme al grupo de Telegram</a>
+    </div>
+    <p class="miui-note"><strong data-i18n="miui_t">¿Xiaomi / MIUI?</strong> <span data-i18n="miui">Tras instalar o reiniciar, reactiva "Dibujar sobre otras apps" en Ajustes → Apps → Aurora Notification, y permite el autoarranque. La app te lo avisa dentro.</span></p>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <img src="img/logo.jpg" alt="" class="footer-logo">
+    <p>Aurora Notification · <em>Lights dancing in the sky</em></p>
+    <p class="footer-links">
+      <a href="https://github.com/erickemj-ctrl/aurora-notification" data-i18n="ft_code">Código en GitHub</a> ·
+      <a href="https://github.com/erickemj-ctrl/aurora-notification/releases/latest" data-i18n="ft_dl">Descargas</a>
+    </p>
+    <p class="footer-note" data-i18n="ft_note">Hecho con ✨ para Android · Requiere Android 12+</p>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="ring.js"></script>
+  <script src="live-ring.js"></script>
+  <script src="reveal.js"></script>
+</body>
+</html>

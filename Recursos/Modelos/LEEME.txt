@@ -1,0 +1,7 @@
+MOCKUPS ANDROID — 30 MODELOS
+
+Carpetas: Samsung (10), Xiaomi (5), Redmi (3), POCO (2), Google_Pixel (10).
+Cada SVG tiene viewBox 0 0 1200 2400. La pantalla y el exterior son transparentes, salvo la cámara frontal dentro del hueco.
+screen_coordinates.json: coordenadas exactas por modelo y ruta relativa del SVG.
+Los 20 SVG de Xiaomi/Redmi/POCO/Pixel se conservaron sin cambios. Los Samsung se reconstruyeron a partir de la especificación: se corrigió el arco inferior T1, se centró T4 con bisel 40 y T2 Flip con bisel 26. El Edge conserva el bisel recto de 18; en esquinas el brillo se recorta para no invadir la pantalla.
+Los modelos son marcos estilizados por tipología, no reproducciones de las dimensiones físicas reales. El grosor en esquinas puede variar por los radios requeridos.

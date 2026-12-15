@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde Recursos/Modelos/POCO\poco_f6.svg (F5) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="240dp"
+    android:viewportWidth="1200" android:viewportHeight="2400">
+    <group>
+        <path android:fillColor="#17181A" android:fillType="evenOdd" android:pathData="M 180 60 H 1020 A 120 120 0 0 1 1140 180 V 2220 A 120 120 0 0 1 1020 2340 H 180 A 120 120 0 0 1 60 2220 V 180 A 120 120 0 0 1 180 60 Z M 156 86 H 1044 A 70 70 0 0 1 1114 156 V 2244 A 70 70 0 0 1 1044 2314 H 156 A 70 70 0 0 1 86 2244 V 156 A 70 70 0 0 1 156 86 Z"/>
+        <path android:fillColor="#3A3A3A" android:fillType="evenOdd" android:pathData="M 180 60 H 1020 A 120 120 0 0 1 1140 180 V 2220 A 120 120 0 0 1 1020 2340 H 180 A 120 120 0 0 1 60 2220 V 180 A 120 120 0 0 1 180 60 Z M 180 64 H 1020 A 116 116 0 0 1 1136 180 V 2220 A 116 116 0 0 1 1020 2336 H 180 A 116 116 0 0 1 64 2220 V 180 A 116 116 0 0 1 180 64 Z"/>
+        <path android:fillColor="#26272A" android:pathData="M 54,430 H 54 A 6,6 0 0 1 60,436 V 654 A 6,6 0 0 1 54,660 H 54 A 6,6 0 0 1 48,654 V 436 A 6,6 0 0 1 54,430 Z"/>
+        <path android:fillColor="#26272A" android:pathData="M 1146,360 H 1146 A 6,6 0 0 1 1152,366 V 494 A 6,6 0 0 1 1146,500 H 1146 A 6,6 0 0 1 1140,494 V 366 A 6,6 0 0 1 1146,360 Z"/>
+        <path android:fillColor="#26272A" android:pathData="M 1146,560 H 1146 A 6,6 0 0 1 1152,566 V 814 A 6,6 0 0 1 1146,820 H 1146 A 6,6 0 0 1 1140,814 V 566 A 6,6 0 0 1 1146,560 Z"/>
+        <path android:fillColor="#0D0D0F" android:pathData="M 566,156 a 34,34 0 1,0 68,0 a 34,34 0 1,0 -68,0 Z"/>
+    </group>
+</vector>
