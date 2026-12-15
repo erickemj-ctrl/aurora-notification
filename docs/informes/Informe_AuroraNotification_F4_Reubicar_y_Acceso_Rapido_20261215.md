@@ -62,6 +62,12 @@
 
 **Veredicto actualizado del tile: COMPLETADA en MIUI** (quedan las dos limitaciones de plataforma ya documentadas: render en el paginador del Pixel/Android 17 y permiso de ventanas emergentes de MIUI para el lanzamiento en segundo plano — ahora con respaldo que no crashea).
 
+## 6-bis. Cierre en el Pixel (2026-12-15, "HAZLO EN EL PIXEL")
+La limitación del Pixel quedó **RESUELTA**: la no-visibilidad del tile en el paginador era el **estado "no disponible" que SystemUI conservaba del servicio tras los crashes del APK antiguo**. Tras instalar el build F4‑B y reciclar el tile (remove/add):
+- **Tile renderizado** en el panel del Pixel con el icono nuevo (`20_pixel_tile_pagina1.png`).
+- **Tap → abre el menú de configuración** (`topResumedActivity: MainActivity`) sin crash (`21_pixel_tile_tap_config.png`).
+- Veredicto final del tile: **COMPLETADA en ambos dispositivos**. La única salvedad restante es el permiso "Mostrar ventanas emergentes en segundo plano" de MIUI (con respaldo que no crashea).
+
 ## 7. Estado final y cierre
 - Commits de esta fase (F4 + F4-B). Dispositivos restaurados (ring activo en ambos).
 - **Veredicto propuesto: COMPLETADA** (con limitaciones de plataforma documentadas para el tile en Pixel/Android 17).
