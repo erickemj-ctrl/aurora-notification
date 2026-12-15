@@ -1,7 +1,10 @@
 # Anuncio de lanzamiento — X (Twitter) y Threads
 
 > Listo para copiar y pegar. En X se recomienda publicarlo como **hilo de 3 tuits**
-> adjuntando `docs/img/og.jpg` (la imagen social) al primer tuit.
+> adjuntando `docs/img/og.jpg` (la imagen social) al primer tuit — o mejor aún,
+> el **GIF animado** `beta/poster-aurora.gif` (720×720, 38 fotogramas: el ring se
+> despliega, cambian sus iconos Wi‑Fi → Música → WhatsApp → 4G → Ajustes y rotan
+> los temas), ideal para el tuit 1 o 2 y para Threads.
 > Todos los textos verificados en longitud (X ≤ 280, Threads ≤ 500).
 
 ---
