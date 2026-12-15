@@ -75,7 +75,7 @@
         <!-- F4: acceso directo en acciones rápidas -->
         <service
             android:name=".ReubicarTileService"
-            android:icon="@drawable/ic_stat_ring"
+            android:icon="@drawable/ic_tile_ring"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">

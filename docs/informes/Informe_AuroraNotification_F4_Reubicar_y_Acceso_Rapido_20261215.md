@@ -44,7 +44,25 @@
 - **I-009** (media, corregida): la barra de acción tapaba el título y el nombre del dispositivo. Corregido con tema `NoActionBar` en la actividad.
 - **I-010** (media, abierta — limitación de plataforma): el tile no abre la pantalla en MIUI sin permiso especial de ventanas emergentes (guía documentada); y no se renderiza en el paginador del build Android 17 del Pixel (ambos, fuera del control de la app).
 
-## 5. Estado final y cierre
-- Commits de esta fase. Dispositivos restaurados (ring activo en ambos).
-- **Veredicto propuesto: COMPLETADA CON RESERVAS** (tile: parcial por limitaciones de plataforma documentadas).
-- **Próximo paso recomendado (sin ejecutar):** probar el tile tras conceder en MIUI "Mostrar ventanas emergentes en segundo plano"; considerar futura mejora de accesos (atajo de pantalla completa tipo burbuja) si el tile resulta limitado.
+## 6. Addendum F4-B — Correcciones del tile (2026-12-15, feedback del usuario)
+
+**Problemas reportados:** (1) la app se crasheaba al pulsar el tile; (2) el tile debe abrir el menú de configuración; (3) el icono del ring estaba mal diseñado en el tile.
+
+| Cambio | Detalle |
+|---|---|
+| **I-011 (crash) — CORREGIDO** | `java.lang.NoSuchMethodError: startActivityAndCollapse(PendingIntent)` en `ReubicarTileService.onClick` — el framework de MIUI no incluye esa sobrecarga (la vía para API<34). Causa raíz capturada en el crash buffer del Xiaomi. Corrección: cadena de lanzamiento con captura de `Throwable` (Intent vía API 34+, PendingIntent, y respaldo `startActivity`) → **cero crash**, verificado incluso con el proceso muerto |
+| **Destino del tile — CAMBIADO** | Ahora abre el **menú de configuración** (`MainActivity`) en lugar de Reubicar. Verificado: `mResumedActivity = MainActivity` tras el toque |
+| **Icono del tile — REDISEÑADO** | Nuevo `ic_tile_ring.xml`: glifo simplificado (arco grueso de 241,6° + punto central), legible a tamaño pequeño. Etiqueta: "Aurora Notification". Verificado en el panel de MIUI |
+
+| Prueba | Resultado | Evidencia |
+|---|---|---|
+| Tap del tile con proceso muerto → sin crash | **PASS** — crash buffer vacío, proceso vivo | Log de sesión |
+| Tap del tile → abre menú de configuración | **PASS** | `mResumedActivity: .../MainActivity`; `19_tile_icono_nuevo.png` |
+| Icono y etiqueta nuevos en el panel | **PASS** | `19_tile_icono_nuevo.png` |
+
+**Veredicto actualizado del tile: COMPLETADA en MIUI** (quedan las dos limitaciones de plataforma ya documentadas: render en el paginador del Pixel/Android 17 y permiso de ventanas emergentes de MIUI para el lanzamiento en segundo plano — ahora con respaldo que no crashea).
+
+## 7. Estado final y cierre
+- Commits de esta fase (F4 + F4-B). Dispositivos restaurados (ring activo en ambos).
+- **Veredicto propuesto: COMPLETADA** (con limitaciones de plataforma documentadas para el tile en Pixel/Android 17).
+- **Próximo paso recomendado (sin ejecutar):** si el nuevo icono del tile no te convence, se ajusta con gusto; y queda abierto el tema visual del ring (REQ-009) y la etiqueta `v0.1.0`.
