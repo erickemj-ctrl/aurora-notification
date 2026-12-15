@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -222,6 +223,29 @@ class MainActivity : Activity() {
                     refreshStates()
                 }
             })
+
+            // F16: porcentaje de batería y háptica
+            card.addView(permRow(
+                "Mostrar porcentaje de batería",
+                "Cifra dentro del ring, con el color del nivel",
+                { RingSettings.showBatteryPct(this) },
+                {
+                    RingSettings.setShowBatteryPct(this, !RingSettings.showBatteryPct(this))
+                    RingEvents.onSettingsChanged?.invoke()
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
+            card.addView(permRow(
+                "Feedback háptico",
+                "Vibración corta al usar el ring y cambiar ajustes",
+                { RingSettings.hapticsEnabled(this) },
+                { RingSettings.setHapticsEnabled(this, !RingSettings.hapticsEnabled(this)) },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
         })
 
         // SECCIÓN: Animaciones (F15)
@@ -293,6 +317,81 @@ class MainActivity : Activity() {
             })
         })
 
+        // SECCIÓN: Escenas (F16 — presets con nombre)
+        content.addView(section("Escenas") { card ->
+            card.addView(body(
+                "Guarda tu combinación actual (tema, tamaños, animación, posición y " +
+                    "porcentaje) con un nombre. También sirve para guardar tus " +
+                    "combinaciones aleatorias favoritas tras pulsar 🎲."
+            ))
+            val nameField = EditText(this).apply {
+                hint = "Nombre de la escena"
+                setTextColor(RingTheme.TEXT_PRIMARY)
+                setHintTextColor(RingTheme.TEXT_SECONDARY)
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(26, 32, 40))
+                    cornerRadius = dp(14).toFloat()
+                }
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+            }
+            card.addView(nameField)
+            card.addView(Button(this).apply {
+                text = "Guardar escena actual"
+                setOnClickListener {
+                    val name = nameField.text.toString().trim()
+                    if (name.isEmpty()) {
+                        Toast.makeText(
+                            this@MainActivity, "Ponle un nombre primero",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        return@setOnClickListener
+                    }
+                    RingSettings.savePreset(
+                        this@MainActivity, name,
+                        RingSettings.currentAsPreset(this@MainActivity)
+                    )
+                    hapticIfEnabled()
+                    recreate()
+                }
+            })
+            val names = RingSettings.presetNames(this)
+            if (names.isEmpty()) {
+                card.addView(body("Todavía no hay escenas guardadas."))
+            } else {
+                for (n in names) {
+                    card.addView(LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        addView(TextView(this@MainActivity).apply {
+                            text = n
+                            textSize = 14f
+                            setTextColor(RingTheme.TEXT_PRIMARY)
+                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        })
+                        addView(Button(this@MainActivity).apply {
+                            text = "Aplicar"
+                            textSize = 11f
+                            setOnClickListener {
+                                RingSettings.getPreset(this@MainActivity, n)?.let {
+                                    RingSettings.applyPreset(this@MainActivity, it)
+                                }
+                                RingEvents.onSettingsChanged?.invoke()
+                                hapticIfEnabled()
+                                recreate()
+                            }
+                        })
+                        addView(Button(this@MainActivity).apply {
+                            text = "✕"
+                            setOnClickListener {
+                                RingSettings.deletePreset(this@MainActivity, n)
+                                recreate()
+                            }
+                        })
+                    })
+                }
+            }
+        })
+
         // SECCIÓN: Comportamiento (F11/F12)
         content.addView(section(getString(R.string.section_behavior)) { card ->
             card.addView(body(getString(R.string.auto_hide_desc)))
@@ -341,6 +440,70 @@ class MainActivity : Activity() {
                 grantedText = "Activado",
                 missingText = "Desactivado"
             ))
+
+            // F16: modo "No molestar" por horario
+            card.addView(permRow(
+                "Ocultar por horario (No molestar)",
+                "El ring se esconde solo en el rango indicado (p. ej. de noche)",
+                { RingSettings.dndEnabled(this) },
+                {
+                    RingSettings.setDndEnabled(this, !RingSettings.dndEnabled(this))
+                    RingEvents.onSettingsChanged?.invoke()
+                    refreshStates()
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
+            val dndLabel = TextView(this).apply {
+                textSize = 13f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+            }
+            fun refreshDnd() {
+                dndLabel.text = "Desde " + fmtMin(RingSettings.dndStartMin(this)) +
+                    " hasta " + fmtMin(RingSettings.dndEndMin(this))
+            }
+            refreshDnd()
+            card.addView(dndLabel)
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(Button(this@MainActivity).apply {
+                    text = "Cambiar hora de inicio"
+                    textSize = 11f
+                    setOnClickListener {
+                        val s = RingSettings.dndStartMin(this@MainActivity)
+                        android.app.TimePickerDialog(
+                            this@MainActivity,
+                            { _, h, m -> RingSettings.setDndRange(this@MainActivity, h * 60 + m, RingSettings.dndEndMin(this@MainActivity)); refreshDnd(); RingEvents.onSettingsChanged?.invoke() },
+                            s / 60, s % 60, true
+                        ).show()
+                    }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(Button(this@MainActivity).apply {
+                    text = "Cambiar hora final"
+                    textSize = 11f
+                    setOnClickListener {
+                        val e = RingSettings.dndEndMin(this@MainActivity)
+                        android.app.TimePickerDialog(
+                            this@MainActivity,
+                            { _, h, m -> RingSettings.setDndRange(this@MainActivity, RingSettings.dndStartMin(this@MainActivity), h * 60 + m); refreshDnd(); RingEvents.onSettingsChanged?.invoke() },
+                            e / 60, e % 60, true
+                        ).show()
+                    }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            })
+
+            // F16: permiso de cámara para la linterna de acciones rápidas
+            card.addView(permRow(
+                "Cámara (linterna)",
+                "Para el atajo de linterna al mantener el ring",
+                { ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED },
+                {
+                    ActivityCompat.requestPermissions(
+                        this, arrayOf(android.Manifest.permission.CAMERA), 2
+                    )
+                }
+            ))
         })
 
         // SECCIÓN: Posición
@@ -383,6 +546,20 @@ class MainActivity : Activity() {
                 setPadding(0, dp(8), 0, 0)
                 stateProviders[this] = {
                     if (RingOverlayService.isRunning) "Ring: activo" else "Ring: detenido"
+                }
+            })
+        })
+
+        // SECCIÓN: Información (F16)
+        content.addView(section("Información") { card ->
+            card.addView(body(
+                "Aurora Notification · v" + versionName() + " · " +
+                    getString(R.string.version_codename)
+            ))
+            card.addView(Button(this).apply {
+                text = "Acerca de"
+                setOnClickListener {
+                    startActivity(Intent(this@MainActivity, AboutActivity::class.java))
                 }
             })
         })
@@ -451,6 +628,20 @@ class MainActivity : Activity() {
     private fun versionName(): String = runCatching {
         packageManager.getPackageInfo(packageName, 0).versionName ?: "0.1.0"
     }.getOrDefault("0.1.0")
+
+    private fun fmtMin(min: Int): String = "%02d:%02d".format(min / 60, min % 60)
+
+    private fun hapticIfEnabled() {
+        if (!RingSettings.hapticsEnabled(this)) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 31) {
+                val vm = getSystemService(android.os.VibratorManager::class.java)
+                vm.defaultVibrator.vibrate(
+                    android.os.VibrationEffect.createOneShot(18, 90)
+                )
+            }
+        }
+    }
 
     private fun permRow(
         name: String,

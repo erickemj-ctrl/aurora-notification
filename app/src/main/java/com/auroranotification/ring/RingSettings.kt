@@ -172,6 +172,137 @@ object RingSettings {
         else -> 950
     }
 
+    // ---- F16: porcentaje de batería, horario, háptica ----
+    private const val KEY_SHOW_PCT = "ring_show_pct"
+    private const val KEY_DND_ENABLED = "ring_dnd_enabled"
+    private const val KEY_DND_START = "ring_dnd_start"
+    private const val KEY_DND_END = "ring_dnd_end"
+    private const val KEY_HAPTICS = "ring_haptics"
+    private const val KEY_PRESETS = "ring_presets"
+
+    fun showBatteryPct(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHOW_PCT, false)
+
+    fun setShowBatteryPct(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOW_PCT, value).apply()
+    }
+
+    /** Modo "No molestar" por horario (minutos desde medianoche). */
+    fun dndEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DND_ENABLED, false)
+
+    fun setDndEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_DND_ENABLED, value).apply()
+    }
+
+    fun dndStartMin(context: Context): Int =
+        prefs(context).getInt(KEY_DND_START, 22 * 60)
+
+    fun dndEndMin(context: Context): Int =
+        prefs(context).getInt(KEY_DND_END, 8 * 60)
+
+    fun setDndRange(context: Context, startMin: Int, endMin: Int) {
+        prefs(context).edit()
+            .putInt(KEY_DND_START, startMin.coerceIn(0, 1439))
+            .putInt(KEY_DND_END, endMin.coerceIn(0, 1439))
+            .apply()
+    }
+
+    /** ¿Estamos dentro de la ventana de silencio? (admite rangos que cruzan medianoche) */
+    fun inDndWindow(context: Context): Boolean {
+        if (!dndEnabled(context)) return false
+        val now = java.util.Calendar.getInstance()
+        val min = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
+        val s = dndStartMin(context)
+        val e = dndEndMin(context)
+        return if (s <= e) min in s until e else (min >= s || min < e)
+    }
+
+    fun hapticsEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HAPTICS, true)
+
+    fun setHapticsEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_HAPTICS, value).apply()
+    }
+
+    // ---- F16: escenas (presets) ----
+
+    /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */
+    fun savePreset(context: Context, name: String, data: org.json.JSONObject) {
+        val all = org.json.JSONObject(
+            prefs(context).getString(KEY_PRESETS, "{}") ?: "{}"
+        )
+        all.put(name, data)
+        prefs(context).edit().putString(KEY_PRESETS, all.toString()).apply()
+    }
+
+    fun deletePreset(context: Context, name: String) {
+        val all = org.json.JSONObject(
+            prefs(context).getString(KEY_PRESETS, "{}") ?: "{}"
+        )
+        all.remove(name)
+        prefs(context).edit().putString(KEY_PRESETS, all.toString()).apply()
+    }
+
+    fun presetNames(context: Context): List<String> {
+        val all = org.json.JSONObject(
+            prefs(context).getString(KEY_PRESETS, "{}") ?: "{}"
+        )
+        return all.keys().asSequence().toList().sorted()
+    }
+
+    fun getPreset(context: Context, name: String): org.json.JSONObject? =
+        runCatching {
+            val all = org.json.JSONObject(prefs(context).getString(KEY_PRESETS, "{}") ?: "{}")
+            all.optJSONObject(name)
+        }.getOrNull()
+
+    /** Snapshot de los ajustes visuales actuales como escena. */
+    fun currentAsPreset(context: Context): org.json.JSONObject {
+        val custom = RingTheme.custom
+        return org.json.JSONObject().apply {
+            put("themeId", themeId(context))
+            if (custom != null) {
+                put("custom", listOf(
+                    custom.glyph, custom.dotOn, custom.dotOff,
+                    custom.batteryTrack, custom.glow, custom.accent
+                ).joinToString(","))
+            }
+            put("size", sizeDp(context).toDouble())
+            put("glyph", glyphScale(context).toDouble())
+            put("posX", posX(context).toDouble())
+            put("posY", posY(context).toDouble())
+            put("animStyle", animStyle(context))
+            put("animSpeed", animSpeed(context))
+            put("showPct", showBatteryPct(context))
+        }
+    }
+
+    /** Aplica una escena guardada. */
+    fun applyPreset(context: Context, data: org.json.JSONObject) {
+        runCatching {
+            data.optString("custom").takeIf { it.isNotEmpty() }?.let { csv ->
+                val c = csv.split(",").map { it.toInt() }
+                RingTheme.setCustom(RingThemeData(
+                    id = "custom", name = "Personalizado",
+                    glyph = c[0], dotOn = c[1], dotOff = c[2],
+                    batteryTrack = c[3], glow = c[4], accent = c[5],
+                ))
+            }
+            setThemeId(context, data.optString("themeId", "aurora"))
+            setSizeDp(context, data.optDouble("size", DEFAULT_SIZE_DP.toDouble()).toFloat())
+            setGlyphScale(context, data.optDouble("glyph", DEFAULT_GLYPH_SCALE.toDouble()).toFloat())
+            val px = data.optDouble("posX", -1.0).toFloat()
+            val py = data.optDouble("posY", -1.0).toFloat()
+            if (px == DEFAULT_POS || py == DEFAULT_POS) resetPosition(context)
+            else setPosition(context, px, py)
+            setAnimStyle(context, data.optString("animStyle", ANIM_UNFOLD))
+            setAnimSpeed(context, data.optString("animSpeed", SPEED_NORMAL))
+            setShowBatteryPct(context, data.optBoolean("showPct", false))
+            applyTheme(context)
+        }
+    }
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

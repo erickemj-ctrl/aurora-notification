@@ -60,6 +60,53 @@ class RingView(context: Context) : View(context) {
             invalidate()
         }
 
+    /** F16: mostrar el porcentaje de batería dentro del ring. */
+    var showBatteryPct: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** F16: gestos — tocar abre la configuración; mantener = acciones rápidas. */
+    var onTap: (() -> Unit)? = null
+    var onLongPress: (() -> Unit)? = null
+
+    private var longPressFired = false
+    private val longPressRunnable = Runnable {
+        longPressFired = true
+        performHaptic()
+        onLongPress?.invoke()
+    }
+
+    private fun performHaptic() {
+        if (!RingSettings.hapticsEnabled(context)) return
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                val vm = context.getSystemService(android.os.VibratorManager::class.java)
+                vm.defaultVibrator.vibrate(
+                    android.os.VibrationEffect.createOneShot(18, 90)
+                )
+            }
+        }
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                longPressFired = false
+                postDelayed(longPressRunnable, 480)
+                return true
+            }
+            android.view.MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPressRunnable)
+                if (!longPressFired) onTap?.invoke()
+                return true
+            }
+            android.view.MotionEvent.ACTION_CANCEL -> removeCallbacks(longPressRunnable)
+        }
+        return super.onTouchEvent(event)
+    }
+
     // ---------- F15: estilo y velocidad de animación ----------
     var animStyleId: String = RingSettings.ANIM_UNFOLD
         set(value) {
@@ -261,6 +308,16 @@ class RingView(context: Context) : View(context) {
             glowPaint.color = withAlpha(t.dotOn, 0.35f * gapClose * ringAlpha)
             glowPaint.strokeWidth = stroke * 0.9f
             canvas.drawArc(rect, arcStart + arcSweep, 360f - arcSweep, false, glowPaint)
+        }
+
+        // 3c. F16: porcentaje de batería dentro del ring (color semántico)
+        if (showBatteryPct) {
+            val pctAlpha = (appear / 0.4f).coerceIn(0f, 1f)
+            textPaint.color = withAlpha(RingTheme.batteryColorFor(pct), pctAlpha)
+            textPaint.textSize = ringSizePx * 0.135f
+            val py = c + arcR * 0.52f
+            val baseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
+            canvas.drawText("$pct", c, baseline, textPaint)
         }
 
         // 4. Centro con animación de transformación

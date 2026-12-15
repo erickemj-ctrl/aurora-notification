@@ -26,6 +26,7 @@ import android.telephony.TelephonyManager
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
@@ -127,6 +128,8 @@ class RingOverlayService : Service() {
         RingEvents.onPreviewAnimation = null
         RingEvents.onEnsureVisible = null
         mainHandler.removeCallbacks(clearNotifRunnable)
+        mainHandler.removeCallbacks(scheduleTick)
+        hideQuickActions()
         ringView?.let { windowManager.removeView(it) }
         ringView = null
         isRunning = false
@@ -144,9 +147,9 @@ class RingOverlayService : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // No intercepta toques: el ring es puramente informativo en F1.
+            // F16: recibe toques (tocar = configuración; mantener = acciones rápidas)
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -166,9 +169,21 @@ class RingOverlayService : Service() {
         windowAttached = true
         applyRingPosition()
         view.update(buildStatus())
+        // F16: gestos y opciones
+        view.showBatteryPct = RingSettings.showBatteryPct(this)
+        view.onTap = {
+            haptic()
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        }
+        view.onLongPress = { showQuickActions() }
         // F13: entrada animada — el ring se desdobla desde un punto
         view.setRingVisible(false, animated = false)
         view.setRingVisible(true, animated = true)
+        // F16: vigilancia del horario "No molestar"
+        mainHandler.removeCallbacks(scheduleTick)
+        mainHandler.post(scheduleTick)
     }
 
     /**
@@ -192,26 +207,34 @@ class RingOverlayService : Service() {
         windowAttached = false
     }
 
-    /** F2B/F15: aplica en vivo tamaño, escala y animación configurados. */
+    /** F15: aplica en vivo tamaño, escala y animación configurados. */
     private fun applyRingSize() {
         val view = ringView ?: return
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
         view.glyphScaleFactor = RingSettings.glyphScale(this)
         view.animStyleId = RingSettings.animStyle(this)
         view.animDurationMs = RingSettings.animDurationMs(this)
+        view.showBatteryPct = RingSettings.showBatteryPct(this)
         applyRingPosition()
     }
 
     /**
-     * F4: posiciona el ring. Con posición por defecto, esquina superior derecha
-     * (referencia iPhone Duo); con posición guardada, coordenadas relativas (0..1)
-     * al centro del ring sobre la pantalla.
+     * F4/F16: posiciona el ring (esquina por defecto o posición relativa),
+     * sin solaparse con la barra de estado ni el hueco de la cámara.
      */
     private fun applyRingPosition() {
         val view = ringView ?: return
         val params = ringParams ?: return
         val ringPx = view.ringSizePx.toInt()
         val bounds = windowManager.currentWindowMetrics.bounds
+        // F16: zona segura superior (barra de estado / cámara perforada)
+        val topInset = runCatching {
+            windowManager.currentWindowMetrics.windowInsets
+                .getInsets(
+                    android.view.WindowInsets.Type.systemBars() or
+                        android.view.WindowInsets.Type.displayCutout()
+                ).top
+        }.getOrDefault(0)
         val maxX = (bounds.width() - ringPx).coerceAtLeast(0)
         val maxY = (bounds.height() - ringPx).coerceAtLeast(0)
         val relX = RingSettings.posX(this)
@@ -219,13 +242,27 @@ class RingOverlayService : Service() {
         if (relX == RingSettings.DEFAULT_POS || relY == RingSettings.DEFAULT_POS) {
             params.gravity = Gravity.TOP or Gravity.END
             params.x = dp(10)
-            params.y = dp(10)
+            params.y = maxOf(dp(10), topInset + dp(4))
         } else {
             params.gravity = Gravity.TOP or Gravity.START
             params.x = (relX * maxX).toInt().coerceIn(0, maxX)
-            params.y = (relY * maxY).toInt().coerceIn(0, maxY)
+            params.y = (relY * maxY).toInt()
+                .coerceIn(topInset + dp(4), maxY)
         }
         runCatching { windowManager.updateViewLayout(view, params) }
+    }
+
+    /** F16: vibración corta de confirmación. */
+    private fun haptic() {
+        if (!RingSettings.hapticsEnabled(this)) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 31) {
+                val vm = getSystemService(android.os.VibratorManager::class.java)
+                vm.defaultVibrator.vibrate(
+                    android.os.VibrationEffect.createOneShot(18, 90)
+                )
+            }
+        }
     }
 
     // ---------- Fuentes de estado ----------
@@ -393,19 +430,113 @@ class RingOverlayService : Service() {
     /**
      * F11/F15: al cambiar de app, el ring se oculta con animación en las apps
      * elegidas y RETIRA su ventana del overlay (apps bancarias); reaparece con
-     * animación al salir.
+     * animación al salir. F16: respeta también el horario "No molestar".
      */
+    private var currentForegroundPkg: String = ""
+
     private fun applyForeground(pkg: String) {
-        val hide = RingSettings.autoHideEnabled(this) &&
-            RingSettings.hiddenApps(this).contains(pkg)
+        currentForegroundPkg = pkg
+        val hide = RingSettings.inDndWindow(this) ||
+            (RingSettings.autoHideEnabled(this) && RingSettings.hiddenApps(this).contains(pkg))
         if (hide) {
             ringView?.setRingVisible(false, animated = true) {
-                detachWindow()   // sin ventana: nada que detectar por las apps
+                detachWindow()
             }
         } else {
             val view = ringView ?: return
             ensureWindowAttached()
             view.setRingVisible(true, animated = true)
+        }
+    }
+
+    /** F16: revisa el horario "No molestar" periódicamente. */
+    private val scheduleTick = object : Runnable {
+        override fun run() {
+            mainHandler.postDelayed(this, 60_000L)
+            val hideForDnd = RingSettings.inDndWindow(this@RingOverlayService)
+            val hideForApp = RingSettings.autoHideEnabled(this@RingOverlayService) &&
+                RingSettings.hiddenApps(this@RingOverlayService).contains(currentForegroundPkg)
+            if (hideForDnd || hideForApp) {
+                if (windowAttached) {
+                    ringView?.setRingVisible(false, animated = true) { detachWindow() }
+                }
+            } else if (!windowAttached) {
+                ensureWindowAttached()
+                ringView?.setRingVisible(true, animated = true)
+            }
+        }
+    }
+
+    // ---------- F16: acciones rápidas (mantener el ring) ----------
+
+    private var quickView: View? = null
+    private var torchOn = false
+
+    private fun showQuickActions() {
+        if (quickView != null) return
+        val playing = trackedControllers.any {
+            it.playbackState?.state == PlaybackState.STATE_PLAYING
+        }
+        val v = QuickActionsView(
+            this,
+            isPlaying = {
+                trackedControllers.any { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            },
+            onMedia = { haptic(); toggleMedia() },
+            onTorch = { haptic(); toggleTorch() },
+            onClose = { hideQuickActions() }
+        )
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = dp(10)
+            y = (ringParams?.y ?: dp(10)) + (ringView?.ringSizePx?.toInt() ?: dp(54)) + dp(10)
+        }
+        runCatching { windowManager.addView(v, params) }
+        quickView = v
+        if (!playing) { /* sin reproducción: el botón de medios queda inactivo pero visible */ }
+        // auto-cierre a los 6 s
+        mainHandler.postDelayed({ hideQuickActions() }, 6000L)
+    }
+
+    private fun hideQuickActions() {
+        quickView?.let { runCatching { windowManager.removeView(it) } }
+        quickView = null
+    }
+
+    private fun toggleMedia() {
+        val ctrl = trackedControllers.firstOrNull {
+            it.playbackState?.state == PlaybackState.STATE_PLAYING
+        } ?: trackedControllers.firstOrNull()
+        runCatching {
+            if (ctrl?.playbackState?.state == PlaybackState.STATE_PLAYING) {
+                ctrl.transportControls?.pause()
+            } else {
+                ctrl?.transportControls?.play()
+            }
+        }
+    }
+
+    private fun toggleTorch() {
+        runCatching {
+            val cm = getSystemService(android.hardware.camera2.CameraManager::class.java)
+            val id = cm.cameraIdList.firstOrNull() ?: return
+            torchOn = !torchOn
+            cm.setTorchMode(id, torchOn)
+        }.onFailure {
+            mainHandler.post {
+                Toast.makeText(
+                    this,
+                    "Linterna: concede el permiso de cámara en la app",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 

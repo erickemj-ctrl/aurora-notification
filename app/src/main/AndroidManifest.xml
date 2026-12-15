@@ -19,6 +19,9 @@
     <!-- F12: listar todas las apps instaladas en el selector de ocultado
          (uso personal: elegir en qué apps se oculta el ring) -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- F16: linterna (acciones rápidas) y feedback háptico -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- F3: reinicio del ring tras el arranque -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -87,6 +90,13 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <!-- F16: Acerca de -->
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="@string/about_title"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- F12: selector de apps donde se oculta el ring -->
         <activity
             android:name=".AppPickerActivity"

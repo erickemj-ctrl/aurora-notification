@@ -11,7 +11,9 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -44,6 +46,15 @@ class ReubicarActivity : Activity() {
             setBackgroundColor(RingTheme.SCREEN_BG)   // F10: negro puro
             setPadding(dp(24), dp(32), dp(24), dp(32))
         }
+
+        // F16: cabecera Aurora
+        root.addView(ImageView(this).apply {
+            setImageResource(R.drawable.banner_aurora)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(110)
+            )
+        })
 
         root.addView(TextView(this).apply {
             text = getString(R.string.reubicar_title)
