@@ -28,3 +28,9 @@
 - Beta `v0.2.0-beta` recompilada con onboarding + reporte, web con OG/favicon/reveal/auto-temas. Todo validado (web en navegador; app en Xiaomi).
 - **Veredicto propuesto: COMPLETADA.**
 - Pendiente para publicar (sin cambios): usuario de GitHub en la web y visto bueno del usuario — nada subido todavía.
+
+## Adenda F20b — Icono de la barra de notificaciones corregido (antes de subir la beta)
+
+- El vector `ic_stat_ring.xml` original (arco de 270° + Wi‑Fi + 3 puntos) se renderizaba como un borrón ambiguo a tamaño de barra de estado. Sustituido por un diseño limpio y fiel: **arco del ring con su hueco inferior** (inicio −210,8°, barrido 241,6°, grosor 2,6) + **punto central grande**, misma lectura que el icono del tile.
+- Respaldo del vector anterior en `backups/F20fix_ic_stat_ring_antes.xml`.
+- **Verificado en el Xiaomi (MIUI):** aislado entre los demás iconos de la barra, el nuevo glifo se lee al instante como el ring (arco + punto) — capturas `08`/`10` en `evidencias/F20_20261215/`. La beta se recompiló y reinstaló sobre la misma clave (sin perder datos) ya con el arreglo, antes de cualquier publicación.
