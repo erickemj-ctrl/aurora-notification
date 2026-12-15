@@ -1,0 +1,550 @@
+{
+  "viewBox": [
+    0,
+    0,
+    1200,
+    2400
+  ],
+  "models": {
+    "pixel_10.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_10.svg"
+    },
+    "pixel_10_pro.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_10_pro.svg"
+    },
+    "pixel_10_pro_xl.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_10_pro_xl.svg"
+    },
+    "pixel_7_pro.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_7_pro.svg"
+    },
+    "pixel_8.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_8.svg"
+    },
+    "pixel_8_pro.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_8_pro.svg"
+    },
+    "pixel_9.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_9.svg"
+    },
+    "pixel_9_pro.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_9_pro.svg"
+    },
+    "pixel_9_pro_fold_abierto.svg": {
+      "typology": "T4",
+      "bezel": 40,
+      "screen": {
+        "x": 90,
+        "y": 490,
+        "width": 1020,
+        "height": 1420,
+        "radius": 60
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 560,
+        "r": 22,
+        "opacity": 0.22
+      },
+      "file": "Google_Pixel/pixel_9_pro_fold_abierto.svg"
+    },
+    "pixel_9a.svg": {
+      "typology": "T3",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 70
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Google_Pixel/pixel_9a.svg"
+    },
+    "poco_f6.svg": {
+      "typology": "T3",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 70
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "POCO/poco_f6.svg"
+    },
+    "poco_x7_pro.svg": {
+      "typology": "T3",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 70
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "POCO/poco_x7_pro.svg"
+    },
+    "redmi_14c.svg": {
+      "typology": "T3",
+      "bezel": 34,
+      "screen": {
+        "x": 94,
+        "y": 94,
+        "width": 1012,
+        "height": 2212,
+        "radius": 70
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 164,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Redmi/redmi_14c.svg"
+    },
+    "redmi_note13_pro.svg": {
+      "typology": "T3",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 70
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Redmi/redmi_note13_pro.svg"
+    },
+    "redmi_note14_pro_plus.svg": {
+      "typology": "T3",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 70
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Redmi/redmi_note14_pro_plus.svg"
+    },
+    "samsung_a56.svg": {
+      "typology": "T3",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 70
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_a56.svg"
+    },
+    "samsung_s24_ultra.svg": {
+      "typology": "T1",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 40
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_s24_ultra.svg"
+    },
+    "samsung_s25.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_s25.svg"
+    },
+    "samsung_s25_edge.svg": {
+      "typology": "T2",
+      "bezel": 18,
+      "screen": {
+        "x": 78,
+        "y": 78,
+        "width": 1044,
+        "height": 2244,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 148,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_s25_edge.svg"
+    },
+    "samsung_s25_ultra.svg": {
+      "typology": "T1",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 40
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_s25_ultra.svg"
+    },
+    "samsung_s26.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_s26.svg"
+    },
+    "samsung_s26_plus.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_s26_plus.svg"
+    },
+    "samsung_s26_ultra.svg": {
+      "typology": "T1",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 40
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_s26_ultra.svg"
+    },
+    "samsung_z_flip7.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 150,
+        "y": 175,
+        "width": 900,
+        "height": 2050,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 245,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Samsung/samsung_z_flip7.svg"
+    },
+    "samsung_z_fold7_abierto.svg": {
+      "typology": "T4",
+      "bezel": 40,
+      "screen": {
+        "x": 90,
+        "y": 490,
+        "width": 1020,
+        "height": 1420,
+        "radius": 60
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 560,
+        "r": 22,
+        "opacity": 0.22
+      },
+      "file": "Samsung/samsung_z_fold7_abierto.svg"
+    },
+    "xiaomi_14.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Xiaomi/xiaomi_14.svg"
+    },
+    "xiaomi_14_ultra.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Xiaomi/xiaomi_14_ultra.svg"
+    },
+    "xiaomi_15.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Xiaomi/xiaomi_15.svg"
+    },
+    "xiaomi_15_ultra.svg": {
+      "typology": "T2",
+      "bezel": 26,
+      "screen": {
+        "x": 86,
+        "y": 86,
+        "width": 1028,
+        "height": 2228,
+        "radius": 90
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 156,
+        "r": 34,
+        "opacity": 1
+      },
+      "file": "Xiaomi/xiaomi_15_ultra.svg"
+    },
+    "xiaomi_mix_fold4_abierto.svg": {
+      "typology": "T4",
+      "bezel": 40,
+      "screen": {
+        "x": 90,
+        "y": 490,
+        "width": 1020,
+        "height": 1420,
+        "radius": 60
+      },
+      "camera": {
+        "cx": 600,
+        "cy": 560,
+        "r": 22,
+        "opacity": 0.22
+      },
+      "file": "Xiaomi/xiaomi_mix_fold4_abierto.svg"
+    }
+  }
+}

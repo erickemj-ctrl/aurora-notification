@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde Recursos/Modelos/Samsung\samsung_z_flip7.svg (F5) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="240dp"
+    android:viewportWidth="1200" android:viewportHeight="2400">
+    <group>
+        <path android:fillColor="#17181A" android:fillType="evenOdd" android:pathData="M 274 149 H 926 A 150 150 0 0 1 1076 299 V 2101 A 150 150 0 0 1 926 2251 H 274 A 150 150 0 0 1 124 2101 V 299 A 150 150 0 0 1 274 149 Z M 240 175 H 960 A 90 90 0 0 1 1050 265 V 2135 A 90 90 0 0 1 960 2225 H 240 A 90 90 0 0 1 150 2135 V 265 A 90 90 0 0 1 240 175 Z"/>
+        <path android:fillColor="#3A3A3A" android:fillType="evenOdd" android:pathData="M 274 149 H 926 A 150 150 0 0 1 1076 299 V 2101 A 150 150 0 0 1 926 2251 H 274 A 150 150 0 0 1 124 2101 V 299 A 150 150 0 0 1 274 149 Z M 274 153 H 926 A 146 146 0 0 1 1072 299 V 2101 A 146 146 0 0 1 926 2247 H 274 A 146 146 0 0 1 128 2101 V 299 A 146 146 0 0 1 274 153 Z"/>
+        <path android:fillColor="#26272A" android:pathData="M 118,519 H 118 A 6,6 0 0 1 124,525 V 743 A 6,6 0 0 1 118,749 H 118 A 6,6 0 0 1 112,743 V 525 A 6,6 0 0 1 118,519 Z"/>
+        <path android:fillColor="#26272A" android:pathData="M 1082,449 H 1082 A 6,6 0 0 1 1088,455 V 583 A 6,6 0 0 1 1082,589 H 1082 A 6,6 0 0 1 1076,583 V 455 A 6,6 0 0 1 1082,449 Z"/>
+        <path android:fillColor="#26272A" android:pathData="M 1082,649 H 1082 A 6,6 0 0 1 1088,655 V 903 A 6,6 0 0 1 1082,909 H 1082 A 6,6 0 0 1 1076,903 V 655 A 6,6 0 0 1 1082,649 Z"/>
+        <path android:fillColor="#0D0D0F" android:pathData="M 566,245 a 34,34 0 1,0 68,0 a 34,34 0 1,0 -68,0 Z"/>
+    </group>
+</vector>

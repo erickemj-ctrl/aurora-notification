@@ -29,6 +29,7 @@
     <!-- F4: reubicación -->
     <string name="reubicar_title">Reubicar ring</string>
     <string name="reubicar_device">Dispositivo: %1$s</string>
+    <string name="reubicar_device_generic">Dispositivo: %1$s (mockup genérico)</string>
     <string name="reubicar_hint">Arrastra el punto a la posición donde quieras el ring. El ring reaparecerá ahí al soltar.</string>
     <string name="reubicar_done_toast">Ring reubicado</string>
     <string name="reubicar_reset_toast">Posición restablecida (esquina superior derecha)</string>

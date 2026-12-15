@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -17,12 +18,12 @@ import android.widget.Toast
 import kotlin.math.hypot
 
 /**
- * F4 — Reubicar el ring.
+ * F5 — Reubicar el ring.
  *
- * Muestra un cuadro con la proporción real de la pantalla del móvil, el nombre
- * del dispositivo y un punto que representa el ring. El usuario arrastra el
- * punto; mientras lo hace, el ring real desaparece, y al soltar el punto el
- * ring reaparece en esa posición.
+ * Muestra el MOCKUP del dispositivo (marco SVG del modelo, con la pantalla
+ * transparente), el nombre del móvil y un punto que representa el ring dentro
+ * de la pantalla del mockup. El usuario arrastra el punto; mientras lo hace el
+ * ring real desaparece, y al soltar el punto el ring reaparece en esa posición.
  */
 class ReubicarActivity : Activity() {
 
@@ -34,22 +35,28 @@ class ReubicarActivity : Activity() {
         // Durante la reubicación, el ring real se oculta.
         RingEvents.onRingVisibility?.invoke(false)
 
+        val mockup = DeviceMockup.resolve(this)
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(32), dp(24), dp(24))
+            setPadding(dp(24), dp(32), dp(24), dp(32))
         }
 
         root.addView(TextView(this).apply {
             text = getString(R.string.reubicar_title)
             textSize = 20f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTypeface(typeface, Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = getString(
-                R.string.reubicar_device,
-                "${Build.MANUFACTURER} ${Build.MODEL}"
-            )
+            text = if (mockup != null && !mockup.exact) {
+                getString(
+                    R.string.reubicar_device_generic,
+                    "${Build.MANUFACTURER} ${Build.MODEL}"
+                )
+            } else {
+                getString(R.string.reubicar_device, "${Build.MANUFACTURER} ${Build.MODEL}")
+            }
             textSize = 15f
             alpha = 0.8f
             setPadding(0, dp(4), 0, dp(8))
@@ -61,7 +68,7 @@ class ReubicarActivity : Activity() {
             setPadding(0, dp(0), 0, dp(16))
         })
 
-        mapView = ReubicarMapView(this) { x, y ->
+        mapView = ReubicarMapView(this, mockup) { x, y ->
             // Al soltar el punto: posición guardada + ring reaparece ahí.
             RingSettings.setPosition(this, x, y)
             RingEvents.onSettingsChanged?.invoke()
@@ -100,27 +107,32 @@ class ReubicarActivity : Activity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     /**
-     * Miniatura de la pantalla con el punto arrastrable.
-     * [onReleased] recibe la posición del centro como fracción (0..1).
+     * Mockup del dispositivo con el punto arrastrable sobre su pantalla.
+     * [onReleased] recibe la posición del centro como fracción (0..1) de la
+     * pantalla del mockup.
      */
     class ReubicarMapView(
         context: android.content.Context,
+        private val mockup: DeviceMockup.Info?,
         private val onReleased: (Float, Float) -> Unit
     ) : View(context) {
 
         private val density = resources.displayMetrics.density
         private fun dp(v: Float): Float = v * density
 
-        // Proporción real de la pantalla del dispositivo
-        private val dm = resources.displayMetrics
-        private val screenRatio = dm.heightPixels.toFloat() / dm.widthPixels.toFloat()
+        // Geometría del mockup (viewBox 1200x2400) — respaldo T2 si no hay mockup
+        private val geo = mockup ?: DeviceMockup.Info(
+            drawableName = "", screenX = 86f, screenY = 86f,
+            screenW = 1028f, screenH = 2228f, screenR = 90f, exact = false
+        )
+        private val frameDrawable = if (geo.drawableName.isNotEmpty()) {
+            val id = resources.getIdentifier(geo.drawableName, "drawable", context.packageName)
+            if (id != 0) androidx.core.content.ContextCompat.getDrawable(context, id) else null
+        } else null
 
-        private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = dp(2f)
-            color = Color.rgb(90, 130, 160)
-        }
-        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val viewRatio = 1200f / 2400f
+
+        private val screenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
             color = Color.rgb(18, 26, 34)
         }
@@ -134,15 +146,16 @@ class ReubicarActivity : Activity() {
             color = Color.WHITE
         }
 
-        // Posición del punto (fracción 0..1 dentro del cuadro)
+        // Posición del punto (fracción 0..1 dentro de la PANTALLA del mockup)
         private var posX = 0.93f
         private var posY = 0.05f
         private var dragging = false
 
-        private var box = RectF()
+        // Rect del mockup y de su pantalla, en píxeles de vista
+        private var mockRect = RectF()
+        private var screenRect = RectF()
 
         init {
-            // Posición inicial según el ajuste actual (esquina por defecto).
             val sx = RingSettings.posX(context)
             val sy = RingSettings.posY(context)
             if (sx != RingSettings.DEFAULT_POS && sy != RingSettings.DEFAULT_POS) {
@@ -159,47 +172,63 @@ class ReubicarActivity : Activity() {
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val wMax = MeasureSpec.getSize(widthMeasureSpec)
-            // Altura limitada al 58% de la pantalla para que quepan los botones.
-            val hCap = (dm.heightPixels * 0.58f).toInt()
-            var h = (wMax * screenRatio).toInt()
+            val hCap = (resources.displayMetrics.heightPixels * 0.52f).toInt()
+            var h = (wMax / viewRatio).toInt()
             if (h > hCap) h = hCap
-            var w = (h / screenRatio).toInt()
+            var w = (h * viewRatio).toInt()
             if (w > wMax) {
                 w = wMax
-                h = (w * screenRatio).toInt()
+                h = (w / viewRatio).toInt()
             }
             setMeasuredDimension(w, h)
         }
 
         override fun onDraw(canvas: Canvas) {
-            val pad = dp(4f)
-            box = RectF(pad, pad, width - pad, height - pad)
-            canvas.drawRoundRect(box, dp(12f), dp(12f), fillPaint)
-            canvas.drawRoundRect(box, dp(12f), dp(12f), borderPaint)
+            // Escala del viewBox (1200x2400) al tamaño de la vista
+            val scale = width / 1200f
+            mockRect = RectF(0f, 0f, width.toFloat(), height.toFloat())
 
-            val cx = box.left + posX * box.width()
-            val cy = box.top + posY * box.height()
+            // 1. Pantalla del mockup (región interactiva)
+            screenRect = RectF(
+                geo.screenX * scale, geo.screenY * scale,
+                (geo.screenX + geo.screenW) * scale,
+                (geo.screenY + geo.screenH) * scale
+            )
+            canvas.drawRoundRect(
+                screenRect, geo.screenR * scale, geo.screenR * scale, screenPaint
+            )
+
+            // 2. Marco del modelo (con hueco de pantalla transparente)
+            frameDrawable?.let {
+                it.setBounds(
+                    mockRect.left.toInt(), mockRect.top.toInt(),
+                    mockRect.right.toInt(), mockRect.bottom.toInt()
+                )
+                it.draw(canvas)
+            }
+
+            // 3. Punto arrastrable dentro de la pantalla del mockup
+            val cx = screenRect.left + posX * screenRect.width()
+            val cy = screenRect.top + posY * screenRect.height()
             canvas.drawCircle(cx, cy, dp(13f), dotPaint)
             canvas.drawCircle(cx, cy, dp(13f), dotBorderPaint)
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            val cx = box.left + posX * box.width()
-            val cy = box.top + posY * box.height()
+            val cx = screenRect.left + posX * screenRect.width()
+            val cy = screenRect.top + posY * screenRect.height()
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    // Se toma el punto (radio generoso para arrastrar cómodo).
                     if (hypot(event.x - cx, event.y - cy) <= dp(48f)) {
                         dragging = true
-                        // El gesto es de arrastre: no lo intercepte ningún padre.
                         parent?.requestDisallowInterceptTouchEvent(true)
                         return true
                     }
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (dragging) {
-                        posX = ((event.x - box.left) / box.width()).coerceIn(0f, 1f)
-                        posY = ((event.y - box.top) / box.height()).coerceIn(0f, 1f)
+                        posX = ((event.x - screenRect.left) / screenRect.width()).coerceIn(0f, 1f)
+                        posY = ((event.y - screenRect.top) / screenRect.height()).coerceIn(0f, 1f)
                         invalidate()
                         return true
                     }
