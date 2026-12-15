@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.view.View
 import kotlin.math.cos
 import kotlin.math.sin
@@ -15,7 +17,8 @@ import kotlin.math.sin
  *
  * - Arco exterior = batería (241,6°, abertura inferior), con relleno proporcional.
  * - 4 puntos en la abertura = nivel de señal móvil (0..4).
- * - Centro = slot contextual (F1: icono Wi-Fi o etiqueta 4G/5G).
+ * - Centro = slot contextual (F1: icono Wi-Fi o etiqueta 4G/5G; F2: nota musical
+ *   e icono de app, glifos ya preparados).
  *
  * Vectores propios; no se usan assets de Apple.
  */
@@ -49,11 +52,16 @@ class RingView(context: Context) : View(context) {
         strokeCap = Paint.Cap.ROUND
         color = Color.WHITE
     }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
-        isFakeBoldText = true
-        textSize = dp(13f)
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        textSize = dp(14f)
+        letterSpacing = 0.02f
     }
 
     private var status = RingStatus()
@@ -83,18 +91,17 @@ class RingView(context: Context) : View(context) {
 
         // 3. Cuatro puntos de señal en la abertura inferior (60°, 80°, 100°, 120°)
         val dotR = dp(2.8f)
-        val dotRingR = arcR
         for (i in 0 until 4) {
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
-            val x = c + (dotRingR * cos(rad)).toFloat()
-            val y = c + (dotRingR * sin(rad)).toFloat()
+            val x = c + (arcR * cos(rad)).toFloat()
+            val y = c + (arcR * sin(rad)).toFloat()
             dotPaint.color =
                 if (i < status.signalLevel) Color.WHITE else Color.argb(60, 255, 255, 255)
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
-        // 4. Centro: slot contextual (Wi-Fi o 4G/5G)
+        // 4. Centro: slot contextual (Wi-Fi o 4G/5G; en F2: música/notificación)
         if (status.onWifi) {
             drawWifi(canvas, c, c)
         } else {
@@ -103,16 +110,46 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** Abanico Wi-Fi propio: 3 arcos + punto, centrado en (cx, cy). */
+    /** Abanico Wi-Fi: 3 arcos concéntricos + punto, proporción de la referencia. */
     private fun drawWifi(canvas: Canvas, cx: Float, cy: Float) {
         val baseY = cy + dp(5f)               // vértice del abanico
-        iconPaint.strokeWidth = dp(2f)
-        val radii = floatArrayOf(dp(4.5f), dp(8.5f), dp(12.5f))
-        for (r in radii) {
+        iconPaint.strokeWidth = dp(2.2f)
+        for (r in floatArrayOf(dp(4.2f), dp(7.8f), dp(11.4f))) {
             val rect = RectF(cx - r, baseY - r, cx + r, baseY + r)
             canvas.drawArc(rect, -135f, 90f, false, iconPaint)
         }
-        dotPaint.color = Color.WHITE
-        canvas.drawCircle(cx, baseY, dp(1.8f), dotPaint)
+        canvas.drawCircle(cx, baseY, dp(1.7f), fillPaint)
+    }
+
+    /**
+     * Nota musical (corchea). Preparado para F2: se usará mientras haya
+     * reproducción activa. Glifo propio (cabeza + púa + asta).
+     */
+    private fun drawNote(canvas: Canvas, cx: Float, cy: Float) {
+        val headR = dp(3.6f)
+        val headCx = cx - dp(3.2f)
+        val headCy = cy + dp(6f)
+        // Cabeza elíptica ligeramente girada
+        canvas.save()
+        canvas.rotate(-20f, headCx, headCy)
+        canvas.drawOval(
+            headCx - headR, headCy - headR * 0.72f,
+            headCx + headR, headCy + headR * 0.72f, fillPaint
+        )
+        canvas.restore()
+        // Asta vertical
+        iconPaint.strokeWidth = dp(2f)
+        val stemX = headCx + headR * 0.92f
+        canvas.drawLine(stemX, headCy - dp(1f), stemX, cy - dp(9f), iconPaint)
+        // Púa (bandera)
+        val flag = Path().apply {
+            moveTo(stemX, cy - dp(9f))
+            cubicTo(
+                stemX + dp(5.5f), cy - dp(7f),
+                stemX + dp(5.5f), cy - dp(3.5f),
+                stemX + dp(2f), cy - dp(1.5f)
+            )
+        }
+        canvas.drawPath(flag, iconPaint)
     }
 }

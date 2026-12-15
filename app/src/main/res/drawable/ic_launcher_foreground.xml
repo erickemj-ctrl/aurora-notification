@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primer plano del adaptive icon: el ring (arco de batería + Wi-Fi + 4 puntos).
+     Vector propio basado en la geometría documentada del informe de investigación. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Arco de batería: 241,6° centrado arriba (radio 26, extremos redondeados) -->
+    <path
+        android:pathData="M 31.67,67.31 A 26,26 0 1 1 76.33,67.31"
+        android:strokeColor="#57E6A6"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- Abanico Wi-Fi (3 arcos + punto), base en (54,58) -->
+    <path
+        android:pathData="M 51.53,55.53 A 3.5,3.5 0 0 1 56.47,55.53"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M 49.40,53.40 A 6.5,6.5 0 0 1 58.60,53.40"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M 47.28,51.28 A 9.5,9.5 0 0 1 60.72,51.28"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M 54,58 m -1.4,0 a 1.4,1.4 0 1 0 2.8,0 a 1.4,1.4 0 1 0 -2.8,0"
+        android:fillColor="#FFFFFF" />
+
+    <!-- 4 puntos de señal en la abertura inferior -->
+    <path android:pathData="M 67.0,76.5 m -2.2,0 a 2.2,2.2 0 1 0 4.4,0 a 2.2,2.2 0 1 0 -4.4,0" android:fillColor="#FFFFFF" />
+    <path android:pathData="M 58.5,79.6 m -2.2,0 a 2.2,2.2 0 1 0 4.4,0 a 2.2,2.2 0 1 0 -4.4,0" android:fillColor="#FFFFFF" />
+    <path android:pathData="M 49.5,79.6 m -2.2,0 a 2.2,2.2 0 1 0 4.4,0 a 2.2,2.2 0 1 0 -4.4,0" android:fillColor="#55FFFFFF" />
+    <path android:pathData="M 41.0,76.5 m -2.2,0 a 2.2,2.2 0 1 0 4.4,0 a 2.2,2.2 0 1 0 -4.4,0" android:fillColor="#55FFFFFF" />
+</vector>
