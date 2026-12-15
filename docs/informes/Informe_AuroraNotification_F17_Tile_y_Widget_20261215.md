@@ -39,5 +39,28 @@ El toque ya NO abre la app: es un **interruptor mostrar/ocultar el ring**.
 
 ## 4. Estado final
 - Tile en Ajustes rápidos **ya añadido** al panel del Xiaomi por nosotros; el widget está colocado en la página 2 del escritorio con un tema aleatorio de prueba (puedes quitarlo o moverlo con normalidad).
-- **No probado en el Pixel** (desconectado durante esta fase): pendiente re-validar tile + widget cuando se reconecte.
-- **Veredicto propuesto: COMPLETADA** (con la validación en Pixel pendiente).
+- **Veredicto propuesto: COMPLETADA.**
+
+---
+
+# ANEJO — Validación en el Pixel 7 Pro (`29221FDH300G3F`) · 2026-12-15
+
+| # | Prueba | Estado | Evidencia |
+|---|---|---|---|
+| 1 | Tile añadido al panel de Ajustes rápidos del Pixel (`cmd statusbar add-tile`) | **PASS** | `20`–`25` (búsqueda en el editor de tiles) |
+| 2 | Toque 1: `ring_user_hidden=true` y ring oculto · Toque 2: `false` y ring visible | **PASS** | `26/27` + prefs |
+| 3 | Widget en el selector del Pixel (búsqueda "Aurora" → "3×2 · Miniatura del ring con atajos de tema y escenas") | **PASS** | `32`, `33`, `39` |
+| 4 | Widget colocado y renderizado completo (miniatura + título + botones) | **PASS** | `40`, `42_pixel_widget_zoom.png` |
+| 5 | 🎲 Tema aleatorio desde el widget → `theme_id=custom` + redibujado | **PASS** | `41` + prefs |
+| 6 | Escena ▸ desde el widget → aplicó "Favoritah" (`theme_id=aurora`) | **PASS** | `42` + prefs |
+| 7 | Tocar la miniatura → abre la configuración | **PASS** | `mResumedActivity=MainActivity` |
+| 8 | Gestos del ring reactivados (quedaron OFF por residuo de pruebas F16c) y toque verificado | **PASS** | `topResumedActivity=MainActivity` tras tocar el ring |
+
+### Incidencias del anejo
+- **I-019 (corregida):** en el Pixel el widget se colocó como **3×1** y la fila de botones quedaba recortada e intocable. Causa: `minHeight=80dp` insuficiente. Corregido a `minHeight=110dp` + `targetCellHeight=2`; colocación nueva → **3×2** con todo usable (los widgets ya colocados no cambian de celda: hay que quitarlos y volver a poner).
+- **I-017 (recurrencia):** los gestos del ring quedaron en OFF en el Pixel por la carrera de caché de SharedPreferences durante las pruebas automatizadas (el proceso se auto-resucita con la caché vieja). Restaurado con reinicio limpio de proceso y verificado. En uso normal por UI esto no ocurre.
+- Nota: en MIUI el widget funcionaba ya en 3×2 (MIUI ignora `targetCellHeight` y calcula por contenido).
+
+### Estado final (ambos dispositivos)
+- Tile y widget desplegados y verificados en **Xiaomi (MIUI 14)** y **Pixel 7 Pro (Android 17)**.
+- **Veredicto: COMPLETADA.**
