@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
@@ -70,6 +71,32 @@ class MainActivity : Activity() {
             { listenerEnabled() },
             { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         ))
+
+        root.addView(title(getString(R.string.size_title)))
+        val sizeLabel = TextView(this).apply { textSize = 13f }
+        fun refreshLabel(dpValue: Float) {
+            sizeLabel.text = getString(R.string.size_value, dpValue)
+        }
+        refreshLabel(RingSettings.sizeDp(this))
+        val seek = SeekBar(this).apply {
+            max = ((RingSettings.MAX_SIZE_DP - RingSettings.MIN_SIZE_DP) * 2).toInt()
+            progress = ((RingSettings.sizeDp(this@MainActivity) - RingSettings.MIN_SIZE_DP) * 2).toInt()
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    val dpValue = RingSettings.MIN_SIZE_DP + p / 2f
+                    refreshLabel(dpValue)
+                    if (fromUser) {
+                        RingSettings.setSizeDp(this@MainActivity, dpValue)
+                        RingEvents.onSettingsChanged?.invoke()
+                    }
+                }
+
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        root.addView(sizeLabel)
+        root.addView(seek)
 
         root.addView(title("Ring"))
         root.addView(Button(this).apply {

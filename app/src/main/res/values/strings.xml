@@ -23,4 +23,6 @@
     <string name="btn_grant">Conceder</string>
     <string name="btn_start_ring">Iniciar ring</string>
     <string name="btn_stop_ring">Detener ring</string>
+    <string name="size_title">Tamaño del ring</string>
+    <string name="size_value">Tamaño: %1$.1f dp</string>
 </resources>

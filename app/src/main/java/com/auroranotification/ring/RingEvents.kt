@@ -1,13 +1,17 @@
 package com.auroranotification.ring
 
 /**
- * Puente de eventos entre procesos/servicios de la misma app (F2).
+ * Puente de eventos entre componentes de la misma app (F2/F2B).
  *
- * El NotificationListenerService avisa al servicio del ring de que una app
- * ha notificado, pasando SOLO el nombre de paquete. Nunca se transmite
- * contenido de la notificación (REQ-007).
+ * - onAppNotification: el listener avisa de una notificación, pasando SOLO el
+ *   paquete (nunca el contenido; REQ-007).
+ * - onSettingsChanged: MainActivity avisa al servicio de un cambio de ajustes
+ *   (p. ej. tamaño del ring) para aplicarlo en vivo.
  */
 object RingEvents {
     @Volatile
     var onAppNotification: ((String) -> Unit)? = null
+
+    @Volatile
+    var onSettingsChanged: (() -> Unit)? = null
 }

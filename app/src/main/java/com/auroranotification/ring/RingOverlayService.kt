@@ -45,6 +45,7 @@ class RingOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var telephonyManager: TelephonyManager
     private var ringView: RingView? = null
+    private var ringParams: WindowManager.LayoutParams? = null
 
     private var batteryReceiver: BroadcastReceiver? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -74,6 +75,8 @@ class RingOverlayService : Service() {
         isRunning = true
         // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
         RingEvents.onAppNotification = { pkg -> showNotificationIcon(pkg) }
+        // F2B: cambios de ajustes (tamaño del ring) aplicados en vivo.
+        RingEvents.onSettingsChanged = { applyRingSize() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -92,6 +95,7 @@ class RingOverlayService : Service() {
     override fun onDestroy() {
         unregisterSources()
         RingEvents.onAppNotification = null
+        RingEvents.onSettingsChanged = null
         mainHandler.removeCallbacks(clearNotifRunnable)
         ringView?.let { windowManager.removeView(it) }
         ringView = null
@@ -121,9 +125,20 @@ class RingOverlayService : Service() {
             x = dp(10)
             y = dp(10)
         }
+        // F2B: tamaño configurable
+        view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
         windowManager.addView(view, params)
         ringView = view
+        ringParams = params
         view.update(buildStatus())
+    }
+
+    /** F2B: aplica en vivo el tamaño configurado (pide re-medida al WindowManager). */
+    private fun applyRingSize() {
+        val view = ringView ?: return
+        val params = ringParams ?: return
+        view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
+        runCatching { windowManager.updateViewLayout(view, params) }
     }
 
     // ---------- Fuentes de estado ----------
