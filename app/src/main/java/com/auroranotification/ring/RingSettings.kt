@@ -12,6 +12,8 @@ object RingSettings {
     private const val KEY_POS_X = "ring_pos_x"
     private const val KEY_POS_Y = "ring_pos_y"
     private const val KEY_THEME_ID = "ring_theme_id"
+    private const val KEY_GLYPH_SCALE = "ring_glyph_scale"
+    private const val KEY_CUSTOM_THEME = "ring_custom_theme"
 
     const val MIN_SIZE_DP = 36f
     const val MAX_SIZE_DP = 80f
@@ -58,6 +60,50 @@ object RingSettings {
 
     fun setThemeId(context: Context, id: String) {
         prefs(context).edit().putString(KEY_THEME_ID, id).apply()
+    }
+
+    /** F8: escala del icono central (0,5–1,5). */
+    const val MIN_GLYPH_SCALE = 0.5f
+    const val MAX_GLYPH_SCALE = 1.5f
+    const val DEFAULT_GLYPH_SCALE = 1.0f
+
+    fun glyphScale(context: Context): Float =
+        prefs(context).getFloat(KEY_GLYPH_SCALE, DEFAULT_GLYPH_SCALE)
+
+    fun setGlyphScale(context: Context, value: Float) {
+        prefs(context).edit()
+            .putFloat(KEY_GLYPH_SCALE, value.coerceIn(MIN_GLYPH_SCALE, MAX_GLYPH_SCALE))
+            .apply()
+    }
+
+    /** F8: tema personalizado (combinación aleatoria) persistido como CSV de colores. */
+    fun saveCustomTheme(context: Context, t: RingThemeData) {
+        prefs(context).edit()
+            .putString(KEY_CUSTOM_THEME, listOf(
+                t.glyph, t.dotOn, t.dotOff, t.batteryTrack, t.glow, t.accent
+            ).joinToString(","))
+            .apply()
+    }
+
+    fun loadCustomTheme(context: Context): RingThemeData? = runCatching {
+        val csv = prefs(context).getString(KEY_CUSTOM_THEME, null) ?: return null
+        val c = csv.split(",").map { it.toInt() }
+        RingThemeData(
+            id = "custom", name = "Personalizado",
+            glyph = c[0], dotOn = c[1], dotOff = c[2],
+            batteryTrack = c[3], glow = c[4], accent = c[5],
+        )
+    }.getOrNull()
+
+    /** Aplica el tema persistido (incluido el personalizado) al arrancar. */
+    fun applyTheme(context: Context) {
+        val id = themeId(context)
+        if (id == "custom") {
+            loadCustomTheme(context)?.let { RingTheme.setCustom(it) }
+                ?: RingTheme.select(RingTheme.AURORA.id)
+        } else {
+            RingTheme.select(id)
+        }
     }
 
     private fun prefs(context: Context) =

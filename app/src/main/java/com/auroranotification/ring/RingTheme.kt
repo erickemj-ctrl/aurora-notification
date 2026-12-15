@@ -80,8 +80,78 @@ object RingTheme {
         accent = Color.rgb(167, 139, 250),
     )
 
-    /** Todos los temas, en el orden del selector. */
-    val ALL = listOf(AURORA, NEON, FIEL, VIOLETA)
+    val SOL = RingThemeData(
+        id = "sol", name = "Sol",
+        glyph = Color.rgb(255, 244, 224),
+        dotOn = Color.rgb(255, 184, 77),
+        dotOff = Color.argb(50, 255, 184, 77),
+        batteryTrack = Color.argb(50, 255, 184, 77),
+        glow = Color.argb(55, 255, 159, 67),
+        accent = Color.rgb(255, 184, 77),
+    )
+
+    val FUEGO = RingThemeData(
+        id = "fuego", name = "Fuego",
+        glyph = Color.rgb(255, 237, 238),
+        dotOn = Color.rgb(255, 92, 122),
+        dotOff = Color.argb(50, 255, 92, 122),
+        batteryTrack = Color.argb(50, 255, 92, 122),
+        glow = Color.argb(55, 255, 92, 122),
+        accent = Color.rgb(255, 92, 122),
+    )
+
+    val OCEANO = RingThemeData(
+        id = "oceano", name = "Océano",
+        glyph = Color.rgb(234, 244, 255),
+        dotOn = Color.rgb(79, 168, 255),
+        dotOff = Color.argb(50, 79, 168, 255),
+        batteryTrack = Color.argb(50, 79, 168, 255),
+        glow = Color.argb(55, 79, 168, 255),
+        accent = Color.rgb(79, 168, 255),
+    )
+
+    val LIMA = RingThemeData(
+        id = "lima", name = "Lima",
+        glyph = Color.rgb(244, 255, 230),
+        dotOn = Color.rgb(184, 241, 74),
+        dotOff = Color.argb(50, 184, 241, 74),
+        batteryTrack = Color.argb(50, 184, 241, 74),
+        glow = Color.argb(55, 184, 241, 74),
+        accent = Color.rgb(184, 241, 74),
+    )
+
+    val ROSA = RingThemeData(
+        id = "rosa", name = "Rosa",
+        glyph = Color.rgb(255, 237, 248),
+        dotOn = Color.rgb(255, 122, 217),
+        dotOff = Color.argb(50, 255, 122, 217),
+        batteryTrack = Color.argb(50, 255, 122, 217),
+        glow = Color.argb(55, 255, 122, 217),
+        accent = Color.rgb(255, 122, 217),
+    )
+
+    val HIELO = RingThemeData(
+        id = "hielo", name = "Hielo",
+        glyph = Color.rgb(240, 252, 255),
+        dotOn = Color.rgb(191, 239, 255),
+        dotOff = Color.argb(50, 191, 239, 255),
+        batteryTrack = Color.argb(50, 191, 239, 255),
+        glow = Color.argb(55, 150, 220, 255),
+        accent = Color.rgb(150, 220, 255),
+    )
+
+    /** Todos los temas fijos, en el orden del selector. */
+    val ALL = listOf(AURORA, NEON, FIEL, VIOLETA, SOL, FUEGO, OCEANO, LIMA, ROSA, HIELO)
+
+    /** Tema personalizado (combinación aleatoria, F8). */
+    @Volatile
+    var custom: RingThemeData? = null
+        private set
+
+    fun setCustom(data: RingThemeData) {
+        custom = data
+        current = data
+    }
 
     /** Tema activo (persistido en RingSettings; por defecto Aurora). */
     @Volatile
@@ -89,7 +159,31 @@ object RingTheme {
         private set
 
     fun select(id: String) {
-        current = ALL.firstOrNull { it.id == id } ?: AURORA
+        current = when {
+            id == custom?.id -> custom ?: AURORA
+            else -> ALL.firstOrNull { it.id == id } ?: AURORA
+        }
+    }
+
+    /**
+     * F8: combinación aleatoria de colores (misma semántica de batería).
+     * Dos tonos relacionados: uno para puntos/acento, otro para el glow.
+     */
+    fun randomCustom(): RingThemeData {
+        val r = java.util.Random()
+        val h1 = r.nextFloat() * 360f
+        val h2 = (h1 + 40f + r.nextFloat() * 140f) % 360f
+        val dotOn = Color.HSVToColor(floatArrayOf(h1, 0.72f, 0.95f))
+        val glowC = Color.HSVToColor(floatArrayOf(h2, 0.70f, 0.95f))
+        return RingThemeData(
+            id = "custom", name = "Personalizado",
+            glyph = Color.HSVToColor(floatArrayOf(h1, 0.18f, 1.0f)),
+            dotOn = dotOn,
+            dotOff = Color.argb(50, Color.red(dotOn), Color.green(dotOn), Color.blue(dotOn)),
+            batteryTrack = Color.argb(50, Color.red(dotOn), Color.green(dotOn), Color.blue(dotOn)),
+            glow = Color.argb(55, Color.red(glowC), Color.green(glowC), Color.blue(glowC)),
+            accent = dotOn,
+        )
     }
 
     // ---- Constantes de pantallas (comunes) ----

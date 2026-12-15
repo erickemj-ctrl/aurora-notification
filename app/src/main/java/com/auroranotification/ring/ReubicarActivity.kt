@@ -31,7 +31,7 @@ class ReubicarActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        RingTheme.select(RingSettings.themeId(this))   // F7: tema persistido
+        RingSettings.applyTheme(this)   // F7/F8: tema persistido
 
         // Durante la reubicación, el ring real se oculta (ver onResume).
         RingEvents.onRingVisibility?.invoke(false)

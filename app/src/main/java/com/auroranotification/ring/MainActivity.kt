@@ -30,7 +30,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        RingTheme.select(RingSettings.themeId(this))   // F7: tema persistido
+        RingSettings.applyTheme(this)   // F7/F8: tema persistido
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -108,26 +108,67 @@ class MainActivity : Activity() {
         root.addView(sizeLabel)
         root.addView(seek)
 
+        // F8: tamaño del icono central
+        root.addView(title(getString(R.string.icon_size_title)))
+        val iconLabel = TextView(this).apply { textSize = 13f }
+        fun refreshIconLabel(v: Float) {
+            iconLabel.text = getString(R.string.icon_size_value, (v * 100).toInt())
+        }
+        refreshIconLabel(RingSettings.glyphScale(this))
+        val iconSeek = SeekBar(this).apply {
+            max = ((RingSettings.MAX_GLYPH_SCALE - RingSettings.MIN_GLYPH_SCALE) / 0.05f).toInt()
+            progress =
+                ((RingSettings.glyphScale(this@MainActivity) - RingSettings.MIN_GLYPH_SCALE) / 0.05f).toInt()
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    val v = RingSettings.MIN_GLYPH_SCALE + p * 0.05f
+                    refreshIconLabel(v)
+                    if (fromUser) {
+                        RingSettings.setGlyphScale(this@MainActivity, v)
+                        RingEvents.onSettingsChanged?.invoke()
+                    }
+                }
+
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        root.addView(iconLabel)
+        root.addView(iconSeek)
+
         // F7: selector de tema del ring
         root.addView(title(getString(R.string.theme_title)))
         val themeLabel = TextView(this).apply { textSize = 13f }
         stateProviders[themeLabel] = { "Tema actual: ${RingTheme.current.name}" }
         root.addView(themeLabel)
-        root.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            for (th in RingTheme.ALL) {
-                addView(Button(this@MainActivity).apply {
-                    text = th.name
-                    textSize = 12f
-                    setOnClickListener {
-                        RingTheme.select(th.id)
-                        RingSettings.setThemeId(this@MainActivity, th.id)
-                        RingEvents.onSettingsChanged?.invoke()
-                        refreshStates()
-                    }
-                }, LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                ))
+        for (row in RingTheme.ALL.chunked(4)) {
+            root.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                for (th in row) {
+                    addView(Button(this@MainActivity).apply {
+                        text = th.name
+                        textSize = 12f
+                        setOnClickListener {
+                            RingTheme.select(th.id)
+                            RingSettings.setThemeId(this@MainActivity, th.id)
+                            RingEvents.onSettingsChanged?.invoke()
+                            refreshStates()
+                        }
+                    }, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ))
+                }
+            })
+        }
+        root.addView(Button(this).apply {
+            text = getString(R.string.btn_random_theme)
+            setOnClickListener {
+                val t = RingTheme.randomCustom()
+                RingTheme.setCustom(t)
+                RingSettings.saveCustomTheme(this@MainActivity, t)
+                RingSettings.setThemeId(this@MainActivity, "custom")
+                RingEvents.onSettingsChanged?.invoke()
+                refreshStates()
             }
         })
 

@@ -54,6 +54,13 @@ class RingView(context: Context) : View(context) {
             invalidate()
         }
 
+    /** F8: escala independiente del icono central (0,5–1,5). */
+    var glyphScaleFactor: Float = 1f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     // ---------- Animación de transformación ----------
     private var currentContent: CenterContent = CenterContent.Wifi
     private var previousContent: CenterContent? = null
@@ -170,7 +177,7 @@ class RingView(context: Context) : View(context) {
      * el nuevo crece desde 0,75 y aparece (crossfade + escala, 280 ms).
      */
     private fun drawCenter(canvas: Canvas, cx: Float, cy: Float) {
-        val k = ringSizePx / baseBoxPx
+        val k = ringSizePx / baseBoxPx * glyphScaleFactor   // F8: escala del icono
         previousContent?.let { prev ->
             val alpha = 1f - transition
             if (alpha > 0.01f) {

@@ -27,6 +27,9 @@
     <string name="size_title">Tamaño del ring</string>
     <string name="size_value">Tamaño: %1$.1f dp</string>
     <string name="theme_title">Tema del ring</string>
+    <string name="icon_size_title">Tamaño del icono</string>
+    <string name="icon_size_value">Icono: %1$d%%</string>
+    <string name="btn_random_theme">Combinación aleatoria</string>
     <!-- F4: reubicación -->
     <string name="reubicar_title">Reubicar ring</string>
     <string name="reubicar_device">Dispositivo: %1$s</string>

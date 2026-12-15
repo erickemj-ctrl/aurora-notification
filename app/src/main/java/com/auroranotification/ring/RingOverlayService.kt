@@ -74,7 +74,7 @@ class RingOverlayService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
         isRunning = true
-        RingTheme.select(RingSettings.themeId(this))   // F7: tema persistido
+        RingSettings.applyTheme(this)   // F7/F8: tema persistido
         // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
         // Se encola en el hilo principal para tocar el estado del ring con seguridad.
         RingEvents.onAppNotification = { pkg -> mainHandler.post { showNotificationIcon(pkg) } }
@@ -135,6 +135,7 @@ class RingOverlayService : Service() {
         }
         // F2B/F4: tamaño y posición configurables
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
+        view.glyphScaleFactor = RingSettings.glyphScale(this)
         windowManager.addView(view, params)
         ringView = view
         ringParams = params
@@ -146,6 +147,7 @@ class RingOverlayService : Service() {
     private fun applyRingSize() {
         val view = ringView ?: return
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
+        view.glyphScaleFactor = RingSettings.glyphScale(this)   // F8
         applyRingPosition()
     }
 
