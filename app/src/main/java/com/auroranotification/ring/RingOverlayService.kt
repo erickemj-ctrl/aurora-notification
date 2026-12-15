@@ -143,6 +143,9 @@ class RingOverlayService : Service() {
         ringParams = params
         applyRingPosition()
         view.update(buildStatus())
+        // F13: entrada animada — el ring se desdobla desde un punto
+        view.setRingVisible(false, animated = false)
+        view.setRingVisible(true, animated = true)
     }
 
     /** F2B: aplica en vivo el tamaño configurado (pide re-medida al WindowManager). */

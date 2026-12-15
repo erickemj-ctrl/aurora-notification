@@ -61,13 +61,14 @@ class RingView(context: Context) : View(context) {
             invalidate()
         }
 
-    // ---------- F11: animación de ocultado/mostrado ----------
-    // 1 = ring completo · 0 = oculto. El icono se desvanece primero, el arco
-    // cierra el círculo después y el ring entero se reduce y desaparece.
+    // ---------- F11/F13: animación de ocultado/mostrado ----------
+    // 1 = ring completo · 0 = oculto (un punto).
+    // ENTRADA: nace de un punto, se desdobla como un círculo y al final
+    // aparece el icono del centro. SALIDA: la inversa (icono → círculo → punto).
     private var appear = 1f
 
     private val appearAnimator = ValueAnimator.ofFloat(1f, 1f).apply {
-        duration = 420
+        duration = 460
         interpolator = DecelerateInterpolator()
         addUpdateListener {
             appear = it.animatedValue as Float
@@ -162,33 +163,45 @@ class RingView(context: Context) : View(context) {
 
     // ---------- Dibujo ----------
     override fun onDraw(canvas: Canvas) {
-        if (appear <= 0.01f) return   // oculto
+        if (appear <= 0.01f) return   // oculto (colapsado a un punto)
 
         val t = RingTheme.current
         val c = width / 2f
+        val stroke = ringSizePx * strokeRatio
+        val arcR = c - stroke / 2f
+        val rect = RectF(c - arcR, c - arcR, c + arcR, c + arcR)
 
-        // F11: escala y opacidad globales al final del ocultado
-        val globalAlpha = (appear / 0.3f).coerceIn(0f, 1f)
-        val globalScale = 0.55f + 0.45f * globalAlpha
+        // F13: el ring se desdobla desde un punto como un círculo
+        val sweepIn = (appear / 0.7f).coerceIn(0f, 1f)
+        val globalScale = 0.85f + 0.15f * sweepIn
+
         canvas.save()
         canvas.translate(c, c)
         canvas.scale(globalScale, globalScale)
         canvas.translate(-c, -c)
 
-        val stroke = ringSizePx * strokeRatio
-        val arcR = c - stroke / 2f
-        val rect = RectF(c - arcR, c - arcR, c + arcR, c + arcR)
+        if (sweepIn <= 0.02f) {
+            // "El ring empieza en un punto": semilla en el origen del arco
+            val rad = Math.toRadians(arcStart.toDouble())
+            val px = c + arcR * cos(rad).toFloat()
+            val py = c + arcR * sin(rad).toFloat()
+            dotPaint.color = t.dotOn
+            canvas.drawCircle(px, py, stroke * 0.6f, dotPaint)
+            canvas.restore()
+            return
+        }
 
-        // 1. Pista de batería (se oscurece con el ocultado)
+        // 1. Pista de batería desplegándose
         trackPaint.strokeWidth = stroke
-        trackPaint.color = withAlpha(t.batteryTrack, globalAlpha)
-        canvas.drawArc(rect, arcStart, arcSweep, false, trackPaint)
+        trackPaint.color = t.batteryTrack
+        canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, trackPaint)
 
-        // 2. Batería: color semántico por nivel (F7). Con carga, glow del tema.
+        // 2. Batería: color semántico por nivel (F7), crece con el desdoblado
         val pct = status.batteryPct.coerceIn(0, 100)
-        val sweep = arcSweep * pct / 100f
+        val batteryFull = arcSweep * pct / 100f
+        val sweep = minOf(batteryFull, arcSweep * sweepIn)
         batteryPaint.strokeWidth = stroke
-        batteryPaint.color = withAlpha(RingTheme.batteryColorFor(pct), globalAlpha)
+        batteryPaint.color = RingTheme.batteryColorFor(pct)
         if (status.charging) {
             glowPaint.color = t.glow
             glowPaint.strokeWidth = stroke + dp(3f)
@@ -196,8 +209,8 @@ class RingView(context: Context) : View(context) {
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
-        // 3. Cuatro puntos de señal — se desvanecen al ocultar
-        val dotsAlpha = ((appear - 0.45f) / 0.35f).coerceIn(0f, 1f)
+        // 3. Cuatro puntos de señal — aparecen al final del desdoblado
+        val dotsAlpha = ((sweepIn - 0.75f) / 0.25f).coerceIn(0f, 1f)
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
             val angleDeg = 60f + i * 20f
@@ -209,15 +222,7 @@ class RingView(context: Context) : View(context) {
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
-        // 4. "El ring hace un círculo": el hueco se cierra mientras se oculta
-        val gapClose = ((0.6f - appear) / 0.6f).coerceIn(0f, 1f)
-        if (gapClose > 0f) {
-            glowPaint.color = withAlpha(t.dotOn, 0.35f * gapClose * globalAlpha)
-            glowPaint.strokeWidth = stroke * 0.9f
-            canvas.drawArc(rect, arcStart + arcSweep, 360f - arcSweep, false, glowPaint)
-        }
-
-        // 5. Centro con animación de transformación (el icono se va primero)
+        // 4. Centro con animación de transformación (el icono sale el último)
         drawCenter(canvas, c, c)
 
         canvas.restore()
@@ -233,8 +238,8 @@ class RingView(context: Context) : View(context) {
      * el nuevo crece desde 0,75 y aparece (crossfade + escala, 280 ms).
      */
     private fun drawCenter(canvas: Canvas, cx: Float, cy: Float) {
-        // F11: el icono se va primero en el ocultado (y vuelve el último)
-        val iconAlpha = ((appear - 0.55f) / 0.45f).coerceIn(0f, 1f)
+        // F13: el icono sale el último al entrar y se va el primero al salir
+        val iconAlpha = ((appear - 0.68f) / 0.32f).coerceIn(0f, 1f)
         if (iconAlpha <= 0.01f) return
         val k = ringSizePx / baseBoxPx * glyphScaleFactor * (0.85f + 0.15f * iconAlpha)
         previousContent?.let { prev ->

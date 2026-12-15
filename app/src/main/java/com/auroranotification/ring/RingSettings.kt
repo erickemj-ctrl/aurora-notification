@@ -129,6 +129,16 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_AUTO_HIDE, enabled).apply()
     }
 
+    // ---- F13: arranque automático ----
+    private const val KEY_AUTO_START = "ring_auto_start"
+
+    fun autoStartEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_START, true)
+
+    fun setAutoStartEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_START, enabled).apply()
+    }
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

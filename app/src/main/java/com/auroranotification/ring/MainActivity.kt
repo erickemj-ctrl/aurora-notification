@@ -258,6 +258,18 @@ class MainActivity : Activity() {
                 { accessibilityEnabled() },
                 { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             ))
+            // F13: arranque automático configurable
+            card.addView(permRow(
+                getString(R.string.auto_start),
+                getString(R.string.auto_start_desc),
+                { RingSettings.autoStartEnabled(this) },
+                {
+                    RingSettings.setAutoStartEnabled(this, !RingSettings.autoStartEnabled(this))
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
         })
 
         // SECCIÓN: Posición
@@ -311,6 +323,14 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshStates()
+        // F13: arranque automático si el ring no está activo
+        if (RingSettings.autoStartEnabled(this) &&
+            !RingOverlayService.isRunning &&
+            Settings.canDrawOverlays(this)
+        ) {
+            RingOverlayService.start(this)
+            refreshStates()
+        }
     }
 
     // ---------- UI Aurora ----------

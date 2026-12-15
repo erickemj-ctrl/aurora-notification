@@ -49,6 +49,8 @@
     <string name="picker_count">Seleccionadas: %1$d</string>
     <string name="search_hint">Buscar apps…</string>
     <string name="show_system">Mostrar apps del sistema</string>
+    <string name="auto_start">Arranque automático del ring</string>
+    <string name="auto_start_desc">Si el ring no está activo, se inicia solo al abrir la app o reiniciar el teléfono</string>
     <!-- F4: reubicación -->
     <string name="reubicar_title">Reubicar ring</string>
     <string name="reubicar_device">Dispositivo: %1$s</string>

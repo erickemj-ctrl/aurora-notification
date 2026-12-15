@@ -13,7 +13,8 @@ import android.provider.Settings
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
-        if (Settings.canDrawOverlays(context)) {
+        // F13: respeta el arranque automático configurable
+        if (RingSettings.autoStartEnabled(context) && Settings.canDrawOverlays(context)) {
             RingOverlayService.start(context)
         }
     }
