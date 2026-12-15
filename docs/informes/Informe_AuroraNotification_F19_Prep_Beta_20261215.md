@@ -83,3 +83,8 @@
 
 - El estado WhatsApp dibuja ahora la imagen oficial aportada por el usuario (`docs/img/whatsapp.png`, 512×512, 22 KB — localizada en su escritorio y copiado tal cual) en lugar del dibujo vectorial aproximado, manteniendo la flotación suave; el vectorial queda como respaldo mientras carga.
 - Verificado en el navegador (botón WhatsApp): burbuja y auricular correctos dentro del anillo, consola sin errores.
+
+## Adenda F19h — Dos idiomas completos (ES / EN)
+
+- La web ya no mezcla idiomas: selector **ES | EN** (esquina superior) con diccionario completo (`docs/i18n.js`) — **una versión todo en español y otra todo en inglés**, incluyendo hero, botones de animación/temas, tarjetas, captions del Ring Vivo (evento `aurora-lang-change`), sección de configuración, privacidad, beta y pie. Persiste la elección (`localStorage`) y acepta `?lang=en|es`; el título de la pestaña también se localiza.
+- Verificado en el navegador: EN aplica *"Your status, in one ring." / "Privacy with no fine print" / "Wi‑Fi connected"* y ES restaura las cadenas en español; consola sin errores.

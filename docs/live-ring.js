@@ -172,12 +172,22 @@
     ctx.restore();
   }
 
+  var CAPTIONS = {
+    es: ["Wi‑Fi conectado", "Música sonando", "Notificación · WhatsApp", "Red móvil · 4G", "Ajustes"],
+    en: ["Wi‑Fi connected", "Music playing", "Notification · WhatsApp", "Mobile network · 4G", "Settings"]
+  };
+  var lang = "es";
+  try {
+    lang = (window.__auroraLang === "en" || window.localStorage.getItem("aurora-lang") === "en") ? "en" : "es";
+  } catch (e) { /* sin storage: español por defecto */ }
+  function label(i) { return CAPTIONS[lang][i]; }
+
   var STATES = [
-    { label: "Wi‑Fi conectado", draw: drawWifi },
-    { label: "Música sonando", draw: drawNote },
-    { label: "Notificación · WhatsApp", draw: drawWhatsApp },
-    { label: "Red móvil · 4G", draw: drawLabel },
-    { label: "Ajustes", draw: drawGear }
+    { draw: drawWifi },
+    { draw: drawNote },
+    { draw: drawWhatsApp },
+    { draw: drawLabel },
+    { draw: drawGear }
   ];
 
   var idx = 0;          // estado actual (completo)
@@ -222,7 +232,7 @@
     from = idx;
     to = ((target % STATES.length) + STATES.length) % STATES.length;
     setActiveButtons(to);
-    if (caption) caption.textContent = STATES[to].label;
+    if (caption) caption.textContent = label(to);
 
     if (reduced) {
       idx = to;
@@ -250,6 +260,13 @@
 
   buttons.forEach(function (b) {
     b.addEventListener("click", function () { goTo(parseInt(b.dataset.state, 10)); });
+  });
+
+  // Captions en el idioma elegido (evento de i18n.js)
+  window.addEventListener("aurora-lang-change", function (e) {
+    lang = e.detail === "en" ? "en" : "es";
+    var shown = (idx === to) ? to : to;
+    if (caption) caption.textContent = label(shown);
   });
 
   setActiveButtons(0);
