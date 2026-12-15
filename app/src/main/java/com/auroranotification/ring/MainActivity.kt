@@ -227,21 +227,25 @@ class MainActivity : Activity() {
             // F16: porcentaje de batería y háptica
             card.addView(permRow(
                 "Mostrar porcentaje de batería",
-                "Cifra dentro del ring, con el color del nivel",
+                "Solo aparece si lo activas. Cifra dentro del ring, con el color del nivel",
                 { RingSettings.showBatteryPct(this) },
                 {
                     RingSettings.setShowBatteryPct(this, !RingSettings.showBatteryPct(this))
                     RingEvents.onSettingsChanged?.invoke()
+                    refreshStates()
                 },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
+                actionLabel = "Mostrar / Ocultar",
+                grantedText = "Visible",
+                missingText = "Oculto"
             ))
             card.addView(permRow(
                 "Feedback háptico",
                 "Vibración corta al usar el ring y cambiar ajustes",
                 { RingSettings.hapticsEnabled(this) },
-                { RingSettings.setHapticsEnabled(this, !RingSettings.hapticsEnabled(this)) },
+                {
+                    RingSettings.setHapticsEnabled(this, !RingSettings.hapticsEnabled(this))
+                    refreshStates()
+                },
                 actionLabel = "Activar / Desactivar",
                 grantedText = "Activado",
                 missingText = "Desactivado"
@@ -425,6 +429,7 @@ class MainActivity : Activity() {
                 getString(R.string.accessibility_desc),
                 { accessibilityEnabled() },
                 { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                actionLabel = "Abrir ajustes",
                 grantedText = "Activado",
                 missingText = "⚠ Desactivado — el ocultado automático NO funcionará"
             ))
