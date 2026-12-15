@@ -39,7 +39,7 @@
     <!-- F11: ocultado animado -->
     <string name="section_behavior">Comportamiento</string>
     <string name="accessibility_label">Aurora — detección de apps</string>
-    <string name="accessibility_desc">Permite a Aurora Notification saber qué app está en primer plano para ocultar y mostrar el ring con animación al entrar en apps protegidas. Solo se detecta el nombre de la app; no se lee el contenido de la pantalla.</string>
+    <string name="accessibility_desc">Permite a Aurora Notification saber qué app está en primer plano para ocultar y mostrar el ring con animación al entrar en apps protegidas. Solo se detecta el nombre de la app; no se lee el contenido de la pantalla. Tras instalar o actualizar la app, comprueba que siga activado.</string>
     <string name="auto_hide">Ocultar el ring en apps protegidas</string>
     <string name="auto_hide_desc">El icono se desvanece, el ring cierra el círculo y se esconde al entrar; reaparece al salir</string>
     <string name="hidden_apps_label">Apps donde se oculta:</string>

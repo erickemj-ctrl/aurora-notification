@@ -256,7 +256,9 @@ class MainActivity : Activity() {
                 getString(R.string.accessibility_label),
                 getString(R.string.accessibility_desc),
                 { accessibilityEnabled() },
-                { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                grantedText = "Activado",
+                missingText = "⚠ Desactivado — el ocultado automático NO funcionará"
             ))
             // F13: arranque automático configurable
             card.addView(permRow(

@@ -68,7 +68,8 @@ class RingView(context: Context) : View(context) {
     private var appear = 1f
 
     private val appearAnimator = ValueAnimator.ofFloat(1f, 1f).apply {
-        duration = 460
+        // F14: un poco más lenta para apreciar la animación
+        duration = 750
         interpolator = DecelerateInterpolator()
         addUpdateListener {
             appear = it.animatedValue as Float
