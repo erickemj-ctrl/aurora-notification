@@ -89,16 +89,12 @@ class AppPickerActivity : Activity() {
     private fun loadApps() {
         Thread {
             val pm = packageManager
-            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val rows = pm.queryIntentActivities(intent, 0)
-                .map { it.activityInfo.packageName }
-                .distinct()
-                .mapNotNull { pkg ->
+            val rows = pm.getInstalledApplications(0)
+                .mapNotNull { info ->
                     runCatching {
-                        val info = pm.getApplicationInfo(pkg, 0)
                         AppRow(
                             label = pm.getApplicationLabel(info).toString(),
-                            pkg = pkg,
+                            pkg = info.packageName,
                             icon = pm.getApplicationIcon(info),
                         )
                     }.getOrNull()

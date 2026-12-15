@@ -39,3 +39,9 @@
 ## 6. Estado final y cierre
 - Commit de esta fase. **Veredicto propuesto: COMPLETADA.**
 - **Próximo paso sugerido (sin ejecutar):** elige en la app las que quieras (ahora mismo: 4 seleccionadas, incluyendo Play Store). Si quieres, añado búsqueda en el selector o la opción de "seleccionar todas"/"ninguna".
+
+## 7. Addendum — Lista completa de apps (feedback del usuario)
+- **Problema:** el selector solo mostraba unas pocas apps (las "visibles" para la app por la **visibilidad de paquetes de Android 11+**).
+- **Corrección:** permiso `QUERY_ALL_PACKAGES` (uso personal: elegir apps para ocultar el ring) + `getInstalledApplications(0)` en lugar de la consulta de launcher.
+- **Resultado:** la lista muestra **todas las apps instaladas** (usuario y sistema), con icono, nombre y paquete. Verificado: `capturas/18_lista_completa_apps.png`.
+- Nota de privacidad: `QUERY_ALL_PACKAGES` solo se usa para poblar este selector; la app no lista ni envía la lista a ningún sitio.
