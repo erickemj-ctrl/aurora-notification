@@ -40,6 +40,7 @@ class MainActivity : Activity() {
             text = getString(R.string.app_name)
             textSize = 24f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(RingTheme.ACCENT_GREEN)   // F6: acento Aurora
             setPadding(0, dp(8), 0, dp(4))
         })
 
@@ -206,6 +207,7 @@ class MainActivity : Activity() {
         this.text = text
         textSize = 18f
         setTypeface(typeface, Typeface.BOLD)
+        setTextColor(RingTheme.TEXT_PRIMARY)   // F6
         setPadding(0, dp(16), 0, dp(4))
     }
 

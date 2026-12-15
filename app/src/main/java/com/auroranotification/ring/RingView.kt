@@ -5,9 +5,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.view.View
 import android.view.animation.DecelerateInterpolator
@@ -99,15 +101,20 @@ class RingView(context: Context) : View(context) {
         setMeasuredDimension(size, size)
     }
 
-    // ---------- Pinturas ----------
+    // ---------- Pinturas (colores centralizados en RingTheme, F6) ----------
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = Color.argb(60, 255, 255, 255)
+        color = RingTheme.BATTERY_TRACK
     }
     private val batteryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
+    }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = RingTheme.GLOW
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -115,14 +122,14 @@ class RingView(context: Context) : View(context) {
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = Color.WHITE
+        color = RingTheme.GLYPH
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.WHITE
+        color = RingTheme.GLYPH
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = RingTheme.GLYPH
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
         letterSpacing = 0.02f
@@ -141,9 +148,23 @@ class RingView(context: Context) : View(context) {
 
         // 2. Batería (verde si carga)
         batteryPaint.strokeWidth = stroke
-        batteryPaint.color = if (status.charging) Color.rgb(80, 220, 130) else Color.WHITE
         val pct = status.batteryPct.coerceIn(0, 100) / 100f
-        canvas.drawArc(rect, arcStart, arcSweep * pct, false, batteryPaint)
+        val sweep = arcSweep * pct
+        if (status.charging) {
+            batteryPaint.shader = LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                RingTheme.CHARGING_START, RingTheme.CHARGING_END,
+                Shader.TileMode.CLAMP
+            )
+            glowPaint.strokeWidth = stroke + dp(3f)
+            canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
+        } else {
+            batteryPaint.shader = null
+            batteryPaint.color = RingTheme.BATTERY_FILL
+        }
+        batteryPaint.strokeWidth = stroke
+        canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
+        batteryPaint.shader = null
 
         // 3. Cuatro puntos de señal (60°, 80°, 100°, 120°)
         val dotR = ringSizePx * 0.04375f
@@ -153,7 +174,7 @@ class RingView(context: Context) : View(context) {
             val x = c + (arcR * cos(rad)).toFloat()
             val y = c + (arcR * sin(rad)).toFloat()
             dotPaint.color =
-                if (i < status.signalLevel) Color.WHITE else Color.argb(60, 255, 255, 255)
+                if (i < status.signalLevel) RingTheme.GLYPH else RingTheme.SIGNAL_OFF
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 

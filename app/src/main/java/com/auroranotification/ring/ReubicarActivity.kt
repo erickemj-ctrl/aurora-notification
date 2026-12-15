@@ -32,7 +32,7 @@ class ReubicarActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Durante la reubicación, el ring real se oculta.
+        // Durante la reubicación, el ring real se oculta (ver onResume).
         RingEvents.onRingVisibility?.invoke(false)
 
         val mockup = DeviceMockup.resolve(this)
@@ -47,6 +47,7 @@ class ReubicarActivity : Activity() {
             text = getString(R.string.reubicar_title)
             textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
+            setTextColor(RingTheme.ACCENT_GREEN)   // F6: acento Aurora
         })
         root.addView(TextView(this).apply {
             text = if (mockup != null && !mockup.exact) {
@@ -98,10 +99,16 @@ class ReubicarActivity : Activity() {
         setContentView(root)
     }
 
-    override fun onDestroy() {
-        // Si se sale sin soltar el punto, el ring vuelve a mostrarse.
+    override fun onResume() {
+        super.onResume()
+        // Durante la reubicación, el ring real se oculta.
+        RingEvents.onRingVisibility?.invoke(false)
+    }
+
+    override fun onPause() {
+        // Al salir de la pantalla (Listo, Atrás u HOME), el ring vuelve a verse.
         RingEvents.onRingVisibility?.invoke(true)
-        super.onDestroy()
+        super.onPause()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -134,11 +141,11 @@ class ReubicarActivity : Activity() {
 
         private val screenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
-            color = Color.rgb(18, 26, 34)
+            color = RingTheme.MOCKUP_SCREEN
         }
         private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
-            color = Color.rgb(87, 230, 166)   // verde Aurora
+            color = RingTheme.ACCENT_GREEN   // verde Aurora (F6)
         }
         private val dotBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
