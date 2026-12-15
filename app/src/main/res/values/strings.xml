@@ -30,6 +30,12 @@
     <string name="icon_size_title">Tamaño del icono</string>
     <string name="icon_size_value">Icono: %1$d%%</string>
     <string name="btn_random_theme">Combinación aleatoria</string>
+    <!-- F10: experiencia Aurora -->
+    <string name="version_codename">Lights dancing in the sky</string>
+    <string name="section_permissions">Permisos</string>
+    <string name="section_appearance">Apariencia</string>
+    <string name="section_position">Posición</string>
+    <string name="section_ring">Control del ring</string>
     <!-- F4: reubicación -->
     <string name="reubicar_title">Reubicar ring</string>
     <string name="reubicar_device">Dispositivo: %1$s</string>

@@ -187,7 +187,7 @@ object RingTheme {
     }
 
     // ---- Constantes de pantallas (comunes) ----
-    val SCREEN_BG: Int = Color.rgb(16, 20, 26)
+    val SCREEN_BG: Int = Color.BLACK   // F10: negro puro
     val TEXT_PRIMARY: Int = Color.rgb(232, 238, 242)
     val TEXT_SECONDARY: Int = Color.argb(178, 232, 238, 242)
     val MOCKUP_SCREEN: Int = Color.rgb(18, 26, 34)

@@ -41,6 +41,7 @@ class ReubicarActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(RingTheme.SCREEN_BG)   // F10: negro puro
             setPadding(dp(24), dp(32), dp(24), dp(32))
         }
 
