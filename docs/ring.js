@@ -35,6 +35,12 @@
 
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function decelerate(t) { return 1 - (1 - t) * (1 - t); } // DecelerateInterpolator(1.0)
+  /* Suavizado temporal extra (F19c): entrada y salida suaves, sin tirones.
+     Las fórmulas por estilo siguen siendo las literales de RingView. */
+  function timeMap(t) {
+    var s = t * t * (3 - 2 * t); // smoothstep
+    return decelerate(s);
+  }
 
   function setActive(i) {
     buttons.forEach(function (b, j) { b.classList.toggle("active", j === i); });
@@ -154,8 +160,8 @@
     ctx.restore();
   }
 
-  /* Secuencia suave: entra (Decelerate, largo) → descansa → se desvanece → siguiente */
-  var DUR = 2600, HOLD = 2300, FADE = 420;
+  /* Secuencia suave (F19c): entra lento y fluido → descansa → se desvanece con calma → siguiente */
+  var DUR = 3600, HOLD = 2500, FADE = 850;
   function play(index) {
     current = index;
     setActive(index);
@@ -167,13 +173,14 @@
       if (start === null) start = ts;
       var el = ts - start;
       if (el < DUR) {
-        draw(style, decelerate(el / DUR), 1);
+        draw(style, timeMap(el / DUR), 1);
         raf = requestAnimationFrame(step);
       } else if (el < DUR + HOLD) {
         draw(style, 1, 1);
         raf = requestAnimationFrame(step);
       } else if (el < DUR + HOLD + FADE) {
-        var fade = 1 - (el - DUR - HOLD) / FADE;
+        var fp = (el - DUR - HOLD) / FADE;
+        var fade = 1 - fp * fp * (3 - 2 * fp); // desvanecido con smoothstep
         draw(style, 1, fade);
         raf = requestAnimationFrame(step);
       } else {

@@ -52,3 +52,10 @@
 - **`docs/ring.js` reescrito con la geometría literal de `RingView`**: arco con inicio −210,8° y barrido 241,6° (hueco inferior), grosor 6,7% del diámetro, **puntos de señal sobre el radio central del arco en 60°+20°·i** (antes quedaban dentro del aro), glifo Wi‑Fi con su caja de diseño de 64 unidades (arcos desde −135°, barrido 90°) y las **fórmulas exactas por estilo** (incluida la semilla de "Folding" y el cierre del hueco en "Círculo"). El progreso `appear` usa el mismo interpolador Decelerate de Android, pero con duración ampliada (2,6 s + 2,3 s de descanso + desvanecido entre estilos) para un movimiento más suave.
 - **Sección de screenshots eliminada** de la web (y sus imágenes de `docs/img/`), a petición del usuario; se añadirán las definitivas cuando las tenga.
 - Verificado en el navegador: estados intermedios de Folding (barrido + glifo apareciendo), botón "Círculo" activo, página completa sin la sección de capturas y consola sin errores.
+
+## Adenda F19c — Transición más lenta y fluida, hero en inglés, bloque de la beta corregido
+
+- **Animación más lenta y fluida** (feedback del usuario): entrada de 3,6 s con suavizado temporal extra (smoothstep + Decelerate), descanso de 2,5 s y desvanecido entre estilos de 850 ms con smoothstep; las fórmulas por estilo siguen siendo las literales de `RingView`.
+- **Hero (la principal) en inglés**: *Your status, in one ring.* · *Download the APK* · *Join the Telegram group* · *No internet · No tracking*. El resto de la página sigue en español.
+- **Bloque inferior de la beta corregido** (estaba mal, señalado por el usuario): una sola línea — `v0.2.0-beta · Lights dancing in the sky — el primer verso de la serie.` — sin mencionar el nombre reservado.
+- Verificado en el navegador: hero en inglés con la animación a mitad de despliegue, bloque de la beta limpio y consola sin errores.
