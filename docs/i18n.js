@@ -116,12 +116,15 @@
     en: "Aurora Notification — Your status, in one ring"
   };
 
+  /* F19i: el idioma POR DEFECTO es inglés. La preferencia guardada manda
+     (clave v2: la antigua de las pruebas ya no cuenta). */
+  var STORAGE_KEY = "aurora-lang-v2";
   function initialLang() {
     var q = new URLSearchParams(window.location.search).get("lang");
     if (q === "en" || q === "es") return q;
     var saved = null;
-    try { saved = window.localStorage.getItem("aurora-lang"); } catch (e) { /* sin storage */ }
-    return saved === "en" ? "en" : "es";
+    try { saved = window.localStorage.getItem(STORAGE_KEY); } catch (e) { /* sin storage */ }
+    return saved === "es" ? "es" : "en";
   }
 
   function apply(lang) {
@@ -136,7 +139,7 @@
     var bEn = document.getElementById("langEn");
     if (bEs) bEs.classList.toggle("active", lang === "es");
     if (bEn) bEn.classList.toggle("active", lang === "en");
-    try { window.localStorage.setItem("aurora-lang", lang); } catch (e) { /* sin storage */ }
+    try { window.localStorage.setItem(STORAGE_KEY, lang); } catch (e) { /* sin storage */ }
     window.__auroraLang = lang;
     window.dispatchEvent(new CustomEvent("aurora-lang-change", { detail: lang }));
   }

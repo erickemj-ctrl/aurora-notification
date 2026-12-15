@@ -176,10 +176,10 @@
     es: ["Wi‑Fi conectado", "Música sonando", "Notificación · WhatsApp", "Red móvil · 4G", "Ajustes"],
     en: ["Wi‑Fi connected", "Music playing", "Notification · WhatsApp", "Mobile network · 4G", "Settings"]
   };
-  var lang = "es";
+  var lang = "en"; // F19i: por defecto, inglés
   try {
-    lang = (window.__auroraLang === "en" || window.localStorage.getItem("aurora-lang") === "en") ? "en" : "es";
-  } catch (e) { /* sin storage: español por defecto */ }
+    lang = (window.__auroraLang === "es" || window.localStorage.getItem("aurora-lang-v2") === "es") ? "es" : "en";
+  } catch (e) { /* sin storage: inglés por defecto */ }
   function label(i) { return CAPTIONS[lang][i]; }
 
   var STATES = [

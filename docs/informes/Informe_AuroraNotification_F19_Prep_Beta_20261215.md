@@ -88,3 +88,8 @@
 
 - La web ya no mezcla idiomas: selector **ES | EN** (esquina superior) con diccionario completo (`docs/i18n.js`) — **una versión todo en español y otra todo en inglés**, incluyendo hero, botones de animación/temas, tarjetas, captions del Ring Vivo (evento `aurora-lang-change`), sección de configuración, privacidad, beta y pie. Persiste la elección (`localStorage`) y acepta `?lang=en|es`; el título de la pestaña también se localiza.
 - Verificado en el navegador: EN aplica *"Your status, in one ring." / "Privacy with no fine print" / "Wi‑Fi connected"* y ES restaura las cadenas en español; consola sin errores.
+
+## Adenda F19i — El idioma por defecto es inglés
+
+- Por petición del usuario, la web entra **en inglés por defecto** (`initialLang` → `en` sin preferencia guardada ni `?lang=`). La preferencia del visitante (ES/EN) sigue mandando una vez elegida, con clave nueva `aurora-lang-v2` (la anterior, de las pruebas, ya no cuenta). `<html lang>` y el título inicial nacen en inglés.
+- Verificado en el navegador: tras recargar entra en inglés (`en | Your status, in one ring. | saved=en`), incluso con el antiguo `aurora-lang=es` presente en el almacenamiento.
