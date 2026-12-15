@@ -123,9 +123,7 @@
                 android:resource="@xml/foreground_app_service_config" />
         </service>
 
-        <!-- F17: widget de pantalla de inicio (miniatura del ring + atajos).
-             exported=true: el launcher debe poder listar el widget en su
-             selector; las acciones son inocuas (tema aleatorio / escena). -->
+        <!-- F17/F18: widgets de pantalla de inicio -->
         <receiver
             android:name=".AuroraWidget"
             android:exported="true">
@@ -137,6 +135,31 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/aurora_widget_info" />
+        </receiver>
+        <!-- F18: interruptor mostrar/ocultar el ring -->
+        <receiver
+            android:name=".AuroraToggleWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.auroranotification.ring.WIDGET_TOGGLE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aurora_toggle_info" />
+        </receiver>
+        <!-- F18: acciones rápidas (media + linterna) -->
+        <receiver
+            android:name=".AuroraActionsWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.auroranotification.ring.WIDGET_MEDIA" />
+                <action android:name="com.auroranotification.ring.WIDGET_TORCH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aurora_actions_info" />
         </receiver>
     </application>
 </manifest>

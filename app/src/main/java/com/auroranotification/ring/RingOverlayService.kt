@@ -110,6 +110,9 @@ class RingOverlayService : Service() {
                 ringView?.setRingVisible(true, animated = true)
             }
         }
+        // F18: acciones rápidas invocadas desde el widget del escritorio.
+        RingEvents.onQuickMedia = { mainHandler.post { haptic(); toggleMedia() } }
+        RingEvents.onQuickTorch = { mainHandler.post { haptic(); toggleTorch() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -136,6 +139,8 @@ class RingOverlayService : Service() {
         RingEvents.onForegroundApp = null
         RingEvents.onPreviewAnimation = null
         RingEvents.onEnsureVisible = null
+        RingEvents.onQuickMedia = null
+        RingEvents.onQuickTorch = null
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(scheduleTick)
         hideQuickActions()

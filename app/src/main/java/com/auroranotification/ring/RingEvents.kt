@@ -29,4 +29,10 @@ object RingEvents {
     /** F15: asegurar que el ring esté visible/adjunto (p. ej. al abrir la app). */
     @Volatile
     var onEnsureVisible: (() -> Unit)? = null
+
+    /** F18: acciones rápidas desde el widget (reproducir/pausar). */
+    var onQuickMedia: (() -> Unit)? = null
+
+    /** F18: acciones rápidas desde el widget (linterna). */
+    var onQuickTorch: (() -> Unit)? = null
 }

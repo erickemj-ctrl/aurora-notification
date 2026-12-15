@@ -104,8 +104,8 @@ object RingSettings {
         } else {
             RingTheme.select(id)
         }
-        // F17: el widget del escritorio refleja el tema actual.
-        runCatching { AuroraWidget.updateAll(context) }
+        // F17/F18: los widgets del escritorio reflejan el tema actual.
+        runCatching { WidgetCommon.updateAll(context) }
     }
 
     // ---- F17: ocultado manual del ring (tile de ajustes rápidos / widget) ----

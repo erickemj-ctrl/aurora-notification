@@ -67,9 +67,15 @@
     <!-- F17: tile = mostrar/ocultar el ring -->
     <string name="tile_state_visible">Ring visible</string>
     <string name="tile_state_hidden">Ring oculto</string>
-    <!-- F17: widget del escritorio -->
+    <!-- F17/F18: widget del escritorio -->
     <string name="widget_title">Aurora Notification</string>
-    <string name="widget_btn_theme">🎲 Tema aleatorio</string>
+    <string name="widget_btn_theme">🎲 Tema</string>
     <string name="widget_btn_scene">Escena ▸</string>
-    <string name="widget_desc">Miniatura del ring con atajos de tema y escenas</string>
+    <string name="widget_desc">Ring en miniatura con atajos de tema y escenas</string>
+    <string name="widget_toggle_hide">Ocultar ring</string>
+    <string name="widget_toggle_show">Mostrar ring</string>
+    <string name="widget_toggle_desc">Muestra u oculta el ring de un toque</string>
+    <string name="widget_btn_media">▶ / ⏸</string>
+    <string name="widget_btn_torch">Linterna</string>
+    <string name="widget_actions_desc">Reproducir/pausar y linterna sin abrir la app</string>
 </resources>
