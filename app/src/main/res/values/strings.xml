@@ -64,4 +64,12 @@
     <string name="btn_reset_position">Restablecer posición</string>
     <string name="btn_done">Listo</string>
     <string name="tile_label">Aurora Notification</string>
+    <!-- F17: tile = mostrar/ocultar el ring -->
+    <string name="tile_state_visible">Ring visible</string>
+    <string name="tile_state_hidden">Ring oculto</string>
+    <!-- F17: widget del escritorio -->
+    <string name="widget_title">Aurora Notification</string>
+    <string name="widget_btn_theme">🎲 Tema aleatorio</string>
+    <string name="widget_btn_scene">Escena ▸</string>
+    <string name="widget_desc">Miniatura del ring con atajos de tema y escenas</string>
 </resources>

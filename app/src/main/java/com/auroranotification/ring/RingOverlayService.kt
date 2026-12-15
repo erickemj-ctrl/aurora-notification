@@ -81,7 +81,11 @@ class RingOverlayService : Service() {
         // Se encola en el hilo principal para tocar el estado del ring con seguridad.
         RingEvents.onAppNotification = { pkg -> mainHandler.post { showNotificationIcon(pkg) } }
         // F2B/F4: cambios de ajustes (tamaño y posición del ring) aplicados en vivo.
-        RingEvents.onSettingsChanged = { applyRingSize() }
+        // F17: reevalúa también la visibilidad (tile/widget de mostrar/ocultar).
+        RingEvents.onSettingsChanged = {
+            applyRingSize()
+            mainHandler.post { applyForeground(currentForegroundPkg) }
+        }
         // F4: ocultar/mostrar el ring durante la reubicación.
         RingEvents.onRingVisibility = { visible ->
             ringView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
@@ -98,8 +102,10 @@ class RingOverlayService : Service() {
             }
         }
         // F15: asegurar visibilidad (p. ej. al abrir la app tras un ocultado).
+        // F17: respeta el ocultado manual del usuario (tile/widget).
         RingEvents.onEnsureVisible = {
             mainHandler.post {
+                if (RingSettings.userHidden(this)) return@post
                 ensureWindowAttached()
                 ringView?.setRingVisible(true, animated = true)
             }
@@ -116,6 +122,9 @@ class RingOverlayService : Service() {
         startForeground(NOTIF_ID, buildNotification(getString(R.string.notif_text)))
         attachRing()
         registerSources()
+        // F17: el tile/widget puede arrancar el servicio para aplicar el
+        // estado de visibilidad actual (mostrar/ocultar manual).
+        mainHandler.post { applyForeground(currentForegroundPkg) }
         return START_STICKY
     }
 
@@ -460,7 +469,8 @@ class RingOverlayService : Service() {
 
     private fun applyForeground(pkg: String) {
         currentForegroundPkg = pkg
-        val hide = RingSettings.inDndWindow(this) ||
+        val hide = RingSettings.userHidden(this) ||
+            RingSettings.inDndWindow(this) ||
             (RingSettings.autoHideEnabled(this) && RingSettings.hiddenApps(this).contains(pkg))
         if (hide) {
             ringView?.setRingVisible(false, animated = true) {
@@ -477,10 +487,11 @@ class RingOverlayService : Service() {
     private val scheduleTick = object : Runnable {
         override fun run() {
             mainHandler.postDelayed(this, 60_000L)
+            val hideForUser = RingSettings.userHidden(this@RingOverlayService)
             val hideForDnd = RingSettings.inDndWindow(this@RingOverlayService)
             val hideForApp = RingSettings.autoHideEnabled(this@RingOverlayService) &&
                 RingSettings.hiddenApps(this@RingOverlayService).contains(currentForegroundPkg)
-            if (hideForDnd || hideForApp) {
+            if (hideForUser || hideForDnd || hideForApp) {
                 if (windowAttached) {
                     ringView?.setRingVisible(false, animated = true) { detachWindow() }
                 }

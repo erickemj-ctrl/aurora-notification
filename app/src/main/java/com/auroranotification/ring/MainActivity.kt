@@ -399,6 +399,20 @@ class MainActivity : Activity() {
         // SECCIÓN: Comportamiento (F11/F12)
         content.addView(section(getString(R.string.section_behavior)) { card ->
             card.addView(body(getString(R.string.auto_hide_desc)))
+            // F17: visibilidad manual del ring (también desde el tile de ajustes rápidos)
+            card.addView(permRow(
+                "Mostrar el ring",
+                "Ocúltalo del todo cuando quieras. También puedes usar el tile de ajustes rápidos",
+                { !RingSettings.userHidden(this) },
+                {
+                    RingSettings.setUserHidden(this, !RingSettings.userHidden(this))
+                    RingEvents.onSettingsChanged?.invoke()
+                    refreshStates()
+                },
+                actionLabel = "Mostrar / Ocultar",
+                grantedText = "Visible",
+                missingText = "Oculto"
+            ))
             // F16c: gestos opcionales en el ring
             card.addView(permRow(
                 "Gestos en el ring",

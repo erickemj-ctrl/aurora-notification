@@ -104,6 +104,19 @@ object RingSettings {
         } else {
             RingTheme.select(id)
         }
+        // F17: el widget del escritorio refleja el tema actual.
+        runCatching { AuroraWidget.updateAll(context) }
+    }
+
+    // ---- F17: ocultado manual del ring (tile de ajustes rápidos / widget) ----
+    private const val KEY_USER_HIDDEN = "ring_user_hidden"
+
+    /** true = el usuario ocultó el ring (tile); manda sobre todos los demás estados. */
+    fun userHidden(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_USER_HIDDEN, false)
+
+    fun setUserHidden(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_USER_HIDDEN, value).apply()
     }
 
     // ---- F11: ocultado automático por app ----

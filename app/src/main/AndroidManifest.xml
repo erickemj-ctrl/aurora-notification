@@ -41,6 +41,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- F17: mantener pulsado el tile de ajustes rápidos abre la app -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <service
@@ -117,5 +122,21 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/foreground_app_service_config" />
         </service>
+
+        <!-- F17: widget de pantalla de inicio (miniatura del ring + atajos).
+             exported=true: el launcher debe poder listar el widget en su
+             selector; las acciones son inocuas (tema aleatorio / escena). -->
+        <receiver
+            android:name=".AuroraWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.auroranotification.ring.WIDGET_RANDOM" />
+                <action android:name="com.auroranotification.ring.WIDGET_NEXT_SCENE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aurora_widget_info" />
+        </receiver>
     </application>
 </manifest>
