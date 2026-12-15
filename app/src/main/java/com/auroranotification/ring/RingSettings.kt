@@ -248,6 +248,16 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_TOUCH, value).apply()
     }
 
+    // ---- F20: guía de inicio (onboarding, solo la primera vez) ----
+    private const val KEY_ONBOARDING_DONE = "ring_onboarding_done"
+
+    fun onboardingDone(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ONBOARDING_DONE, false)
+
+    fun setOnboardingDone(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
+    }
+
     // ---- F16: escenas (presets) ----
 
     /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */

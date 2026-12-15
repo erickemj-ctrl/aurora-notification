@@ -38,6 +38,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RingSettings.applyTheme(this)   // F7/F8: tema persistido
+        // F20: guía de inicio la primera vez (se relanza desde Información)
+        if (!RingSettings.onboardingDone(this)) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -594,6 +598,17 @@ class MainActivity : Activity() {
                 text = "Acerca de"
                 setOnClickListener {
                     startActivity(Intent(this@MainActivity, AboutActivity::class.java))
+                }
+            })
+            // F20: ayuda y reporte de problemas (sin telemetría: solo portapapeles)
+            card.addView(Button(this).apply {
+                text = "Reportar un problema"
+                setOnClickListener { ReportInfo.copyToClipboard(this@MainActivity) }
+            })
+            card.addView(Button(this).apply {
+                text = "Ver guía inicial"
+                setOnClickListener {
+                    startActivity(Intent(this@MainActivity, OnboardingActivity::class.java))
                 }
             })
         })

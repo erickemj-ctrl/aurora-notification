@@ -5,7 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Aurora Notification — Your status, in one ring</title>
   <meta name="description" content="Aurora Notification: un ring de estado elegante para tu pantalla. Batería, señal, música y notificaciones en un anillo. Sin Internet, sin rastreo.">
-  <link rel="icon" type="image/png" href="img/logo.png">
+  <!-- Vista previa al compartir el enlace (Telegram, WhatsApp, redes) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Aurora Notification — Your status, in one ring">
+  <meta property="og:description" content="A discreet status ring for your screen: battery, signal, music and notifications. No internet, no tracking.">
+  <meta property="og:image" content="img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aurora Notification — Your status, in one ring">
+  <meta name="twitter:description" content="A discreet status ring for your screen: battery, signal, music and notifications. No internet, no tracking.">
+  <meta name="twitter:image" content="img/og.jpg">
+  <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -29,6 +38,7 @@
           <button type="button" data-anim="rebote" data-i18n="anim_bounce">Rebote</button>
         </div>
         <div class="ring-themes" role="group" aria-label="Temas del ring">
+          <button type="button" id="playThemes" data-i18n="play_themes">▶ Ver los temas</button>
           <button type="button" data-theme="aurora" class="active" style="--accent:#ffffff"><span class="swatch"></span><span data-i18n="theme_aurora">Aurora</span></button>
           <button type="button" data-theme="neon" style="--accent:#35d9ff"><span class="swatch"></span><span data-i18n="theme_neon">Neón</span></button>
           <button type="button" data-theme="fiel" style="--accent:#e8eef2"><span class="swatch"></span><span data-i18n="theme_fiel">Fiel Apple</span></button>
@@ -165,7 +175,7 @@
 
   <!-- FOOTER -->
   <footer>
-    <img src="img/logo.png" alt="" class="footer-logo">
+    <img src="img/logo.jpg" alt="" class="footer-logo">
     <p>Aurora Notification · <em>Lights dancing in the sky</em></p>
     <p class="footer-links">
       <a href="https://github.com/USER/aurora-notification" data-i18n="ft_code">Código en GitHub</a> ·
@@ -177,5 +187,6 @@
   <script src="i18n.js"></script>
   <script src="ring.js"></script>
   <script src="live-ring.js"></script>
+  <script src="reveal.js"></script>
 </body>
 </html>

@@ -288,6 +288,14 @@ footer {
   min-height: 1.5em;
 }
 
+/* ---- Scroll reveal (F20): entrada suave al hacer scroll ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity .7s ease, transform .7s ease;
+}
+.reveal.in { opacity: 1; transform: none; }
+
 @media (max-width: 520px) {
   .hero { padding: 72px 16px 60px; }
   .shots figure { width: 200px; }

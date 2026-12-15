@@ -212,20 +212,60 @@
     b.addEventListener("click", function () { play(i); });
   });
 
-  /* Selector de temas: cambia los colores y replays la animación actual */
-  var themeButtons = Array.prototype.slice.call(document.querySelectorAll(".ring-themes button"));
+  /* Selector de temas: cambia los colores y repite la animación actual.
+     F20: botón "▶ Ver los temas" = escaparate automático (los 10 temas). */
+  var themeButtons = Array.prototype.slice.call(
+    document.querySelectorAll(".ring-themes button[data-theme]")
+  );
+  var playBtn = document.getElementById("playThemes");
+  var THEME_ORDER = ["aurora", "neon", "fiel", "violeta", "sol", "fuego", "oceano", "lima", "rosa", "hielo"];
+  var themeTimer = null, themePlayIdx = 0;
+
+  function isEn() { return window.__auroraLang === "en"; }
+  function applyTheme(name) {
+    var t = THEMES[name];
+    if (!t) return;
+    THEME = t;
+    themeButtons.forEach(function (x) {
+      x.classList.toggle("active", x.dataset.theme === name);
+    });
+    var btn = document.querySelector('.ring-themes button[data-theme="' + name + '"]');
+    if (btn) {
+      var accent = getComputedStyle(btn).getPropertyValue("--accent").trim();
+      if (accent) canvas.style.filter = "drop-shadow(0 0 26px " + accent + "73)";
+    }
+    if (reduced) { draw(STYLES[current], 1, 1); }
+    else { play(current); }
+  }
+
+  function stopThemePlay() {
+    if (themeTimer) { clearInterval(themeTimer); themeTimer = null; }
+    if (playBtn) {
+      playBtn.classList.remove("active");
+      playBtn.textContent = isEn() ? "▶ Play all themes" : "▶ Ver los temas";
+    }
+  }
+
   themeButtons.forEach(function (b) {
     b.addEventListener("click", function () {
-      var t = THEMES[b.dataset.theme];
-      if (!t) return;
-      THEME = t;
-      themeButtons.forEach(function (x) { x.classList.toggle("active", x === b); });
-      var accent = getComputedStyle(b).getPropertyValue("--accent").trim();
-      if (accent) canvas.style.filter = "drop-shadow(0 0 26px " + accent + "73)";
-      if (reduced) { draw(STYLES[current], 1, 1); }
-      else { play(current); }
+      stopThemePlay();
+      applyTheme(b.dataset.theme);
     });
   });
+
+  if (playBtn) {
+    playBtn.addEventListener("click", function () {
+      if (themeTimer) { stopThemePlay(); return; }
+      playBtn.classList.add("active");
+      playBtn.textContent = isEn() ? "⏸ Pause themes" : "⏸ Pausar temas";
+      applyTheme(THEME_ORDER[themePlayIdx % THEME_ORDER.length]);
+      themePlayIdx++;
+      themeTimer = setInterval(function () {
+        applyTheme(THEME_ORDER[themePlayIdx % THEME_ORDER.length]);
+        themePlayIdx++;
+      }, 2400);
+    });
+  }
 
   if (reduced) {
     setActive(0);
