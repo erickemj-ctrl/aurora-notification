@@ -224,13 +224,12 @@ class MainActivity : Activity() {
             })
         })
 
-        // SECCIÓN: Comportamiento (F11)
+        // SECCIÓN: Comportamiento (F11/F12)
         content.addView(section(getString(R.string.section_behavior)) { card ->
             card.addView(body(getString(R.string.auto_hide_desc)))
             card.addView(permRow(
                 getString(R.string.auto_hide),
-                getString(R.string.hidden_apps_label) + " " +
-                    RingSettings.hiddenApps(this).joinToString(", "),
+                getString(R.string.picker_hint),
                 { RingSettings.autoHideEnabled(this) },
                 {
                     RingSettings.setAutoHideEnabled(this, !RingSettings.autoHideEnabled(this))
@@ -239,6 +238,20 @@ class MainActivity : Activity() {
                 grantedText = "Activado",
                 missingText = "Desactivado"
             ))
+            val countView = TextView(this).apply {
+                textSize = 12f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+            }
+            stateProviders[countView] = {
+                getString(R.string.picker_count, RingSettings.hiddenApps(this).size)
+            }
+            card.addView(countView)
+            card.addView(Button(this).apply {
+                text = getString(R.string.btn_pick_apps)
+                setOnClickListener {
+                    startActivity(Intent(this@MainActivity, AppPickerActivity::class.java))
+                }
+            })
             card.addView(permRow(
                 getString(R.string.accessibility_label),
                 getString(R.string.accessibility_desc),

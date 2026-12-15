@@ -43,6 +43,10 @@
     <string name="auto_hide">Ocultar el ring en apps protegidas</string>
     <string name="auto_hide_desc">El icono se desvanece, el ring cierra el círculo y se esconde al entrar; reaparece al salir</string>
     <string name="hidden_apps_label">Apps donde se oculta:</string>
+    <string name="btn_pick_apps">Elegir apps donde se oculta…</string>
+    <string name="picker_title">Apps donde se oculta el ring</string>
+    <string name="picker_hint">Elige las apps en las que el ring se esconda con animación al abrirlas. Se guarda al instante.</string>
+    <string name="picker_count">Seleccionadas: %1$d</string>
     <!-- F4: reubicación -->
     <string name="reubicar_title">Reubicar ring</string>
     <string name="reubicar_device">Dispositivo: %1$s</string>

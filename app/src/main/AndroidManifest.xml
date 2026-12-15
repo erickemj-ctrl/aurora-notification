@@ -84,6 +84,13 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <!-- F12: selector de apps donde se oculta el ring -->
+        <activity
+            android:name=".AppPickerActivity"
+            android:exported="false"
+            android:label="@string/picker_title"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- F11: detección de app en primer plano (solo eventos de ventana) -->
         <service
             android:name=".ForegroundAppService"

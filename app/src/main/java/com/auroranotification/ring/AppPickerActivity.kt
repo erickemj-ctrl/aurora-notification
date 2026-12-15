@@ -1,0 +1,172 @@
+package com.auroranotification.ring
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
+
+/**
+ * F12 — Selector de apps donde se oculta el ring.
+ *
+ * Lee las apps instaladas (con icono de lanzador), muestra la lista y el
+ * usuario elige en cuáles se oculta el ring con animación al abrirlas.
+ * La selección se guarda al instante en [RingSettings.hiddenApps].
+ */
+class AppPickerActivity : Activity() {
+
+    private data class AppRow(
+        val label: String,
+        val pkg: String,
+        val icon: Drawable?,
+    )
+
+    private var all = listOf<AppRow>()
+    private val selected = mutableSetOf<String>()
+    private lateinit var countLabel: TextView
+    private lateinit var adapter: AppAdapter
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        RingSettings.applyTheme(this)
+        selected += RingSettings.hiddenApps(this)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(RingTheme.SCREEN_BG)
+            setPadding(dp(20), dp(28), dp(20), dp(16))
+        }
+
+        root.addView(TextView(this).apply {
+            text = getString(R.string.picker_title)
+            textSize = 20f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(RingTheme.current.accent)
+        })
+        root.addView(TextView(this).apply {
+            text = getString(R.string.picker_hint)
+            textSize = 12f
+            setTextColor(RingTheme.TEXT_SECONDARY)
+            setPadding(0, dp(4), 0, dp(6))
+        })
+        countLabel = TextView(this).apply {
+            textSize = 12f
+            setTextColor(RingTheme.TEXT_SECONDARY)
+        }
+        root.addView(countLabel)
+
+        adapter = AppAdapter()
+        root.addView(ListView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+            this.adapter = this@AppPickerActivity.adapter
+        })
+
+        root.addView(Button(this).apply {
+            text = getString(R.string.btn_done)
+            setOnClickListener { finish() }
+        })
+
+        setContentView(root)
+        refreshCount()
+        loadApps()
+    }
+
+    // ---------- Carga de apps instaladas (en hilo aparte) ----------
+
+    private fun loadApps() {
+        Thread {
+            val pm = packageManager
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val rows = pm.queryIntentActivities(intent, 0)
+                .map { it.activityInfo.packageName }
+                .distinct()
+                .mapNotNull { pkg ->
+                    runCatching {
+                        val info = pm.getApplicationInfo(pkg, 0)
+                        AppRow(
+                            label = pm.getApplicationLabel(info).toString(),
+                            pkg = pkg,
+                            icon = pm.getApplicationIcon(info),
+                        )
+                    }.getOrNull()
+                }
+                .sortedBy { it.label.lowercase() }
+            runOnUiThread {
+                all = rows
+                adapter.notifyDataSetChanged()
+            }
+        }.start()
+    }
+
+    private fun refreshCount() {
+        countLabel.text = getString(R.string.picker_count, selected.size)
+    }
+
+    // ---------- Lista ----------
+
+    private inner class AppAdapter : BaseAdapter() {
+        override fun getCount(): Int = all.size
+        override fun getItem(position: Int): AppRow = all[position]
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val row = all[position]
+            val layout = LinearLayout(this@AppPickerActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+            }
+            layout.addView(ImageView(this@AppPickerActivity).apply {
+                setImageDrawable(row.icon)
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            })
+            layout.addView(LinearLayout(this@AppPickerActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { marginStart = dp(12) }
+                addView(TextView(this@AppPickerActivity).apply {
+                    text = row.label
+                    textSize = 14f
+                    setTextColor(RingTheme.TEXT_PRIMARY)
+                })
+                addView(TextView(this@AppPickerActivity).apply {
+                    text = row.pkg
+                    textSize = 10f
+                    setTextColor(RingTheme.TEXT_SECONDARY)
+                })
+            })
+            layout.addView(CheckBox(this@AppPickerActivity).apply {
+                isChecked = selected.contains(row.pkg)
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked) selected.add(row.pkg) else selected.remove(row.pkg)
+                    RingSettings.setHiddenApps(this@AppPickerActivity, selected)
+                    refreshCount()
+                }
+            })
+            layout.setOnClickListener {
+                // Tocar la fila alterna la casilla
+                if (selected.contains(row.pkg)) selected.remove(row.pkg) else selected.add(row.pkg)
+                RingSettings.setHiddenApps(this@AppPickerActivity, selected)
+                notifyDataSetChanged()
+                refreshCount()
+            }
+            return layout
+        }
+    }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+}
