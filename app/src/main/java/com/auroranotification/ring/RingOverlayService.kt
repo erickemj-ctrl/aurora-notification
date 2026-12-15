@@ -74,6 +74,7 @@ class RingOverlayService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
         isRunning = true
+        RingTheme.select(RingSettings.themeId(this))   // F7: tema persistido
         // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
         // Se encola en el hilo principal para tocar el estado del ring con seguridad.
         RingEvents.onAppNotification = { pkg -> mainHandler.post { showNotificationIcon(pkg) } }

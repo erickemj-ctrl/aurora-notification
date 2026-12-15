@@ -31,6 +31,7 @@ class ReubicarActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        RingTheme.select(RingSettings.themeId(this))   // F7: tema persistido
 
         // Durante la reubicación, el ring real se oculta (ver onResume).
         RingEvents.onRingVisibility?.invoke(false)
@@ -47,7 +48,7 @@ class ReubicarActivity : Activity() {
             text = getString(R.string.reubicar_title)
             textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(RingTheme.ACCENT_GREEN)   // F6: acento Aurora
+            setTextColor(RingTheme.current.accent)   // F6/F7: acento del tema
         })
         root.addView(TextView(this).apply {
             text = if (mockup != null && !mockup.exact) {
@@ -145,7 +146,7 @@ class ReubicarActivity : Activity() {
         }
         private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
-            color = RingTheme.ACCENT_GREEN   // verde Aurora (F6)
+            // el color se fija en cada dibujo desde el tema (F7)
         }
         private val dotBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -215,6 +216,7 @@ class ReubicarActivity : Activity() {
             }
 
             // 3. Punto arrastrable dentro de la pantalla del mockup
+            dotPaint.color = RingTheme.current.accent
             val cx = screenRect.left + posX * screenRect.width()
             val cy = screenRect.top + posY * screenRect.height()
             canvas.drawCircle(cx, cy, dp(13f), dotPaint)

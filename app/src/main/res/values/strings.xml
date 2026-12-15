@@ -26,6 +26,7 @@
     <string name="btn_stop_ring">Detener ring</string>
     <string name="size_title">Tamaño del ring</string>
     <string name="size_value">Tamaño: %1$.1f dp</string>
+    <string name="theme_title">Tema del ring</string>
     <!-- F4: reubicación -->
     <string name="reubicar_title">Reubicar ring</string>
     <string name="reubicar_device">Dispositivo: %1$s</string>

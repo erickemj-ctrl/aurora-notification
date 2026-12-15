@@ -4,12 +4,9 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.view.View
 import android.view.animation.DecelerateInterpolator
@@ -20,14 +17,13 @@ import kotlin.math.sin
  * Status ring (referencia visual: indicador circular del iPhone Duo, medidas en
  * docs/informes/Informe_AuroraNotification_Investigacion_y_Definicion_20261214.md §3).
  *
- * F2B:
- * - Tamaño configurable (ringSizePx): los glifos se diseñan en una caja base de
- *   64 dp y se escalan proporcionalmente.
- * - Animación de transformación del centro: al cambiar de icono, el anterior se
- *   reduce y desvanece mientras el nuevo crece y aparece (crossfade + escala).
+ * F6/F7:
+ * - Color del arco de batería SEMÁNTICO por nivel: 100–50 % verde,
+ *   50–25 % amarillo, < 25 % rojo. Con carga, glow sutil del tema.
+ * - Temas configurables (RingTheme): puntos, glifos, glow y acento propios.
+ * - Tamaño configurable y animación de transformación del centro (F2B).
  *
- * Glifos propios (Wi-Fi, etiqueta de red, nota musical, icono de app);
- * no se usan assets de Apple.
+ * Glifos propios; no se usan assets de Apple.
  */
 class RingView(context: Context) : View(context) {
 
@@ -97,15 +93,13 @@ class RingView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = ringSizePx.toInt()
-        setMeasuredDimension(size, size)
+        setMeasuredDimension(ringSizePx.toInt(), ringSizePx.toInt())
     }
 
-    // ---------- Pinturas (colores centralizados en RingTheme, F6) ----------
+    // ---------- Pinturas (los colores se fijan en cada dibujo desde el tema) ----------
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = RingTheme.BATTERY_TRACK
     }
     private val batteryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -114,7 +108,6 @@ class RingView(context: Context) : View(context) {
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = RingTheme.GLOW
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -122,14 +115,11 @@ class RingView(context: Context) : View(context) {
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = RingTheme.GLYPH
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = RingTheme.GLYPH
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = RingTheme.GLYPH
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
         letterSpacing = 0.02f
@@ -137,6 +127,7 @@ class RingView(context: Context) : View(context) {
 
     // ---------- Dibujo ----------
     override fun onDraw(canvas: Canvas) {
+        val t = RingTheme.current
         val c = width / 2f
         val stroke = ringSizePx * strokeRatio
         val arcR = c - stroke / 2f
@@ -144,37 +135,29 @@ class RingView(context: Context) : View(context) {
 
         // 1. Pista de batería
         trackPaint.strokeWidth = stroke
+        trackPaint.color = t.batteryTrack
         canvas.drawArc(rect, arcStart, arcSweep, false, trackPaint)
 
-        // 2. Batería (verde si carga)
+        // 2. Batería: color semántico por nivel (F7). Con carga, glow del tema.
+        val pct = status.batteryPct.coerceIn(0, 100)
+        val sweep = arcSweep * pct / 100f
         batteryPaint.strokeWidth = stroke
-        val pct = status.batteryPct.coerceIn(0, 100) / 100f
-        val sweep = arcSweep * pct
+        batteryPaint.color = RingTheme.batteryColorFor(pct)
         if (status.charging) {
-            batteryPaint.shader = LinearGradient(
-                rect.left, rect.top, rect.right, rect.bottom,
-                RingTheme.CHARGING_START, RingTheme.CHARGING_END,
-                Shader.TileMode.CLAMP
-            )
+            glowPaint.color = t.glow
             glowPaint.strokeWidth = stroke + dp(3f)
             canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
-        } else {
-            batteryPaint.shader = null
-            batteryPaint.color = RingTheme.BATTERY_FILL
         }
-        batteryPaint.strokeWidth = stroke
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
-        batteryPaint.shader = null
 
-        // 3. Cuatro puntos de señal (60°, 80°, 100°, 120°)
+        // 3. Cuatro puntos de señal (60°, 80°, 100°, 120°) — colores del tema
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
             val y = c + (arcR * sin(rad)).toFloat()
-            dotPaint.color =
-                if (i < status.signalLevel) RingTheme.GLYPH else RingTheme.SIGNAL_OFF
+            dotPaint.color = if (i < status.signalLevel) t.dotOn else t.dotOff
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
@@ -203,6 +186,10 @@ class RingView(context: Context) : View(context) {
         scale: Float, alpha: Float, content: CenterContent
     ) {
         val ai = (alpha * 255).toInt().coerceIn(0, 255)
+        val glyph = RingTheme.current.glyph
+        iconPaint.color = glyph
+        fillPaint.color = glyph
+        textPaint.color = glyph
         canvas.save()
         canvas.translate(cx, cy)
         canvas.scale(scale, scale)

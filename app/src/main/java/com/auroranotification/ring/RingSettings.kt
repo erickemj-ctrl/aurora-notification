@@ -11,6 +11,7 @@ object RingSettings {
     private const val KEY_SIZE_DP = "ring_size_dp"
     private const val KEY_POS_X = "ring_pos_x"
     private const val KEY_POS_Y = "ring_pos_y"
+    private const val KEY_THEME_ID = "ring_theme_id"
 
     const val MIN_SIZE_DP = 36f
     const val MAX_SIZE_DP = 80f
@@ -49,6 +50,14 @@ object RingSettings {
             .remove(KEY_POS_X)
             .remove(KEY_POS_Y)
             .apply()
+    }
+
+    /** F7: tema visual persistido. */
+    fun themeId(context: Context): String =
+        prefs(context).getString(KEY_THEME_ID, RingTheme.AURORA.id) ?: RingTheme.AURORA.id
+
+    fun setThemeId(context: Context, id: String) {
+        prefs(context).edit().putString(KEY_THEME_ID, id).apply()
     }
 
     private fun prefs(context: Context) =

@@ -30,6 +30,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        RingTheme.select(RingSettings.themeId(this))   // F7: tema persistido
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -40,7 +41,7 @@ class MainActivity : Activity() {
             text = getString(R.string.app_name)
             textSize = 24f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(RingTheme.ACCENT_GREEN)   // F6: acento Aurora
+            setTextColor(RingTheme.current.accent)   // F6/F7: acento del tema
             setPadding(0, dp(8), 0, dp(4))
         })
 
@@ -106,6 +107,29 @@ class MainActivity : Activity() {
         }
         root.addView(sizeLabel)
         root.addView(seek)
+
+        // F7: selector de tema del ring
+        root.addView(title(getString(R.string.theme_title)))
+        val themeLabel = TextView(this).apply { textSize = 13f }
+        stateProviders[themeLabel] = { "Tema actual: ${RingTheme.current.name}" }
+        root.addView(themeLabel)
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            for (th in RingTheme.ALL) {
+                addView(Button(this@MainActivity).apply {
+                    text = th.name
+                    textSize = 12f
+                    setOnClickListener {
+                        RingTheme.select(th.id)
+                        RingSettings.setThemeId(this@MainActivity, th.id)
+                        RingEvents.onSettingsChanged?.invoke()
+                        refreshStates()
+                    }
+                }, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ))
+            }
+        })
 
         root.addView(Button(this).apply {
             text = getString(R.string.btn_reubicar)
