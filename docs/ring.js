@@ -29,6 +29,24 @@
   var PCT = 86;                            // batería de la demo
 
   var STYLES = ["folding", "suave", "circulo", "rebote"];
+
+  /* Temas (colores literales de RingTheme.kt): glifo + rgb de puntos/pista
+     (en la app la pista comparte el rgb de dotOn) y su alfa (50 o 60).
+     El arco de batería NO cambia: es semántico por nivel, en todos los temas. */
+  var THEMES = {
+    aurora:  { glyph: "#ffffff", rgb: "255,255,255", a: 60 },
+    neon:    { glyph: "#d2f8ff", rgb: "53,217,255",  a: 50 },
+    fiel:    { glyph: "#ffffff", rgb: "255,255,255", a: 60 },
+    violeta: { glyph: "#f1ecff", rgb: "167,139,250", a: 50 },
+    sol:     { glyph: "#fff4e0", rgb: "255,184,77",  a: 50 },
+    fuego:   { glyph: "#ffedee", rgb: "255,92,122",  a: 50 },
+    oceano:  { glyph: "#eaf4ff", rgb: "79,168,255",  a: 50 },
+    lima:    { glyph: "#f4ffe6", rgb: "184,241,74",  a: 50 },
+    rosa:    { glyph: "#ffedf8", rgb: "255,122,217", a: 50 },
+    hielo:   { glyph: "#f0fcff", rgb: "191,239,255", a: 50 }
+  };
+  var THEME = THEMES.aurora;
+
   var current = 0;
   var raf = null;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -88,10 +106,10 @@
     ctx.lineCap = "round";
 
     if (p.seed) {
-      // Semilla en el punto de inicio del arco
+      // Semilla en el punto de inicio del arco (color dotOn del tema)
       ctx.beginPath();
       ctx.arc(C + ARC_R * Math.cos(ARC_START), C + ARC_R * Math.sin(ARC_START), STROKE * 0.6, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff"; // dotOn (tema Aurora)
+      ctx.fillStyle = "rgb(" + THEME.rgb + ")";
       ctx.fill();
       ctx.restore();
       return;
@@ -100,7 +118,7 @@
     // 1. Pista de batería (solo el barrido del arco, con su alfa)
     ctx.beginPath();
     ctx.arc(C, C, ARC_R, ARC_START, ARC_START + ARC_SWEEP * p.sweepIn);
-    ctx.strokeStyle = "rgba(255,255,255," + (0.235 * p.ringAlpha).toFixed(3) + ")"; // argb(60)
+    ctx.strokeStyle = "rgba(" + THEME.rgb + "," + (THEME.a / 255 * p.ringAlpha).toFixed(3) + ")";
     ctx.lineWidth = STROKE;
     ctx.stroke();
 
@@ -121,10 +139,10 @@
       if (da <= 0.01) continue;
       ctx.beginPath();
       ctx.arc(C + ARC_R * Math.cos(a), C + ARC_R * Math.sin(a), DOT_R, 0, Math.PI * 2);
-      // i<3 encendidos (blanco) · el 4º apagado (argb 60)
+      // i<3 encendidos (dotOn) · el 4º apagado (dotOff, con su alfa)
       ctx.fillStyle = i < 3
-        ? "rgba(255,255,255," + da.toFixed(3) + ")"
-        : "rgba(255,255,255," + (0.235 * da).toFixed(3) + ")";
+        ? "rgba(" + THEME.rgb + "," + da.toFixed(3) + ")"
+        : "rgba(" + THEME.rgb + "," + (THEME.a / 255 * da).toFixed(3) + ")";
       ctx.fill();
     }
 
@@ -132,7 +150,7 @@
     if (p.gapClose > 0) {
       ctx.beginPath();
       ctx.arc(C, C, ARC_R, ARC_START + ARC_SWEEP, ARC_START + ARC_SWEEP + (Math.PI * 2 - ARC_SWEEP));
-      ctx.strokeStyle = "rgba(255,255,255," + (0.35 * p.gapClose * p.ringAlpha).toFixed(3) + ")";
+      ctx.strokeStyle = "rgba(" + THEME.rgb + "," + (0.35 * p.gapClose * p.ringAlpha).toFixed(3) + ")";
       ctx.lineWidth = STROKE * 0.9;
       ctx.stroke();
     }
@@ -142,7 +160,7 @@
       var k = 0.85 + 0.15 * p.iconAlpha;
       var baseY = C + 5 * UNIT;
       ctx.globalAlpha = globalAlpha * p.iconAlpha;
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = THEME.glyph;
       ctx.lineWidth = 2.2 * UNIT * k;
       [4.2, 7.8, 11.4].forEach(function (r) {
         var rr = r * UNIT * k;
@@ -150,7 +168,7 @@
         ctx.arc(C, baseY, rr, -135 * Math.PI / 180, (-135 + 90) * Math.PI / 180);
         ctx.stroke();
       });
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = THEME.glyph;
       ctx.beginPath();
       ctx.arc(C, baseY, 1.7 * UNIT * k, 0, Math.PI * 2);
       ctx.fill();
@@ -192,6 +210,21 @@
 
   buttons.forEach(function (b, i) {
     b.addEventListener("click", function () { play(i); });
+  });
+
+  /* Selector de temas: cambia los colores y replays la animación actual */
+  var themeButtons = Array.prototype.slice.call(document.querySelectorAll(".ring-themes button"));
+  themeButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = THEMES[b.dataset.theme];
+      if (!t) return;
+      THEME = t;
+      themeButtons.forEach(function (x) { x.classList.toggle("active", x === b); });
+      var accent = getComputedStyle(b).getPropertyValue("--accent").trim();
+      if (accent) canvas.style.filter = "drop-shadow(0 0 26px " + accent + "73)";
+      if (reduced) { draw(STYLES[current], 1, 1); }
+      else { play(current); }
+    });
   });
 
   if (reduced) {

@@ -59,3 +59,9 @@
 - **Hero (la principal) en inglés**: *Your status, in one ring.* · *Download the APK* · *Join the Telegram group* · *No internet · No tracking*. El resto de la página sigue en español.
 - **Bloque inferior de la beta corregido** (estaba mal, señalado por el usuario): una sola línea — `v0.2.0-beta · Lights dancing in the sky — el primer verso de la serie.` — sin mencionar el nombre reservado.
 - Verificado en el navegador: hero en inglés con la animación a mitad de despliegue, bloque de la beta limpio y consola sin errores.
+
+## Adenda F19d — Selector de temas en el ring web
+
+- Nueva fila de **10 temas** bajo los botones de animación, con los colores **literales de `RingTheme.kt`** (glifo, puntos/pista y sus alfas): Aurora, Neón, Fiel Apple, Violeta, Sol, Fuego, Océano, Lima, Rosa y Hielo. El arco de batería se mantiene semántico (verde) en todos, como en la app.
+- Al elegir tema, el ring se repinta y la animación actual se repite; el resplandor del canvas adopta el color de acento del tema.
+- Verificado en el navegador con el tema **Rosa** (puntos/pista rosas, glifo rosado) y sin errores de consola.
