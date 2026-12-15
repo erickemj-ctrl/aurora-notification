@@ -83,5 +83,5 @@
   | `res/drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml` | Eliminados | Vectores provisionales sustituidos (obra propia de esta fase) |
 - **Build:** BUILD SUCCESSFUL; verificado que el APK contiene el PNG (1.514.646 bytes) y los XML adaptive (2×448 bytes); APK 8.480.186 bytes.
 - **Backup previo:** `backups\F1B2_20261214_2027\res\`.
-- **Pruebas:** **instalación y verificación visual NO EJECUTADAS — BLOCKED**: el Pixel se desconectó antes de la instalación (`adb: no devices/emulators found`). El icono se verificó solo a nivel de recursos y render estático.
-- **Pendiente:** conectar el Pixel para instalar y capturar el icono final (y comprobar si el marco neón queda bien bajo el mask circular; si no, ajustar el recorte).
+- **Pruebas (actualizadas tras reconexión del Pixel, 10:42):** instalación **PASS** (`adb install -r`, Success); icono neón bajo el mask circular **PASS** — el anillo arcoíris y la "A" quedan perfectamente centrados y el marco cuadrado se recorta limpio (`capturas/15_icono_neon_app_info.png`); ring activo tras la reinstalación **PASS** (`capturas/16_ring_activo_tras_reinstalar.png`, Wi-Fi restaurado). Confirma de nuevo "No se usaron datos" (REQ-007).
+- **Pendiente:** ninguno para este addendum.
