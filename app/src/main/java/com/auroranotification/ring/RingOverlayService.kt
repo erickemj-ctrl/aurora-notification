@@ -68,6 +68,13 @@ class RingOverlayService : Service() {
     private var prevChargingSvc = false
     private var countdownEndAt = 0L
 
+    // F51: segundo ring de multimedia — se oculta a los 60 s sin reproducción
+    private var mediaRingShown = false
+    private val mediaHideRunnable = Runnable {
+        mediaRingShown = false
+        ringView?.hideMediaRing()
+    }
+
     private val countdownRunnable = object : Runnable {
         override fun run() {
             if (SystemClock.uptimeMillis() < countdownEndAt) {
@@ -188,6 +195,7 @@ class RingOverlayService : Service() {
         RingEvents.onBackgroundLuminance = null
         mainHandler.removeCallbacks(countdownRunnable)
         mainHandler.removeCallbacks(clearNotifRunnable)
+        mainHandler.removeCallbacks(mediaHideRunnable)   // F51
         mainHandler.removeCallbacks(scheduleTick)
         displayListener?.let {
             getSystemService(DisplayManager::class.java).unregisterDisplayListener(it)
@@ -247,6 +255,9 @@ class RingOverlayService : Service() {
             })
         }
         view.onLongPress = { showQuickActions() }
+        // F51: toque en el ring de multimedia = play/pausa (el icono ▶/⏸
+        // se actualiza solo cuando la sesión cambia de estado)
+        view.onMediaTap = { haptic(); toggleMedia() }
         // F13: entrada animada — el ring se desdobla desde un punto
         view.setRingVisible(false, animated = false)
         view.setRingVisible(true, animated = true)
@@ -344,7 +355,10 @@ class RingOverlayService : Service() {
                 ).top
         }.getOrDefault(0)
         val maxX = (bounds.width() - ringPx).coerceAtLeast(0)
-        val maxY = (bounds.height() - ringPx).coerceAtLeast(0)
+        // F51: con el ring de media activo la ventana es más alta; el clamp
+        // considera la altura total para que el ring de media no se salga.
+        val maxY = (bounds.height() - ringPx -
+            (ringView?.mediaExtraPx() ?: 0f)).toInt().coerceAtLeast(0)
         val relX = RingSettings.posX(this)
         val relY = RingSettings.posY(this)
         if (relX == RingSettings.DEFAULT_POS || relY == RingSettings.DEFAULT_POS) {
@@ -512,8 +526,22 @@ class RingOverlayService : Service() {
     }
 
     private fun updateMusicState() {
+        val wasPlaying = musicPlaying
         musicPlaying = trackedControllers.any {
             it.playbackState?.state == PlaybackState.STATE_PLAYING
+        }
+        // F51: el ring de multimedia aparece al empezar a sonar y se oculta
+        // a los 60 s de estar parado (reaparece cuando vuelva a sonar).
+        if (musicPlaying) {
+            mainHandler.removeCallbacks(mediaHideRunnable)
+            if (!mediaRingShown) {
+                mediaRingShown = true
+                ringView?.showMediaRing()
+                applyRingPosition()   // F51: re-clamp con la ventana más alta
+            }
+        } else if (mediaRingShown && wasPlaying) {
+            mainHandler.removeCallbacks(mediaHideRunnable)
+            mainHandler.postDelayed(mediaHideRunnable, 60_000L)
         }
         publish()
     }

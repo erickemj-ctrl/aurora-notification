@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -103,6 +104,131 @@ class RingView(context: Context) : View(context) {
     var onTap: (() -> Unit)? = null
     var onLongPress: (() -> Unit)? = null
 
+    // ---------- F51: segundo ring de multimedia debajo del principal ----------
+    /** La ventana mide alto extra (gap + ring de media) mientras esté activo. */
+    var mediaActive = false
+        private set
+    private var mediaAppear = 0f        // 0..1 despliegue del ring de media
+    private var dotDrop = 0f            // 0..1 recorrido del punto (1 = ya en el ring de media)
+    private var dotTraveling = false    // el punto fuente (índice 2) está ausente del ring principal
+    private var mediaIconIsPlay = true  // ▶ reproduciendo · ⏸ pausado
+    private var mediaIconPrev: Boolean? = null
+    private var mediaIconTransition = 1f
+    private var mediaAnimator: ValueAnimator? = null
+    var onMediaTap: (() -> Unit)? = null
+
+    private val mediaIconAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 280
+        interpolator = DecelerateInterpolator()
+        addUpdateListener {
+            mediaIconTransition = it.animatedValue as Float
+            invalidate()
+        }
+    }
+
+    /** Altura extra que aporta el ring de media (para el clamp de posición). */
+    fun mediaExtraPx(): Float = if (mediaActive) dp(10f) + ringSizePx * 0.56f else 0f
+
+    /**
+     * F51 — Aparece el ring de multimedia: UNO de los puntos del ring principal
+     * (índice 2, el de 100°) baja hasta la posición del ring de media y ahí
+     * se desdobla con la animación "folding" (840 ms en total).
+     */
+    fun showMediaRing(animated: Boolean = true) {
+        if (mediaActive && mediaAppear >= 1f) return
+        mediaActive = true
+        requestLayout()   // la ventana crece hacia abajo (anclada arriba)
+        mediaAnimator?.cancel()
+        if (!animated) {
+            dotDrop = 1f
+            mediaAppear = 1f
+            dotTraveling = true
+            invalidate()
+            return
+        }
+        mediaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 840
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.45f) {
+                    // caída con aceleración (gravedad)
+                    val u = t / 0.45f
+                    dotDrop = u * u
+                    mediaAppear = 0f
+                } else {
+                    // despliegue "folding" del ring de media
+                    dotDrop = 1f
+                    val u = (t - 0.45f) / 0.55f
+                    mediaAppear = 1f - (1f - u) * (1f - u)
+                }
+                dotTraveling = true
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    dotDrop = 1f
+                    mediaAppear = 1f
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    /** F51 — El ring de media se pliega, el punto vuelve a su sitio y la ventana colapsa. */
+    fun hideMediaRing(animated: Boolean = true) {
+        if (!mediaActive) return
+        mediaAnimator?.cancel()
+        if (!animated) {
+            mediaActive = false
+            mediaAppear = 0f
+            dotDrop = 0f
+            dotTraveling = false
+            requestLayout()
+            invalidate()
+            return
+        }
+        mediaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 640
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.55f) {
+                    val u = t / 0.55f
+                    mediaAppear = 1f - u * u
+                } else {
+                    mediaAppear = 0f
+                    val u = (t - 0.55f) / 0.45f
+                    val s = u * u * (3f - 2f * u)   // smoothstep
+                    dotDrop = 1f - s
+                }
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    mediaActive = false
+                    mediaAppear = 0f
+                    dotDrop = 0f
+                    dotTraveling = false
+                    requestLayout()
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    /** F51: icono del ring de media — ▶ mientras reproduce, ⏸ al pausar (morph 280 ms). */
+    private fun setMediaPlayingIcon(playing: Boolean) {
+        if (playing == mediaIconIsPlay) return
+        mediaIconPrev = mediaIconIsPlay
+        mediaIconIsPlay = playing
+        mediaIconTransition = 0f
+        mediaIconAnimator.cancel()
+        mediaIconAnimator.start()
+    }
+
     private var longPressFired = false
     private val longPressRunnable = Runnable {
         longPressFired = true
@@ -126,7 +252,15 @@ class RingView(context: Context) : View(context) {
         // F37: sin callbacks (p. ej. la vista previa en Ajustes) no se consumen
         // los toques — así el scroll de la pantalla nunca se queda agarrotado
         // al empezarlo sobre el ring de preview.
-        if (onTap == null && onLongPress == null) return super.onTouchEvent(event)
+        if (onTap == null && onLongPress == null && onMediaTap == null) return super.onTouchEvent(event)
+        // F51: la zona inferior de la ventana pertenece al ring de multimedia
+        // (se consume sin disparar los gestos del ring principal).
+        if (mediaActive && event.y >= ringSizePx - dp(6f)) {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_UP -> onMediaTap?.invoke()
+            }
+            return true
+        }
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 longPressFired = false
@@ -271,6 +405,8 @@ class RingView(context: Context) : View(context) {
     fun update(newStatus: RingStatus) {
         status = newStatus
         chargeAnimOn = RingSettings.chargingAnimEnabled(context)   // F40
+        // F51: el icono del ring de media sigue el estado de reproducción
+        if (mediaActive) setMediaPlayingIcon(newStatus.musicPlaying)
         // F30: durante un destello no se pisa el centro (la reversión lo recoloca)
         if (!isGlanceActive()) setCenterContent(contentFor(newStatus))
         if (!newStatus.charging) lastChargeLap = -1
@@ -282,7 +418,9 @@ class RingView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(ringSizePx.toInt(), ringSizePx.toInt())
+        // F51: con el ring de media activo la ventana crece hacia abajo
+        val h = (ringSizePx + mediaExtraPx()).toInt()
+        setMeasuredDimension(ringSizePx.toInt(), h)
     }
 
     // ---------- Pinturas ----------
@@ -466,6 +604,8 @@ class RingView(context: Context) : View(context) {
         // 3. Puntos de señal — en "Folding" aparecen uno a uno
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
+            // F51: el punto 2 es el que "baja" a formar el ring de multimedia
+            if (dotTraveling && i == 2) continue
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
@@ -519,6 +659,107 @@ class RingView(context: Context) : View(context) {
         drawCenter(canvas, c, c, iconAlpha)
 
         canvas.restore()
+
+        // F51: gota que baja desde el punto + ring de multimedia
+        drawMediaLayer(canvas)
+    }
+
+    /**
+     * F51 — Capa de multimedia: la gota que cae desde el punto (índice 2) del
+     * ring principal hasta el centro del ring de media, y el propio ring de
+     * media (pista + arco de acento completo + icono ▶/⏸ con morph).
+     * Se dibuja FUERA de las transformaciones del ring principal.
+     */
+    private fun drawMediaLayer(canvas: Canvas) {
+        if (!dotTraveling && mediaAppear <= 0.01f) return
+        val t = RingTheme.current
+        val msz = ringSizePx * 0.56f
+        val mcx = ringSizePx / 2f
+        val mcy = ringSizePx + dp(10f) + msz / 2f
+
+        // Gota en tránsito (solo durante la caída; luego "se convierte" en el ring)
+        if (dotTraveling && dotDrop < 1f && mediaAppear <= 0.01f) {
+            val stroke = ringSizePx * strokeRatio
+            val arcR = ringSizePx / 2f - stroke / 2f
+            val rad = Math.toRadians(100.0)
+            val sx = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
+            val sy = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+            val x = sx + (mcx - sx) * dotDrop
+            val y = sy + (mcy - sy) * dotDrop
+            dotPaint.color = adaptColor(t.dotOn)
+            canvas.drawCircle(x, y, ringSizePx * 0.04375f, dotPaint)
+        }
+
+        if (mediaAppear > 0.01f) {
+            val ma = mediaAppear
+            val sweepIn = min(1f, ma / 0.75f)
+            val scale = 0.85f + 0.15f * sweepIn
+            val ringAlpha = min(1f, ma * 1.5f)
+            val iconAlpha = ((ma - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            val stroke = msz * strokeRatio
+            val mr = msz / 2f - stroke / 2f
+            val rect = RectF(mcx - mr, mcy - mr, mcx + mr, mcy + mr)
+            canvas.save()
+            canvas.translate(mcx, mcy)
+            canvas.scale(scale, scale)
+            canvas.translate(-mcx, -mcy)
+            // Pista (círculo completo: es un control, no un indicador de nivel)
+            trackPaint.strokeWidth = stroke
+            trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
+            canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
+            // Arco de acento completo (identidad multimedia)
+            batteryPaint.strokeWidth = stroke
+            batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
+            canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
+            // Icono ▶/⏸ con morph de280 ms
+            if (iconAlpha > 0.01f) drawMediaIcon(canvas, mcx, mcy, msz, iconAlpha)
+            canvas.restore()
+        }
+    }
+
+    /** F51: icono play/pause con crossfade+escala (mismo morph que el centro). */
+    private fun drawMediaIcon(canvas: Canvas, cx: Float, cy: Float, msz: Float, alpha: Float) {
+        val glyph = adaptColor(RingTheme.current.glyph)
+        val tp = mediaIconTransition
+        fun shape(isPlay: Boolean) {
+            if (isPlay) {
+                val path = Path()
+                path.moveTo(-0.15f * msz, -0.23f * msz)
+                path.lineTo(0.24f * msz, 0f)
+                path.lineTo(-0.15f * msz, 0.23f * msz)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+            } else {
+                val w = 0.115f * msz
+                val h = 0.46f * msz
+                canvas.drawRoundRect(
+                    RectF(-0.21f * msz, -h / 2, -0.21f * msz + w, h / 2),
+                    w / 2, w / 2, fillPaint
+                )
+                canvas.drawRoundRect(
+                    RectF(0.095f * msz, -h / 2, 0.095f * msz + w, h / 2),
+                    w / 2, w / 2, fillPaint
+                )
+            }
+        }
+        val prev = mediaIconPrev
+        if (prev != null && tp < 1f) {
+            canvas.save()
+            canvas.translate(cx, cy)
+            val s = 1f - 0.25f * tp
+            canvas.scale(s, s)
+            fillPaint.color = withAlpha(glyph, (1f - tp) * alpha)
+            shape(prev)
+            canvas.restore()
+        }
+        canvas.save()
+        canvas.translate(cx, cy)
+        val s = 0.75f + 0.25f * tp
+        canvas.scale(s, s)
+        fillPaint.color = withAlpha(glyph, tp * alpha)
+        shape(mediaIconIsPlay)
+        canvas.restore()
+        if (tp >= 1f) mediaIconPrev = null
     }
 
     /** F24: mezcla lineal entre dos colores (para iluminar los puntos). */

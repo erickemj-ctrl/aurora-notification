@@ -270,6 +270,22 @@ Lote elegido por el usuario (el CI de releases queda aparcado para más adelante
 - **Incidente I-019 se repite en Pixel** tras cada instalación (accesibilidad → `null`); re-dada de alta y enlazada al final de la fase.
 - **Estado al cerrar**: tema **Aurora** restaurado; velocidad **Súper lenta** elegida por el usuario (se respeta); sin crashes en el buffer. Capturas en `evidencias/F50_20261216/`.
 
+## Adenda F51 — Segundo ring de multimedia con «el punto que cae»
+
+Idea del usuario («bien loca»): mientras suena música, un segundo ring aparece debajo del principal con icono ▶; al pulsarlo se transforma en ⏸; si lleva >1 minuto sin sonar desaparece y reaparece cuando vuelva; y el detalle estrella: **uno de los puntos del ring principal baja y se desdobla (folding) en el segundo ring**.
+
+- **Implementación en una sola ventana** (`RingView`): la ventana —anclada arriba— **crece hacia abajo** con `onMeasure` dinámico (ring + gap 10 dp + ring de media al 56%), así el ring principal **nunca se mueve**. `applyRingPosition` ahora calcula el clamp de Y con la altura total para posiciones personalizadas cerca del borde inferior.
+- **La animación** (`showMediaRing`, 840 ms en total): el **punto índice 2** (100°, el de abajo) desaparece del ring principal y cae hasta el centro del ring de media con easing cuadrático (gravedad, 380 ms), y ahí el segundo ring se despliega con los parámetros *folding* (barrido+escala+icono, 460 ms). La inversa (`hideMediaRing`, 640 ms): el ring se pliega, el punto vuelve a su sitio y la ventana colapsa.
+- **Ring de media**: círculo completo (pista + arco de acento del tema) con icono **▶/⏸** — el icono refleja el estado (▶ reproduciendo, ⏸ pausado, como pidió el usuario) con morph crossfade de 280 ms (mismo patrón que el centro contextual). El toque en la zona inferior de la ventana (reservada a este ring, sin disparar los gestos del principal) llama a `toggleMedia()` existente: pausa/reanuda la sesión multimedia real.
+- **Ciclo de vida** (`updateMusicState`): al pasar a `PLAYING` → aparece con la animación de caída; al pasar a parado → temporizador de **60 s** (`mediaHideRunnable`) que pliega todo; si vuelve a sonar antes, se cancela. Limpieza en `onDestroy`. El estado de la vista persiste al ocultar la ventana (apps bancarias) sin desincronizarse.
+- **Verificado en el Pixel con Spotify** (`evidencias/F51_20261216/`):
+  - Aparece el segundo ring con **▶** bajo el principal mientras reproduce (y el punto ausente del principal). ✅
+  - **Toque → icono morph a ⏸** y `dumpsys media_session` confirma **PAUSED** (la reproducción se pausó de verdad). ✅
+  - **60 s parado → desaparece** y el punto vuelve al ring principal (4 puntos de nuevo). ✅
+  - **Reanudar → reaparece** con la animación (captura intermedia: punto en tránsito, ring aún sin desplegar; después, visible con ▶). ✅
+  - Sin crashes; música del usuario devuelta a **pausada** (su estado original).
+- **Notas**: con los gestos del ring desactivados (F16c) la ventana es no-tocable y el ring de multimedia también es decorativo (consistente con el ajuste). La vista previa de Ajustes no muestra el ring de multimedia (es estado del servicio). El comando `media dispatch` ya no existe en Android 17; se reanudó con `KEYCODE_MEDIA_PLAY`. **I-019 se repitió** tras la instalación (accesibilidad → null): re-dada de alta y enlazada. **No probado en Xiaomi** (no conectado) ni con posiciones personalizadas cerca del borde inferior (el clamp está implementado pero sin captura).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
