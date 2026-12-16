@@ -301,6 +301,22 @@ Feedback del usuario sobre F51: (a) los iconos invertidos — **sonando = ⏸, p
   - **Sin crashes**; música del usuario dejada en **pausada**; I-019 otra vez tras instalar → accesibilidad re-dada de alta y enlazada.
 - **Notas de automatización**: `input motionevent` no resultó fiable para esta ventana (no disparaba el gesto completo); se usó `input swipe` en segundo plano (mantener-deslizar-soltar), que replica el dedo real. Spotify FREE a veces procesa los cambios de pista con retardo: la verificación se hizo comparando `active item id` con espera de 6 s.
 
+## Adenda F53 — Pila de controles persistente con iconos (adelantar/arriba, atrasar/abajo)
+
+Feedback del usuario sobre F52: los controles **no deben desaparecer al soltar**; deben ir **uno debajo del otro con sus iconos** (adelantar debajo del ring de reproducción, atrasar debajo de este) y quedarse **hasta que se pause y pase el minuto** o **hasta una nueva pulsación larga** en el ring de reproducción.
+
+- **Pila vertical centrada** bajo el ring de media: reproducción (⏸/▶) → **⏭ adelantar** → **⏮ atrasar**, cada control un círculo con borde del color del tema y **icono doble de triángulos** (▶▶ / ◀◀) en el color del glifo (mismo estilo de outline que el ring de media). El punto que baja se transforma en el círculo (radio crece del punto al control) y el icono aparece al final de la caída.
+- **PERSISTENTES**: soltar ya no los retrae. Ahora el toque directo sobre un control salta de pista (sin deslizar — el mecanismo de deslizar-soltar de F52 se reemplazó por tap simple con `pendingSkipControl`). La **pulsación larga en el ring de reproducción alterna**: muestra/oculta la pila (con háptica).
+- **Desaparición** (como pidió): solo (a) junto al ring de media cuando se pliega por **pausa +60 s** — `hideMediaRing` ahora retrae también la pila al inicio del plegue — o (b) con la pulsación larga. Si se reanuda antes del minuto, siguen ahí.
+- **Altura de ventana**: la pila añade `16 dp + 4×ctrlR` de alto mientras sea visible (`mediaExtraPx`), con `requestLayout` al mostrar/retraer — sin recortes.
+- **Verificado en el Pixel con Spotify** (`evidencias/F53_20261216/`, posiciones medidas píxel a píxel: controles en **(948, 348)** y **(948, 406)**):
+  - Pila con iconos visible **1,2 s después de soltar** (persistencia) — captura 02 con zoom. ✅
+  - **Tap en ⏭ → skip real**: `active item id` **75 → 76** con la pista reiniciada (posición 102384 → 69) y **la pila sigue visible** tras el salto (captura 03). ✅
+  - **Pulsación larga #1 → pila retraída** (captura 04, solo queda ⏸) y **#2 → pila de vuelta** (captura 05). ✅
+  - **Tap ⏸ → pausa** (`PAUSED(2)`): el ring muestra **▶** y **la pila permanece** (captura 06). ✅
+  - **65 s después → todo plegado**: sin ring de media ni controles, y el ring principal con **sus 4 puntos de vuelta** (captura 07). ✅
+  - Sin crashes; música dejada **pausada**; I-019 al final de la fase → accesibilidad re-dada de alta y enlazada. **Xiaomi sigue sin probar** esta rama.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

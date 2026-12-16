@@ -130,9 +130,9 @@ class RingView(context: Context) : View(context) {
     fun mediaExtraPx(): Float {
         if (!mediaActive) return 0f
         val base = dp(10f) + ringSizePx * 0.56f
-        // F52: mientras la fila de skip exista, la ventana crece para no recortarla
+        // F53: la pila de controles (2 círculos) mientra sea visible
         val skipRow = if (skipRevealed || skipDrop > 0f) {
-            dp(14f) + 2f * (ringSizePx * 0.055f)
+            dp(16f) + 4f * (ringSizePx * 0.56f * 0.33f)
         } else 0f
         return base + skipRow
     }
@@ -187,6 +187,14 @@ class RingView(context: Context) : View(context) {
     /** F51 — El ring de media se pliega, el punto vuelve a su sitio y la ventana colapsa. */
     fun hideMediaRing(animated: Boolean = true) {
         if (!mediaActive) return
+        // F53: los controles de skip se pliegan junto al ring (pausa +1 min, etc.)
+        if (animated) {
+            hideSkipDots()
+        } else {
+            skipAnimator?.cancel()
+            skipDrop = 0f
+            skipRevealed = false
+        }
         mediaAnimator?.cancel()
         if (!animated) {
             mediaActive = false
@@ -244,15 +252,18 @@ class RingView(context: Context) : View(context) {
     private var skipRevealed = false     // true mientras los puntos están bajos/animándose
     private var skipAnimator: ValueAnimator? = null
     private var mediaLongPressFired = false
+    private var pendingSkipControl = 0   // F53: control bajo el dedo en DOWN (+1/-1)
     var onSkip: ((next: Boolean) -> Unit)? = null   // true = siguiente · false = anterior
 
     private val mediaLongPressRunnable = Runnable {
         mediaLongPressFired = true
         performHaptic()
-        showSkipDots()
+        // F53: pulsación larga = alternar la pila de controles de skip
+        if (skipRevealed) hideSkipDots() else showSkipDots()
     }
 
-    /** Bajan los dos puntos restantes (índices 1 y 3) hasta debajo del ring de media. */
+    /** Bajan los dos puntos restantes (índices 1 y 3) hasta debajo del ring de media.
+     *  F53: se quedan ahí (persistentes) hasta otra pulsación larga o al plegarse el ring. */
     private fun showSkipDots() {
         if (skipRevealed) return
         skipRevealed = true
@@ -295,24 +306,25 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** Geometría de los dos puntos de skip (posición final, coordenadas de vista). */
+    /** F53: pila vertical de controles — (adelantar, atrasar) bajo el ring de media. */
     private fun skipTargets(): Pair<Pair<Float, Float>, Pair<Float, Float>> {
         val msz = ringSizePx * 0.56f
         val mcx = ringSizePx / 2f
         val mcy = ringSizePx + dp(10f) + msz / 2f
-        val r = ringSizePx * 0.055f
-        val y = mcy + msz / 2f + dp(14f) + r
-        return Pair(Pair(mcx - msz * 0.62f, y), Pair(mcx + msz * 0.62f, y))
+        val ctrlR = msz * 0.33f
+        val yFwd = mcy + msz / 2f + dp(8f) + ctrlR
+        val yBack = yFwd + 2f * ctrlR + dp(8f)
+        return Pair(Pair(mcx, yFwd), Pair(mcx, yBack))
     }
 
-    /** Devuelve -1 (anterior), +1 (siguiente) si (x,y) está sobre un punto de skip. */
+    /** Devuelve +1 (adelantar), -1 (atrasar) si (x,y) está sobre un control de skip. */
     private fun skipHitTest(x: Float, y: Float): Int {
-        val (l, r) = skipTargets()
-        val hit = ringSizePx * 0.055f * 2.4f
-        val dl = (x - l.first).let { it * it } + (y - l.second).let { it * it }
-        if (dl <= hit * hit) return -1
-        val dr = (x - r.first).let { it * it } + (y - r.second).let { it * it }
-        if (dr <= hit * hit) return 1
+        val (f, b) = skipTargets()
+        val hit = ringSizePx * 0.56f * 0.33f * 2.0f
+        val df = (x - f.first).let { it * it } + (y - f.second).let { it * it }
+        if (df <= hit * hit) return 1
+        val db = (x - b.first).let { it * it } + (y - b.second).let { it * it }
+        if (db <= hit * hit) return -1
         return 0
     }
 
@@ -340,31 +352,38 @@ class RingView(context: Context) : View(context) {
         // los toques — así el scroll de la pantalla nunca se queda agarrotado
         // al empezarlo sobre el ring de preview.
         if (onTap == null && onLongPress == null && onMediaTap == null && onSkip == null) return super.onTouchEvent(event)
-        // F51/F52: la zona inferior de la ventana pertenece al ring de multimedia.
-        // - Táp corto: play/pausa. - Mantener: bajan los dos puntos de skip;
-        //   soltando encima de uno se salta la pista y vuelven a su sitio.
+        // F51/F52/F53: la zona inferior de la ventana pertenece al ring de
+        // multimedia y su pila de controles:
+        // - Táp corto en el ring: play/pausa.  - Pulsación larga: muestra/oculta
+        //   la pila (adelantar/arriba, atrasar/abajo).  - Táp sobre un control: salta.
         if (mediaActive && event.y >= ringSizePx - dp(6f)) {
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
+                    val ctrl = skipHitTest(event.x, event.y)
+                    pendingSkipControl = ctrl
                     mediaLongPressFired = false
-                    postDelayed(mediaLongPressRunnable, 480)
+                    if (ctrl == 0) postDelayed(mediaLongPressRunnable, 480)
+                    else removeCallbacks(mediaLongPressRunnable)
                     return true
                 }
                 android.view.MotionEvent.ACTION_MOVE -> return true
                 android.view.MotionEvent.ACTION_UP -> {
                     removeCallbacks(mediaLongPressRunnable)
-                    if (skipRevealed) {
-                        val hit = skipHitTest(event.x, event.y)
-                        hideSkipDots()
-                        if (hit != 0) onSkip?.invoke(hit > 0)
-                    } else if (!mediaLongPressFired) {
-                        onMediaTap?.invoke()
+                    val pending = pendingSkipControl
+                    pendingSkipControl = 0
+                    when {
+                        pending != 0 ->
+                            // tap sobre un control → saltar pista
+                            if (skipHitTest(event.x, event.y) == pending)
+                                onSkip?.invoke(pending > 0)
+                        mediaLongPressFired -> { /* la pulsación larga ya actuó */ }
+                        else -> onMediaTap?.invoke()
                     }
                     return true
                 }
                 android.view.MotionEvent.ACTION_CANCEL -> {
                     removeCallbacks(mediaLongPressRunnable)
-                    if (skipRevealed) hideSkipDots()
+                    pendingSkipControl = 0
                     return true
                 }
             }
@@ -827,24 +846,61 @@ class RingView(context: Context) : View(context) {
             canvas.restore()
         }
 
-        // F52: los dos puntos de skip bajan desde sus huecos (índices 1 y 3)
-        // hasta una fila debajo del ring de media; al soltar, vuelven volando.
-        if (skipDrop > 0f) {
-            val stroke = ringSizePx * strokeRatio
-            val arcR = ringSizePx / 2f - stroke / 2f
-            val r = ringSizePx * 0.055f
-            val (tl, tr) = skipTargets()
-            val angles = doubleArrayOf(80.0, 120.0)
-            val targets = arrayOf(tl, tr)
-            dotPaint.color = adaptColor(t.dotOn)
+        // F53: pila vertical de controles de skip (adelantar arriba, atrasar abajo)
+        // — persistentes: solo salen con otra pulsación larga o con el ring de media.
+        if (skipRevealed || skipDrop > 0f) {
+            val dotR = ringSizePx * 0.04375f
+            val stroke0 = ringSizePx * strokeRatio
+            val arcR = ringSizePx / 2f - stroke0 / 2f
+            val ctrlR = msz * 0.33f
+            val (tf, tb) = skipTargets()
+            val sources = doubleArrayOf(80.0, 120.0)
+            val targets = arrayOf(tf, tb)
             for (k in 0..1) {
-                val rad = Math.toRadians(angles[k])
+                val rad = Math.toRadians(sources[k])
                 val sx = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
                 val sy = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
                 val x = sx + (targets[k].first - sx) * skipDrop
                 val y = sy + (targets[k].second - sy) * skipDrop
-                canvas.drawCircle(x, y, r, dotPaint)
+                val r = dotR + (ctrlR - dotR) * skipDrop
+                // Círculo (borde) que nace del punto
+                val circA = (skipDrop * 1.4f).coerceIn(0f, 1f)
+                iconPaint.strokeWidth = msz * 0.07f * skipDrop.coerceAtLeast(0.2f)
+                iconPaint.color = withAlpha(adaptColor(t.dotOn), circA)
+                canvas.drawCircle(x, y, r, iconPaint)
+                // Icono doble (▶▶ adelantar / ◀◀ atrasar) al acabar la caída
+                val iconA = ((skipDrop - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                if (iconA > 0.01f) drawSkipGlyph(canvas, x, y, r, k == 0, iconA)
             }
+        }
+    }
+
+    /** F53: icono doble de salto de pista (adelantar = triángulos a la derecha). */
+    private fun drawSkipGlyph(
+        canvas: Canvas, cx: Float, cy: Float, r: Float, forward: Boolean, alpha: Float
+    ) {
+        val s = r * 0.40f
+        val w = 1.2f * s
+        val gap = 0.08f * r
+        val x0 = -(w * 2f + gap) / 2f
+        fillPaint.color = withAlpha(adaptColor(RingTheme.current.glyph), alpha)
+        for (i in 0..1) {
+            val bx = x0 + i * (w + gap)
+            val path = Path()
+            if (forward) {
+                path.moveTo(bx, -s)
+                path.lineTo(bx + w, 0f)
+                path.lineTo(bx, s)
+            } else {
+                path.moveTo(bx + w, -s)
+                path.lineTo(bx, 0f)
+                path.lineTo(bx + w, s)
+            }
+            path.close()
+            canvas.save()
+            canvas.translate(cx, cy)
+            canvas.drawPath(path, fillPaint)
+            canvas.restore()
         }
     }
 
