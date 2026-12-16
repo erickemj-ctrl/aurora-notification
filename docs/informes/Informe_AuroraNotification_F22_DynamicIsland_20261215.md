@@ -48,3 +48,13 @@ Nueva opción **Modo de visualización** en Apariencia (Ring ⇄ Dynamic Island)
 - **Centro = rayo**: nuevo contenido `Bolt` en `RingView` con prioridad **Notificación > Rayo > Música > Wi‑Fi/Red** (la notificación sigue mandando); el rayo ámbar pulsa suavemente (escala 0,92–1,0).
 - **Animación de carga**: bucle de invalidación a 50 ms **solo mientras carga** (sin coste en reposo) que alimenta: glow ámbar pulsante alrededor del arco + un **segmento brillante que recorre el arco** (26°, vuelta continua).
 - Verificado: `:app:assembleDebug` ✅. **Pendiente visual en dispositivo** (misma conexión que la isla): conectar el cargador (o `adb shell dumpsys battery set ac 1`) y comprobar arco ámbar, rayo central y el segmento viajero.
+
+## Adenda F23 — Menú propio de la isla, reubicación, tamaño y ocultar en horizontal
+
+- **Selector rediseñado**: en Apariencia, **Ring y Dynamic Island lado a lado**, cada tarjeta con su nombre arriba y una **vista previa real** (RingView e IslandView en miniatura); la seleccionada se marca con borde de acento.
+- **Sección propia "Dynamic Island"**: 
+  - **Posición**: «Arriba (en la barra)» (y=2 dp, pegada arriba; frame verificado (0,5)) o «Debajo de la barra» (sobre los insets de sistema/cámara, como hasta ahora).
+  - **Tamaño**: Pequeño (0,85) / Normal (1,0) / Grande (1,18) — escala toda la isla (verificado por frame: alto 514→607 px al pasar a Grande).
+- **Ocultar en horizontal** (nuevo toggle en Comportamiento, aplicable a ring e isla): `DisplayListener` sobre la rotación de pantalla; en horizontal la vista se oculta (con retiro de ventana) y al volver a vertical reaparece. Verificado en el Pixel forzando rotación (`cmd window user-rotation lock 1` con la app en primer plano): sin isla en horizontal y de vuelta en vertical.
+- **Bug cazado en la prueba y corregido**: la ventana de la isla medía 196 dp de alto siempre, bloqueando toques/scroll en su zona transparente (Android no deja pasar los toques fuera de la píldora si el gesto *empieza* dentro de la ventana). Ahora la ventana mide **64 dp en compacta** y solo crece (196 dp) al expandirse, con `requestLayout()` al cambiar de estado.
+- **Pixel restaurado** a Ring con valores por defecto tras las pruebas (tema y resto de ajustes intactos).

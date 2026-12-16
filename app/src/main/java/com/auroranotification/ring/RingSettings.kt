@@ -270,6 +270,40 @@ object RingSettings {
         prefs(context).edit().putString(KEY_DISPLAY_MODE, value).apply()
     }
 
+    // ---- F23: posición y tamaño de la isla ----
+    private const val KEY_ISLAND_POSITION = "ring_island_position"
+    const val ISLAND_POS_BAR = "bar"
+    const val ISLAND_POS_BELOW = "below"
+
+    fun islandPosition(context: Context): String =
+        prefs(context).getString(KEY_ISLAND_POSITION, ISLAND_POS_BAR) ?: ISLAND_POS_BAR
+
+    fun setIslandPosition(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_ISLAND_POSITION, value).apply()
+    }
+
+    private const val KEY_ISLAND_SCALE = "ring_island_scale"
+    const val ISLAND_SCALE_S = 0.85f
+    const val ISLAND_SCALE_M = 1f
+    const val ISLAND_SCALE_L = 1.18f
+
+    fun islandScale(context: Context): Float =
+        prefs(context).getFloat(KEY_ISLAND_SCALE, ISLAND_SCALE_M)
+
+    fun setIslandScale(context: Context, value: Float) {
+        prefs(context).edit().putFloat(KEY_ISLAND_SCALE, value).apply()
+    }
+
+    // ---- F23: ocultar en horizontal ----
+    private const val KEY_HIDE_LANDSCAPE = "ring_hide_landscape"
+
+    fun hideInLandscape(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HIDE_LANDSCAPE, false)
+
+    fun setHideInLandscape(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_HIDE_LANDSCAPE, value).apply()
+    }
+
     // ---- F16: escenas (presets) ----
 
     /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */

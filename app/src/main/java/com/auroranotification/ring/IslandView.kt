@@ -65,7 +65,16 @@ class IslandView(context: Context) : View(context) {
     }
 
     private val density = resources.displayMetrics.density
-    private fun dp(v: Float): Float = v * density
+
+    /** F23: escala de tamaño (0,85 / 1,0 / 1,18) aplicada a toda la isla. */
+    var scaleFactor: Float = 1f
+        set(value) {
+            field = value
+            requestLayout()
+            invalidate()
+        }
+
+    private fun dp(v: Float): Float = v * density * scaleFactor
 
     // Pinceles reutilizables
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -98,6 +107,7 @@ class IslandView(context: Context) : View(context) {
 
     fun toggleExpanded() {
         expanded = !expanded
+        requestLayout() // la ventana crece/encoge con el estado (ver onMeasure)
         animateFrac(expandFrac, if (expanded) 1f else 0f, 560) { expandFrac = it }
     }
 
@@ -157,7 +167,10 @@ class IslandView(context: Context) : View(context) {
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val desiredW = minOf(dp(400f), resources.displayMetrics.widthPixels - dp(16f)).toInt()
-        val desiredH = dp(196f).toInt()
+        // F23 fix: la ventana solo mide alto de trabajo expandida; en compacta
+        // es fina (64 dp) para no bloquear toques/scroll de la app de debajo
+        // en la zona transparente alrededor de la píldora.
+        val desiredH = if (expanded) dp(196f).toInt() else dp(64f).toInt()
         setMeasuredDimension(
             resolveSize(desiredW, widthSpec),
             resolveSize(desiredH, heightSpec)

@@ -23,7 +23,9 @@ import android.os.Looper
 import android.provider.Settings
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
+import android.hardware.display.DisplayManager
 import android.view.Gravity
+import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
@@ -53,6 +55,10 @@ class RingOverlayService : Service() {
     private var islandParams: WindowManager.LayoutParams? = null
     private var currentMode: String = RingSettings.MODE_RING
     private var windowAttached = false
+
+    // F23: ocultar en horizontal (rotación de pantalla vía DisplayListener)
+    private var displayListener: DisplayManager.DisplayListener? = null
+    private var isLandscape = false
 
     /** F22: vista/params según el modo vigente. */
     private fun activeView(): View? =
@@ -144,6 +150,7 @@ class RingOverlayService : Service() {
         startForeground(NOTIF_ID, buildNotification(getString(R.string.notif_text)))
         attachRing()
         registerSources()
+        updateLandscapeListener()
         // F17: el tile/widget puede arrancar el servicio para aplicar el
         // estado de visibilidad actual (mostrar/ocultar manual).
         mainHandler.post { applyForeground(currentForegroundPkg) }
@@ -162,6 +169,10 @@ class RingOverlayService : Service() {
         RingEvents.onQuickTorch = null
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(scheduleTick)
+        displayListener?.let {
+            getSystemService(DisplayManager::class.java).unregisterDisplayListener(it)
+        }
+        displayListener = null
         hideQuickActions()
         ringView?.let { runCatching { windowManager.removeView(it) } }
         ringView = null
@@ -254,6 +265,7 @@ class RingOverlayService : Service() {
             y = dp(10)
         }
         view.showBatteryPct = RingSettings.showBatteryPct(this)
+        view.scaleFactor = RingSettings.islandScale(this)
         view.onTap = {
             haptic()
             startActivity(Intent(this, MainActivity::class.java).apply {
@@ -276,21 +288,62 @@ class RingOverlayService : Service() {
         mainHandler.post(scheduleTick)
     }
 
-    /** F22: recoloca la isla centrada arriba, bajo la barra de estado/cámara. */
+    /** F23: recoloca la isla según el ajuste: pegada arriba ("en la barra")
+     *  o justo debajo de la barra de estado/cámara (como hasta ahora). */
     private fun applyIslandPosition() {
         val view = islandView ?: return
         val params = islandParams ?: return
-        val topInset = runCatching {
-            windowManager.currentWindowMetrics.windowInsets
-                .getInsets(
-                    android.view.WindowInsets.Type.systemBars() or
-                        android.view.WindowInsets.Type.displayCutout()
-                ).top
-        }.getOrDefault(0)
         params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         params.x = 0
-        params.y = maxOf(dp(6), topInset + dp(2))
+        params.y = if (RingSettings.islandPosition(this) == RingSettings.ISLAND_POS_BELOW) {
+            val topInset = runCatching {
+                windowManager.currentWindowMetrics.windowInsets
+                    .getInsets(
+                        android.view.WindowInsets.Type.systemBars() or
+                            android.view.WindowInsets.Type.displayCutout()
+                    ).top
+            }.getOrDefault(0)
+            maxOf(dp(6), topInset + dp(2))
+        } else {
+            dp(2)
+        }
         runCatching { windowManager.updateViewLayout(view, params) }
+    }
+
+    /** F23: activa/apaga la escucha de rotación (modo horizontal visible). */
+    private fun refreshLandscapeState() {
+        // Ojo: `display` del contexto de un Service puede ser null; se consulta
+        // la pantalla por defecto vía DisplayManager (id 0).
+        val rot = getSystemService(DisplayManager::class.java)
+            ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.rotation
+            ?: Surface.ROTATION_0
+        val land = rot == Surface.ROTATION_90 || rot == Surface.ROTATION_270
+        if (land != isLandscape) {
+            isLandscape = land
+            mainHandler.post { applyForeground(currentForegroundPkg) }
+        }
+    }
+
+    private fun updateLandscapeListener() {
+        val enabled = RingSettings.hideInLandscape(this)
+        val dm = getSystemService(DisplayManager::class.java)
+        if (enabled && displayListener == null) {
+            val listener = object : DisplayManager.DisplayListener {
+                override fun onDisplayAdded(displayId: Int) {}
+                override fun onDisplayRemoved(displayId: Int) {}
+                override fun onDisplayChanged(displayId: Int) { refreshLandscapeState() }
+            }
+            dm.registerDisplayListener(listener, mainHandler)
+            displayListener = listener
+            refreshLandscapeState()
+        } else if (!enabled && displayListener != null) {
+            displayListener?.let { dm.unregisterDisplayListener(it) }
+            displayListener = null
+            if (isLandscape) {
+                isLandscape = false
+                mainHandler.post { applyForeground(currentForegroundPkg) }
+            }
+        }
     }
 
     /** F22: cambia entre ring e isla en vivo (desde los ajustes). */
@@ -328,6 +381,7 @@ class RingOverlayService : Service() {
 
     /** F15: aplica en vivo tamaño, escala y animación configurados. */
     private fun applyRingSize() {
+        updateLandscapeListener()
         // F22: si cambió el modo (ring ⇄ isla), se recrea la vista en vivo
         val mode = RingSettings.displayMode(this)
         if (mode != currentMode) {
@@ -336,6 +390,7 @@ class RingOverlayService : Service() {
         }
         if (mode == RingSettings.MODE_ISLAND) {
             islandView?.showBatteryPct = RingSettings.showBatteryPct(this)
+            islandView?.scaleFactor = RingSettings.islandScale(this)
             applyTouchMode()
             applyIslandPosition()
             return
@@ -588,6 +643,7 @@ class RingOverlayService : Service() {
     private fun applyForeground(pkg: String) {
         currentForegroundPkg = pkg
         val hide = RingSettings.userHidden(this) ||
+            (RingSettings.hideInLandscape(this) && isLandscape) ||
             RingSettings.inDndWindow(this) ||
             (RingSettings.autoHideEnabled(this) && RingSettings.hiddenApps(this).contains(pkg))
         if (hide) {
@@ -605,7 +661,8 @@ class RingOverlayService : Service() {
     private val scheduleTick = object : Runnable {
         override fun run() {
             mainHandler.postDelayed(this, 60_000L)
-            val hideForUser = RingSettings.userHidden(this@RingOverlayService)
+            val hideForUser = RingSettings.userHidden(this@RingOverlayService) ||
+                (RingSettings.hideInLandscape(this@RingOverlayService) && isLandscape)
             val hideForDnd = RingSettings.inDndWindow(this@RingOverlayService)
             val hideForApp = RingSettings.autoHideEnabled(this@RingOverlayService) &&
                 RingSettings.hiddenApps(this@RingOverlayService).contains(currentForegroundPkg)
