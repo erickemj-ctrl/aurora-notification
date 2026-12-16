@@ -219,6 +219,14 @@ Petición del usuario tras publicar: una imagen tipo banner para acompañar las 
 - El archivo de anuncios (`beta/anuncio-0.3.0.md`) ahora sugiere este banner como imagen principal de las publicaciones. Sin publicar nada nuevo en redes (textos e imagen quedan preparados para que el usuario los lance cuando quiera).
 - **F47 (feedback)**: el usuario pidió quitar los bordes negros del icono y dejar solo lo redondeado. Diagnóstico: el PNG original (`Iconos/icono_aurora_ring.png`) trae el cuadrado negro opaco (esquinas A=255, RGB≈0) — no hay alfa que aprovechar. Solución: recortar el logo con **máscara redondeada** al dibujarlo (radio 92 px en el banner con sombra que sigue la curva; radio 56 px en el OG), en vez de intentar limpiar el arte fuente. Verificado visualmente en `beta/banner-0.3.0.jpg` y `docs/img/og.jpg`; el `og.jpg` se actualizó también en Pages (push `afba5a7..f690fe6`). El icono del launcher no cambia (es foreground adaptativo con fondo propio de sistema).
 
+## Adenda F48 — Segundo banner con el ring y sus características
+
+Petición: otra imagen donde se vea el ring y alguna de sus características.
+
+- **`beta/banner-0.3.0-ring.jpg`** (1600×900, ~179 KB): el ring dibujado por código (GDI+) con **la misma geometría que la app** — arco de inicio −210,8° con barrido 241,6°, grosor 6,7%, 4 puntos a 60°+20°·i, glifo Wi‑Fi de caja 64 y % en color semántico. Se compone de dos demos: **estado normal** grande (arco verde al 68%, Wi‑Fi, 3 puntos encendidos + 1 apagado, halo verde de fondo) y **mini estado de carga** etiquetada «⚡ Carga en vivo» (arco azul + glow, segmento viajero, rayo con pulso, primer punto azul). Columna derecha con pastilla de versión, título «El anillo, vivo», línea degradada y 6 características con marcadores de colores de los temas (arco semántico, puntos de señal, centro contextual, carga azul, vistazos/temporizador/adaptación, 10 temas · 8 animaciones · ES/EN), más la URL.
+- **Iteraciones**: la primera pasada cortaba el título y varias viñetas en el borde derecho (fuentes fijas demasiado grandes para la columna) — resuelto con `Fit-Font()`, que reduce el cuerpo de la fuente hasta que el texto mide dentro del ancho disponible; y la píldora «⚡ Carga en vivo» se solapaba con el borde inferior del mini-ring (bajada a y=766). Las dos salidas con error de sintaxis/polígono en el rayo se corrigieron con coordenadas en dos arrays separados (PowerShell anidaba los arrays tupla y `FillPolygon` recibía `Object[]`).
+- El archivo de anuncio ahora sugiere ambos banners. Nada de redes publicado por el asistente (el usuario lanza los textos + imágenes cuando quiera).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

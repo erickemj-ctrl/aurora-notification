@@ -5,7 +5,8 @@
 > - Web: https://erickemj-ctrl.github.io/aurora-notification/
 > - Telegram: https://t.me/+aqNAxPRv4L0wZWIx
 >
-> Sugerencia visual: adjunta **`beta/banner-0.3.0.jpg`** (banner 1600×900 de la 0.3.0, F46).
+> Sugerencia visual: adjunta **`beta/banner-0.3.0.jpg`** (banner 1600×900 de la 0.3.0, F46)
+> o **`beta/banner-0.3.0-ring.jpg`** (mismo formato, muestra el ring y sus características, F48).
 > Alternativa: `docs/img/settings.jpg` (ajustes nuevos) o `docs/img/og.jpg`.
 > ⚠️ No uses `poster-aurora.gif` de la carpeta beta/: es de la 0.2.0 y lleva el nombre anterior.
 
