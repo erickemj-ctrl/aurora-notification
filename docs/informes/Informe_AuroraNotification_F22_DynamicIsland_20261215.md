@@ -122,6 +122,7 @@ Feedback del usuario: sobraba espacio entre el banner y el título, y la línea 
 - **Banner más pegado**: la caja bajó de 190 a **132 dp** y el padding superior del título de 18 a **2 dp** (el hueco restante es el primer plano negro de la propia panorámica, que se funde con el fondo). El banner sigue `FIT_CENTER` sin recorte.
 - **Línea animada** (`GradientLineView`, nueva): el degradado violeta→cian→verde muta muy despacio (tonos HSV que se desplazan ±30° en un ciclo ida/vuelta de 3,4 s). Coste despreciable: solo se repinta esa vista de 200×3 dp a los refrescos del animador y el animador **vive solo mientras la vista está adjunta** (`onAttachedToWindow`/`onDetachedFromWindow`).
 - Verificado en el Pixel: cabecera compacta con el título más arriba y la línea cambiando de tonalidades entre fotogramas (capturas `04`/`05` en `evidencias/F33_20261216/`).
+- **F35 (feedback)**: ciclo acelerado (3,4 s → **1,8 s**) y paleta tomada del banner nuevo (magenta 303° → azul 208° → verde 155°, con desplazamiento del degradado a lo largo de la línea, efecto aurora). Verificado en el Pixel con dos fotogramas a 1 s mostrando el desplazamiento de tonos (`evidencias/F35_20261216/`).
 
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 

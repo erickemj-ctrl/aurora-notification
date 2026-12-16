@@ -957,7 +957,7 @@ private class GradientLineView(context: android.content.Context) : View(context)
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 3400
+            duration = 1800 // F35: un poco más rápido que en F34
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             interpolator = LinearInterpolator()
@@ -976,14 +976,20 @@ private class GradientLineView(context: android.content.Context) : View(context)
     }
 
     override fun onDraw(canvas: Canvas) {
-        fun hsv(h: Float) = Color.HSVToColor(floatArrayOf(h, 0.72f, 0.95f))
-        val c1 = hsv(258f + phase * 34f)
-        val c2 = hsv(190f - phase * 26f)
-        val c3 = hsv(157f + phase * 18f)
-        paint.shader = LinearGradient(
+        // F35: paleta del banner (magenta → violeta/azul → cian → verde)
+        // con desplazamiento lento de los tonos a lo largo de la línea.
+        fun hsv(h: Float) = Color.HSVToColor(floatArrayOf(h, 0.82f, 0.96f))
+        val c1 = hsv(303f + phase * 22f)
+        val c2 = hsv(208f - phase * 20f)
+        val c3 = hsv(155f + phase * 14f)
+        val shader = LinearGradient(
             0f, 0f, width.toFloat(), 0f,
             intArrayOf(c1, c2, c3), null, Shader.TileMode.CLAMP
         )
+        val matrix = android.graphics.Matrix()
+        matrix.setTranslate(-phase * width * 0.35f, 0f)
+        shader.setLocalMatrix(matrix)
+        paint.shader = shader
         val r = height / 2f
         canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), r, r, paint)
     }
