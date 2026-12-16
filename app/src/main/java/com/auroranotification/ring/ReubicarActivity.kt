@@ -50,9 +50,9 @@ class ReubicarActivity : Activity() {
         // F16: cabecera Aurora
         root.addView(ImageView(this).apply {
             setImageResource(R.drawable.banner_aurora)
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(110)
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(130)
             )
         })
 

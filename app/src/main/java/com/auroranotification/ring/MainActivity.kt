@@ -50,11 +50,12 @@ class MainActivity : Activity() {
         }
 
         // ---------- Cabecera Aurora ----------
+        // F33: banner sin recorte sobre negro (FIT_CENTER + fondo negro puro)
         root.addView(ImageView(this).apply {
             setImageResource(R.drawable.banner_aurora)
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(170)
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
             )
         })
         root.addView(TextView(this).apply {

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Aurora Notification</string>
+    <string name="app_name">Aurora Ring</string>
     <string name="notif_channel_name">Servicio del ring</string>
-    <string name="notif_title">Aurora Notification activo</string>
+    <string name="notif_title">Aurora Ring activo</string>
     <string name="notif_text">El ring de estado está visible</string>
-    <string name="listener_label">Aurora Notification Listener</string>
+    <string name="listener_label">Aurora Ring Listener</string>
 
     <!-- Onboarding de permisos -->
     <string name="onboarding_title">Permisos de Aurora Notification</string>
@@ -31,7 +31,7 @@
     <string name="icon_size_value">Icono: %1$d%%</string>
     <string name="btn_random_theme">Combinación aleatoria</string>
     <!-- F10: experiencia Aurora -->
-    <string name="version_codename">Lights dancing in the sky</string>
+    <string name="version_codename">First light over the horizon</string>
     <string name="section_permissions">Permisos</string>
     <string name="section_appearance">Apariencia</string>
     <string name="section_position">Posición</string>
@@ -63,7 +63,7 @@
     <string name="btn_reubicar">Reubicar ring</string>
     <string name="btn_reset_position">Restablecer posición</string>
     <string name="btn_done">Listo</string>
-    <string name="tile_label">Aurora Notification</string>
+    <string name="tile_label">Aurora Ring</string>
     <!-- F17: tile = mostrar/ocultar el ring -->
     <string name="tile_state_visible">Ring visible</string>
     <string name="tile_state_hidden">Ring oculto</string>

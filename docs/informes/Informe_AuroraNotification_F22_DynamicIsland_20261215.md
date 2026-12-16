@@ -108,6 +108,13 @@ Feedback del usuario tras F30:
 - **Arreglo** (`ForegroundAppService`): se copia la captura a un bitmap software `ARGB_8888` antes de muestrear (reciclando ambos) y todo el callback queda envuelto en try/catch — una captura fallida nunca tumba el servicio. El muestreo sigue siendo solo de luminancia en memoria, sin guardar imágenes.
 - **Verificado en el Pixel**: sin entradas en el buffer de crash tras reinstalar, varios cambios de app + modo claro/oscuro sin nuevos fallos, diálogo desaparecido y adaptación al fondo operativa.
 
+## Adenda F33 — Nueva identidad: Aurora Ring (sin publicar todavía)
+
+- **Nombre**: la app pasa a llamarse **Aurora Ring** en todas las superficies (nombre en el lanzador/Ajustes, título de la notificación del servicio, etiqueta del listener y del tile de ajustes rápidos).
+- **Versión en preparación (NO publicada)**: `versionCode 3`, `versionName 0.3.0-beta` con el nombre largamente reservado de la segunda release: ***First light over the horizon*** (la serie poética queda: v0.1.0/v0.2.0-beta = *Lights dancing in the sky*, v0.3.0-beta = *First light over the horizon*). La beta pública sigue siendo la v0.2.0 ya subida; esta build no se ha subido a ningún sitio.
+- **Banner de ajustes sin recorte**: las cabeceras de Ajustes y Reubicar usan `FIT_CENTER` sobre el fondo **totalmente negro** de la pantalla (antes `CENTER_CROP` recortaba la panorámica), con la altura adaptada (190/130 dp). Verificado en el Pixel: bandas de aurora completas sobre negro, título «Aurora Ring» y subtítulo de versión nuevos.
+- **Pendiente de archivos**: las imágenes nuevas aportadas por el usuario en el chat (panorámica del amanecer para el banner e icono «A» arcoíris con anillo) no quedan como archivo accesible desde la sesión; se sustituirán en cuanto el usuario las guarde en el escritorio (como hizo con `whatsapp.png`): el banner reemplazando `res/drawable-nodpi/banner_aurora.png` y el icono regenerando los `mipmap/ic_launcher*` (adaptativo + redondos). Hasta entonces la identidad textual y el marco sin recorte ya están aplicados.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
