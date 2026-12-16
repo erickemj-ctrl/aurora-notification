@@ -101,6 +101,13 @@ Feedback del usuario tras F30:
 - **Adaptación al fondo** (nuevo toggle «Adaptar al fondo», activado por defecto): el servicio de accesibilidad mide la **luminancia media tras el ring** con su captura (`takeScreenshot`, solo al cambiar de app y máx. cada 4 s; la captura se procesa en memoria y se destruye — no se guarda nada) y el ring oscurece sus colores (mezcla 55% hacia tinta oscura) cuando el fondo es claro (umbral 0,62). Verificado en el Pixel forzando modo claro del sistema: sobre fondo blanco el arco pasa a azul oscuro legible; sobre fondos oscuros vuelve a su aspecto normal. Requiere el permiso de accesibilidad ya existente (nuevo atributo `canTakeScreenshot` en su config).
 - Pixel restaurado tras las pruebas (Wi‑Fi reactivado, modo noche automático, batería real).
 
+## Adenda F32 — Crash en bucle corregido (bitmap HARDWARE de la captura de accesibilidad)
+
+- **Síntoma** (reportado por el usuario, con diálogo del sistema «Aurora Notification continúa fallando» en pantalla): el proceso crasheaba en bucle.
+- **Causa**: `sampleRingAreaLuminance` llamaba a `getPixel()` sobre el bitmap devuelto por `Bitmap.wrapHardwareBuffer(...)`, que es `Config#HARDWARE` y no soporta acceso a píxeles → `IllegalStateException` en el hilo principal del servicio de accesibilidad, al instante de cada reinicio (el servicio se reenlazaba y volvía a muestrear).
+- **Arreglo** (`ForegroundAppService`): se copia la captura a un bitmap software `ARGB_8888` antes de muestrear (reciclando ambos) y todo el callback queda envuelto en try/catch — una captura fallida nunca tumba el servicio. El muestreo sigue siendo solo de luminancia en memoria, sin guardar imágenes.
+- **Verificado en el Pixel**: sin entradas en el buffer de crash tras reinstalar, varios cambios de app + modo claro/oscuro sin nuevos fallos, diálogo desaparecido y adaptación al fondo operativa.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

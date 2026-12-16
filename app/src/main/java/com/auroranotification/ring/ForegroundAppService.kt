@@ -43,13 +43,27 @@ class ForegroundAppService : AccessibilityService() {
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor,
                 object : AccessibilityService.TakeScreenshotCallback {
                     override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
-                        val buffer = result.hardwareBuffer ?: return
-                        val bitmap = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
-                        buffer.close()
-                        if (bitmap == null) return
-                        val lum = sampleRingAreaLuminance(bitmap)
-                        bitmap.recycle()
-                        RingEvents.onBackgroundLuminance?.invoke(lum)
+                        var hw: Bitmap? = null
+                        var soft: Bitmap? = null
+                        try {
+                            val buffer = result.hardwareBuffer ?: return
+                            hw = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
+                            buffer.close()
+                            val src = hw ?: return
+                            // F32 fix: getPixel() no soporta Config#HARDWARE (crash en
+                            // bucle). Se copia a un bitmap software ARGB_8888 y se
+                            // procesa ese; cualquier error se traga sin tumbar el servicio.
+                            soft = if (src.config == Bitmap.Config.HARDWARE) {
+                                src.copy(Bitmap.Config.ARGB_8888, false) ?: return
+                            } else src
+                            val lum = sampleRingAreaLuminance(soft)
+                            RingEvents.onBackgroundLuminance?.invoke(lum)
+                        } catch (_: Exception) {
+                            // Nunca tumbar el servicio de accesibilidad por una captura.
+                        } finally {
+                            soft?.let { if (it !== hw) it.recycle() }
+                            hw?.recycle()
+                        }
                     }
 
                     override fun onFailure(errorCode: Int) {}
