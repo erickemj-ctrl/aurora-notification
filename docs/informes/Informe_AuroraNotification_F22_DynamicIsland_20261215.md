@@ -238,6 +238,19 @@ El usuario publicó por su cuenta los anuncios de la 0.3.0 (X/Threads/Telegram) 
 - **Compila** debug + release sin errores. **NO publicado** (ni release ni web): el codename nuevo se verá en la cabecera de ajustes y en *Acerca de* al instalar esta build.
 - **⚠ Sin verificar en dispositivo**: no había ningún teléfono conectado (`adb devices` vacío tras reiniciar el daemon) — queda pendiente instalar en el Pixel y, sobre todo, la verificación de los **3 widgets en el launcher de MIUI** en el Xiaomi (el objetivo de esta fase) hasta que el usuario conecte un equipo.
 
+### Ejecución posterior (el Xiaomi apareció y se completó la fase)
+
+- **0.3.1-beta instalada en el Xiaomi** (release firmada, `install -r` conservó datos) — el verso nuevo se ve en la cabecera: **«v0.3.1-beta · Colors painting the morning»**.
+- **Incidente I-018 (almacén)**: la primera instalación falló con `no room on allowed volumes` — `/data` estaba **al 100% (104 GB de 105 GB, solo 493 MB libres)**. Se limpiaron las capturas temporales nuestras de `/sdcard` y se ejecutó `pm trim-caches 6G` (cachés del sistema, se regeneran solas): liberó ~3,3 GB (3,8 GB libres) y la instalación entró. **No se tocó contenido del usuario.** Recomendación al usuario: necesita liberar espacio en el teléfono (está al borde).
+- **Widgets en MIUI verificados** (objetivo de la fase, hasta ahora pendiente): añadidos los 3 widgets al inicio del Xiaomi desde el selector nativo (la sección «Aurora Ring» queda **al final de la lista** en MIUI 14):
+  - **Ring** (4×1): miniatura fiel + píldoras «🎲 Tema» y «Escena ▸» con el look nuevo. ✅
+  - **Interruptor** (3×1): píldora «Ocultar ring» con halo. ✅
+  - **Acciones** (3×1): «▶/⏸» y «🔦» con el look nuevo. ✅
+  - **Funcional**: tap en «🎲 Tema» aplicó un tema aleatorio (el mini-ring cambió a pista magenta en la captura) y tap en el interruptor cambió el texto a **«Mostrar ring»** (ring oculto); ambos estados restaurados después (tema **Aurora** elegido por el usuario de nuevo, ring visible). Un widget duplicado añadido por taps fallidos de automatización se eliminó con el menú contextual (quedaron exactamente 3).
+  - **Automatización**: las tarjetas del picker no exponen texto en `uiautomator` (bounds cero); se localizaron por coordenadas de las capturas, y el picker **reabre desde arriba** en cada iteración (dos taps cayeron en «Tiempo» antes de acertar).
+- **Incidente I-019 (MIUI)**: durante la sesión, MIUI volvió a **desvincular la accesibilidad** (`enabled_accessibility_services` → `null`) tras reinstalaciones/force-stops; se re-dió de alta y se verificó enlazada en `dumpsys accessibility` («Aurora — detección de apps»). Es la misma naturaleza que el aviso de la sección Permisos.
+- **Sin crashes** en el buffer durante toda la fase. **Pendiente**: verificar la 0.3.1 en el Pixel (no conectado en F49) y los widgets en el launcher del Pixel.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
