@@ -107,6 +107,16 @@ class MainActivity : Activity() {
             textSize = 12f
             setTextColor(RingTheme.current.accent)
             gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(2))
+        })
+        // F38: frase de identidad bajo la versión
+        root.addView(TextView(this).apply {
+            text = getString(R.string.app_tagline)
+            textSize = 11f
+            setTextColor(RingTheme.TEXT_SECONDARY)
+            alpha = 0.75f
+            letterSpacing = 0.04f
+            gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(10))
         })
         // F34: línea degradada animada (muta de color muy despacio)

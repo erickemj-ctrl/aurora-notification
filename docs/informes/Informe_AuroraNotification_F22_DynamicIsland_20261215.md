@@ -146,6 +146,15 @@ Feedback del usuario tras F36: «no puedo dar scroll, me devuelve al principio»
 - **Todo sigue al tema en directo**: mini-cabecera, sliders y títulos de sección/divisores se registran y se re-tiñen en `refreshStates()` al cambiar de tema (antes conservaban el acento de arranque). Verificado en el Pixel con Violeta y Sol (`evidencias/F37_20261216/`).
 - **Dispositivo**: tras las pruebas se restauró el tema **Personalizado** que el usuario tenía activo (preferencia `ring_theme_id=custom` reescrita con la app parada y verificada por lectura; primer intento machacado por el proceso resucitado — incidente I-016 —, segundo con verificación de persistencia correcto), y la accesibilidad quedó reactivada sin force-stop posterior. Sin crashes nuevos en el buffer.
 
+## Adenda F38 — Frase de identidad: «Inspired by iPhone · Designed for Android»
+
+El usuario propuso usar una frase de identidad en la app («Aurora RING Inspired by apple, designed for Android»). Se pulió la redacción (corrección ortográfica y «iPhone» en lugar de «Apple» por precisión — la inspiración es el indicador del iPhone — sin implicar afiliación) y el usuario eligió la versión en inglés para cabecera y Acerca de:
+
+- **Recurso nuevo** `app_tagline` = `Inspired by iPhone · Designed for Android` en `strings.xml`.
+- **Cabecera de Ajustes**: línea pequeña (11sp, gris atenuado, leve tracking) bajo `v0.3.0-beta · First light over the horizon` y sobre la línea degradada animada.
+- **Acerca de**: misma línea bajo la versión; de paso se actualizaron dos literales viejos con el nombre anterior («Aurora Notification») al nombre actual mediante `app_name`.
+- **Verificado en el Pixel** (`evidencias/F38_20261216/`): frase visible en ambas pantallas con el tema de acento aplicado a la versión y la frase en gris sutil. Sin crashes nuevos. (El tema activo en el dispositivo es «Aurora» — elección del usuario entre fases probando las píldoras de F37; la combinación Personalizado sigue guardada en preferencias.)
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

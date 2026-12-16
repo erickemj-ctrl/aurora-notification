@@ -47,7 +47,17 @@ class AboutActivity : Activity() {
             textSize = 12f
             setTextColor(RingTheme.current.accent)
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(6))
+            setPadding(0, 0, 0, dp(2))
+        })
+        // F38: frase de identidad bajo la versión
+        root.addView(TextView(this).apply {
+            text = getString(R.string.app_tagline)
+            textSize = 11f
+            setTextColor(RingTheme.TEXT_SECONDARY)
+            alpha = 0.75f
+            letterSpacing = 0.04f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(8))
         })
         root.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -69,7 +79,7 @@ class AboutActivity : Activity() {
 
         content.addView(card("La serie de versiones") {
             it.addView(body(
-                "Cada versión de Aurora Notification lleva su verso.\n\n" +
+                "Cada versión de " + getString(R.string.app_name) + " lleva su verso.\n\n" +
                 "v0.1.0 — Lights dancing in the sky\n" +
                 "v0.2.0-beta — Lights dancing in the sky (beta)\n" +
                 "v0.3.0-beta — First light over the horizon (próxima versión)"
@@ -100,7 +110,7 @@ class AboutActivity : Activity() {
             it.addView(body(
                 "Apache License 2.0 — puedes usar, modificar y compartir la app " +
                 "respetando la licencia (ver archivo LICENSE del proyecto).\n\n" +
-                "Aurora Notification · Aurora suite · Hecho con cariño."
+                getString(R.string.app_name) + " · Aurora suite · Hecho con cariño."
             ))
         })
         content.addView(Button(this).apply {
