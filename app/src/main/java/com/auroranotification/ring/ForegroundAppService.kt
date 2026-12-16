@@ -35,9 +35,18 @@ class ForegroundAppService : AccessibilityService() {
     override fun onInterrupt() {}
 
     private fun maybeSampleBackground() {
-        if (!RingSettings.adaptiveBackground(this)) return
+        if (!RingSettings.adaptiveBackground(this)) {
+            android.util.Log.d("AuroraSample", "omitido: adaptativo desactivado")
+            return
+        }
         // F39 (batería): sin ring activo u oculto por el usuario, muestrear no sirve.
-        if (!RingOverlayService.isRunning || RingSettings.userHidden(this)) return
+        if (!RingOverlayService.isRunning || RingSettings.userHidden(this)) {
+            android.util.Log.d(
+                "AuroraSample",
+                "omitido: running=${RingOverlayService.isRunning} userHidden=${RingSettings.userHidden(this)}"
+            )
+            return
+        }
         val now = SystemClock.uptimeMillis()
         if (now - lastSampleAt < 8000) return   // F39: 4 s → 8 s (copia/captura es lo caro)
         lastSampleAt = now
@@ -70,25 +79,40 @@ class ForegroundAppService : AccessibilityService() {
                             // F32 fix: getPixel() no soporta Config#HARDWARE (crash en
                             // bucle). Se copia a un bitmap software ARGB_8888 y se
                             // procesa ese; cualquier error se traga sin tumbar el servicio.
+                            // F42: si copiar el recorte falla, se copia la pantalla
+                            // completa (camino F32) antes de rendirse.
                             soft = if (region.config == Bitmap.Config.HARDWARE) {
-                                region.copy(Bitmap.Config.ARGB_8888, false) ?: return
+                                region.copy(Bitmap.Config.ARGB_8888, false)
+                                    ?: if (region !== src) src.copy(Bitmap.Config.ARGB_8888, false) else null
                             } else region
-                            val inRegion = if (region === src) {
+                            if (soft == null) {
+                                android.util.Log.w("AuroraSample", "copia software nula region=${region.config}")
+                                return
+                            }
+                            android.util.Log.d(
+                                "AuroraSample",
+                                "region=${region.width}x${region.height} cfg=${region.config} soft=${soft.width}x${soft.height}"
+                            )
+                            val inRegion = if (region === src || soft.width == src.width) {
                                 sampleRegionLuminance(soft, cx, cy, half)
                             } else {
                                 sampleRegionLuminance(soft, cx - x0, cy - y0, half)
                             }
+                            android.util.Log.d("AuroraSample", "luminance=$inRegion")
                             RingEvents.onBackgroundLuminance?.invoke(inRegion)
                         } catch (_: Exception) {
                             // Nunca tumbar el servicio de accesibilidad por una captura.
                         } finally {
-                            soft?.let { if (it !== hw && it !== region) it.recycle() }
-                            region?.let { if (it !== hw && it !== soft) it.recycle() }
+                            // F42: liberar copia/recorte sin fugas ni dobles recycle
+                            soft?.let { if (it !== hw) runCatching { it.recycle() } }
+                            region?.let { if (it !== hw && it !== soft) runCatching { it.recycle() } }
                             hw?.recycle()
                         }
                     }
 
-                    override fun onFailure(errorCode: Int) {}
+                    override fun onFailure(errorCode: Int) {
+                        android.util.Log.w("AuroraSample", "takeScreenshot fallo error=$errorCode")
+                    }
                 })
         } catch (_: Exception) {
             // Sin captura disponible (pantalla segura, OEM…): el ring sigue normal.

@@ -973,6 +973,10 @@ class MainActivity : Activity() {
             RingOverlayService.start(this)
             refreshStates()
         }
+        // F42 (QA Xiaomi): el servicio arranca en un turno posterior del hilo
+        // principal; sin este refresco, «Ring: detenido» quedaba pegado aunque
+        // el ring estuviera visible. Se repite el refresco a los 700 ms.
+        window.decorView.postDelayed({ refreshStates() }, 700)
         // F15: asegurar que el ring esté visible al abrir la app
         RingEvents.onEnsureVisible?.invoke()
     }
