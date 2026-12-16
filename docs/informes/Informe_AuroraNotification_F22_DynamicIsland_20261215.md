@@ -84,6 +84,15 @@ A petición expresa («elimina todo lo que tenga que ver con el Dynamic Island, 
 - **Bug cazado durante la limpieza**: al ocultar en horizontal, `onEnsureVisible` volvía a mostrar el ring al recrearse la actividad; corregido respetando también la condición de horizontal.
 - **Verificación**: `grep` sin referencias a island en código ni recursos; `:app:assembleDebug` ✅; en el Pixel — ring visible con arco azul + rayo + puntos de colores cargando, **oculto en horizontal y de vuelta en vertical** tras el fix. La investigación F21 y las adendas F22–F27 quedan como histórico (el código de la isla sigue en el historial git si se quiere recuperar).
 
+## Adenda F29 — Glow de carga más sutil + destello suave al completar la vuelta
+
+Feedback del usuario: el glow al cargar se veía exagerado, especialmente al completar una vuelta el segmento viajero.
+
+- **Halo reducido**: alfa pulsante de máx. ~0,85 → **0,16 ± 0,10** y grosor de `stroke+3dp` → `stroke+2dp`, con periodo más lento (sin/620 ms).
+- **Destello al completar la vuelta**: cuando el segmento viajero envuelve (cada 3,24 s), un barrido blanco fino sobre el arco con alfa decreciente 0,20 → 0 en 450 ms (sustituye al pico de glow anterior). El segmento viajero también es más fino y tenue (20°, alfa 0,55).
+- Los puntos de colores al paso del segmento se mantienen (estela de 85°).
+- **Verificado en el Pixel** cargando por USB: halo apenas perceptible alrededor del arco azul, rayo central y puntos encendiéndose en secuencia (ráfaga `70_glow_sutil_*`).
+
 ## Adenda F27 — Adiós píldora horizontal: gota siempre, arriba del todo, icono dentro del círculo
 
 Feedback del usuario tras ver F25/F26 en el Pixel:

@@ -174,6 +174,10 @@ class RingView(context: Context) : View(context) {
 
     // F22b: bucle de animación solo mientras carga (pulso + segmento viajero)
     private var chargingAnimRunning = false
+
+    // F29: control del destello suave al completar cada vuelta
+    private var lastChargeLap = -1
+    private var lapFlashStart = 0L
     private val chargingAnimRunnable = object : Runnable {
         override fun run() {
             if (status.charging) {
@@ -200,6 +204,7 @@ class RingView(context: Context) : View(context) {
             else -> CenterContent.Label(newStatus.networkLabel)
         }
         setCenterContent(content)
+        if (!newStatus.charging) lastChargeLap = -1
         if (newStatus.charging && !chargingAnimRunning) {
             chargingAnimRunning = true
             post(chargingAnimRunnable)
@@ -318,19 +323,32 @@ class RingView(context: Context) : View(context) {
         // F22b: mientras carga el arco cambia a ámbar (si no, color semántico)
         batteryPaint.color = withAlpha(batteryColor(), ringAlpha)
         if (status.charging) {
-            // Glow ámbar pulsante + segmento brillante que recorre el arco
+            // F29: glow sutil (antes exagerado) + destello suave al completar la vuelta
             val now = SystemClock.uptimeMillis()
-            val pulse = 0.45f + 0.4f * sin(now / 420.0).toFloat()
+            val pulse = 0.16f + 0.10f * sin(now / 620.0).toFloat()
             glowPaint.strokeCap = Paint.Cap.ROUND
             glowPaint.color = withAlpha(chargeColor, pulse * ringAlpha)
-            glowPaint.strokeWidth = stroke + dp(3f)
+            glowPaint.strokeWidth = stroke + dp(2f)
             canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
+            // Destello breve al completar cada vuelta del segmento (3,24 s)
+            val lap = (now / 3240).toInt()
+            if (lap != lastChargeLap) {
+                lastChargeLap = lap
+                lapFlashStart = now
+            }
+            val sinceFlash = now - lapFlashStart
+            if (sinceFlash in 0..450) {
+                val fa = 0.20f * (1f - sinceFlash / 450f)
+                glowPaint.color = withAlpha(Color.WHITE, fa * ringAlpha)
+                glowPaint.strokeWidth = stroke * 0.35f
+                canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
+            }
             // F24: el segmento recorre el círculo completo (360°) y
             // al llegar al hueco enciende los puntos uno por uno (abajo).
             val travel = (now / 9f) % 360f
-            glowPaint.color = withAlpha(Color.WHITE, 0.9f * ringAlpha)
-            glowPaint.strokeWidth = stroke * 0.55f
-            canvas.drawArc(rect, arcStart + travel, 26f, false, glowPaint)
+            glowPaint.color = withAlpha(Color.WHITE, 0.55f * ringAlpha)
+            glowPaint.strokeWidth = stroke * 0.45f
+            canvas.drawArc(rect, arcStart + travel, 20f, false, glowPaint)
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
