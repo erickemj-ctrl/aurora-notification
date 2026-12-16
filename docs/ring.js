@@ -28,7 +28,7 @@
   var UNIT = SIZE / 64;                    // baseBoxPx = 64 (unidades de diseño)
   var PCT = 86;                            // batería de la demo
 
-  var STYLES = ["folding", "suave", "circulo", "rebote"];
+  var STYLES = ["folding", "suave", "circulo", "rebote", "giro", "desliza", "onda", "pop"];
 
   /* Temas (colores literales de RingTheme.kt): glifo + rgb de puntos/pista
      (en la app la pista comparte el rgb de dotOn) y su alfa (50 o 60).
@@ -66,7 +66,7 @@
 
   /* Parámetros por estilo — fórmulas literales de RingView.onDraw */
   function params(style, appear) {
-    var p = { sweepIn: 1, ringAlpha: 1, dotsAlpha: 1, iconAlpha: 1, scale: 1, gapClose: 0, seed: false, perDot: false };
+    var p = { sweepIn: 1, ringAlpha: 1, dotsAlpha: 1, iconAlpha: 1, scale: 1, gapClose: 0, seed: false, perDot: false, rotation: 0, transY: 0, waveDot: false };
     if (style === "suave") {
       p.scale = 0.8 + 0.2 * appear;
       p.ringAlpha = appear;
@@ -85,6 +85,30 @@
       p.ringAlpha = Math.min(1, appear * 1.6);
       p.dotsAlpha = appear;
       p.iconAlpha = clamp01((appear - 0.5) / 0.5);
+    } else if (style === "giro") {        // F43: rotación hasta encajar (como la app)
+      p.rotation = (1 - appear) * -150 * Math.PI / 180;
+      p.sweepIn = clamp01(appear / 0.75);
+      p.scale = 0.85 + 0.15 * p.sweepIn;
+      p.ringAlpha = Math.min(1, appear * 1.5);
+      p.dotsAlpha = clamp01((p.sweepIn - 0.5) / 0.5);
+      p.iconAlpha = clamp01((appear - 0.55) / 0.45);
+    } else if (style === "desliza") {     // F43: entra desde arriba
+      p.transY = -(1 - appear) * SIZE * 0.35;
+      p.ringAlpha = Math.min(1, appear * 1.5);
+      p.dotsAlpha = clamp01((appear - 0.35) / 0.5);
+      p.iconAlpha = clamp01((appear - 0.45) / 0.55);
+    } else if (style === "onda") {        // F43: respiración + cascada
+      p.scale = 1 + Math.sin(appear * Math.PI * 2) * (1 - appear) * 0.06;
+      p.ringAlpha = Math.min(1, appear * 2);
+      p.iconAlpha = clamp01((appear - 0.3) / 0.7);
+      p.waveDot = true;
+    } else if (style === "pop") {         // F43: de golpe con overshoot
+      var bounce2 = Math.sin(appear * Math.PI);
+      p.scale = 0.55 + 0.45 * appear + bounce2 * 0.16;
+      p.sweepIn = clamp01(appear / 0.35);
+      p.ringAlpha = Math.min(1, appear * 2.5);
+      p.dotsAlpha = clamp01((appear - 0.2) / 0.5);
+      p.iconAlpha = clamp01((appear - 0.25) / 0.4);
     } else { // folding (unfold)
       p.sweepIn = clamp01(appear / 0.7);
       p.scale = 0.85 + 0.15 * p.sweepIn;
@@ -102,6 +126,8 @@
     ctx.globalAlpha = globalAlpha;
     ctx.translate(C, C);
     ctx.scale(p.scale, p.scale);
+    if (p.rotation) ctx.rotate(p.rotation);
+    if (p.transY) ctx.translate(0, p.transY);
     ctx.translate(-C, -C);
     ctx.lineCap = "round";
 
@@ -135,7 +161,9 @@
     // 3. Puntos de señal — sobre el radio central, en el hueco inferior
     for (var i = 0; i < 4; i++) {
       var a = (60 + i * 20) * Math.PI / 180;
-      var da = p.perDot ? clamp01((p.sweepIn - (0.5 + i * 0.12)) / 0.12) : p.dotsAlpha;
+      var da = p.perDot
+        ? clamp01((p.sweepIn - (0.5 + i * 0.12)) / 0.12)
+        : (p.waveDot ? clamp01((appear - (0.25 + i * 0.11)) / 0.14) : p.dotsAlpha);
       if (da <= 0.01) continue;
       ctx.beginPath();
       ctx.arc(C + ARC_R * Math.cos(a), C + ARC_R * Math.sin(a), DOT_R, 0, Math.PI * 2);

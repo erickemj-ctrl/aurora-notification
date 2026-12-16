@@ -186,6 +186,15 @@ El usuario conectó el Redmi Note 9 Pro (`bab28ac9`, MIUI 14.0.3, API 31) y se r
 - **Ojo MIUI**: el alta de accesibilidad por `settings put` deja **solo** nuestro servicio en la lista de habilitados; si el usuario usaba TalkBack u otro servicio en el Xiaomi, debe reactivarlo en Ajustes > Accesibilidad (no se restauró automáticamente porque añadir servicios a ciegas podría activar TalkBack sin querer).
 - Capturas en `evidencias/F41_Xiaomi_20261216/` (01–17). Sin crashes en el buffer. Queda sin verificar en MIUI: widgets en el launcher de MIUI (no colocados) y el tile en uso normal a largo plazo (presencia en el panel depende de que el usuario lo añada).
 
+## Adenda F43 — Preparación de la release 0.3.0-beta y página rehecha (SIN publicar)
+
+A petición del usuario: preparar la segunda release y rehacer la web, **dejándole verla antes de subir nada**. Nada se ha subido a GitHub en esta fase.
+
+- **APK firmado listo**: `beta/aurora-ring-0.3.0-beta.apk` (8,38 MB) desde `assembleRelease` con la clave beta; verificado con `apksigner` (esquema v2 ✔), `aapt` confirma `versionCode 3 / versionName 0.3.0-beta` y etiqueta «Aurora Ring». El `.apk` está en `.gitignore` (como la 0.2.0): vive en la carpeta `beta/` local. Actualiza sobre la 0.2.0 conservando datos (misma firma).
+- **`beta/` al día**: `CHANGELOG.md` con la sección 0.3.0 (identidad, ajustes nuevos, De un vistazo, animaciones, adaptativo, inglés en la app, QA Pixel+Xiaomi) y la 0.2.0/0.1.0 debajo; `GUIA_TESTER.md` reescrita (qué probar: clima opcional, fondo claro, súper lenta, idioma, batería, MIUI); `README.md` con el APK nuevo en la tabla.
+- **Página rehecha** (`docs/`): marca Aurora Ring en todo (título, meta/OG/Twitter, favicon y logo nuevos desde `Iconos/icono_aurora_ring.png`, hero con la panorámica nueva y el logo, frase *Inspired by iPhone · Designed for Android* como tagline, verso *v0.3.0-beta · First light over the horizon*), **canvas del hero con las 8 animaciones** (Giro/Desliza/Onda/Pop implementadas en `ring.js` con las mismas fórmulas que la app), tarjetas nuevas (Destellos útiles, Se adapta al fondo), sección de capturas con imágenes reales de F39/F40/F41 (settings Pixel, animaciones, Xiaomi), privacidad honesta («Sin Internet por defecto… solo si activas el clima»), OG regenerado (1200×630 con logo+frase), y botón de descarga apuntando a `releases/tag/v0.3.0-beta` (404 hasta publicar, esperado en la vista previa).
+- **Vista previa**: página abierta en el navegador en local (sin errores de consola ni desbordamiento horizontal; ES/EN conmutando bien). Queda en `docs/index.html` para que el usuario la revise y pida ajustes **antes** de cualquier publicación.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
