@@ -211,6 +211,13 @@ Con la aprobación del usuario («Publicala»), se publicó la segunda release. 
 - **Web publicada**: push `f9a2fa3..afba5a7` a `main` del remoto solo con los cambios de F43/F44 (index/i18n/styles/ring/live-ring, imágenes nuevas y borrado de las capturas viejas, beta/*.md y README). GitHub Pages sirvió la versión nueva a la segunda comprobación (`Aurora Ring` + «First light over the horizon» en el HTML en vivo). El `main` local **no** se empujó.
 - **Textos de anuncio preparados** (sin publicar): `beta/anuncio-0.3.0.md` con el hilo de X/Twitter (6 tuits), la publicación de Threads y el mensaje de Telegram, listos para copiar/pegar con los enlaces definitivos. Se avisa en el propio archivo de no usar el `poster-aurora.gif` antiguo (lleva el nombre anterior).
 
+## Adenda F46 — Banner de publicaciones 1600×900
+
+Petición del usuario tras publicar: una imagen tipo banner para acompañar las publicaciones de X, Threads y Telegram.
+
+- **`beta/banner-0.3.0.jpg`** (1600×900, 16:9, ~178 KB): panorámica nueva a sangre completa con velos oscuros para legibilidad, logo Aurora Ring a la derecha, pastilla «v0.3.0-beta · First light over the horizon», título, frase *Inspired by iPhone · Designed for Android*, línea degradada y titulares «Vistazos · 8 animaciones · Carga azul · 10 temas», más la URL de la web abajo a la izquierda. Composición por código (GDI+) en dos pasadas: la primera reveló un solape del texto de destacados con el logo y una costura del velo horizontal; corregido reduciendo la fuente y extendiendo el degradado a todo el ancho, y retirando la sombra cuadrada del logo. Verificado visualmente.
+- El archivo de anuncios (`beta/anuncio-0.3.0.md`) ahora sugiere este banner como imagen principal de las publicaciones. Sin publicar nada nuevo en redes (textos e imagen quedan preparados para que el usuario los lance cuando quiera).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
