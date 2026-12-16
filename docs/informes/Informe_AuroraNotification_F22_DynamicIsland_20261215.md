@@ -73,6 +73,16 @@ Nueva opción **Modo de visualización** en Apariencia (Ring ⇄ Dynamic Island)
 - **Verificado en el Pixel**: compacta arriba alineada con la cámara (rayo dentro del mini-círculo, segmento en marcha, sin Wi‑Fi), expandida con rayo dentro del círculo grande («Batería · 68% · Conectado», botones ▶/Linterna) y colapso por pulsación larga. Capturas `40`–`42` en `evidencias/F22_20261215/`.
 - El Pixel queda en modo isla, posición barra, tamaño normal (preferencias de las pruebas restauradas a valores por defecto salvo el modo).
 
+## Adenda F27 — Adiós píldora horizontal: gota siempre, arriba del todo, icono dentro del círculo
+
+Feedback del usuario tras ver F25/F26 en el Pixel:
+
+- **Fuera la isla horizontal**: el estado compacto ya no dibuja la píldora (ni siquiera en centro); la isla es **siempre la gota vertical** saliendo del módulo de cámara. La tarjeta expandida se mantiene (mantener pulsado).
+- **Arriba del todo**: en modo «En la barra» la ventana va a **y=0** y el círculo de la gota se centra a 17 dp del borde superior, alineado con el recorte real — la gota *sale* del módulo en vez de quedar debajo de la barra. (En «Debajo de la barra» cuelga justo bajo los insets.)
+- **Sin puntos**: eliminada la fila de puntos de colores del cuerpo de la gota (la animación de carga queda en el mini-arco con glow + segmento viajero + rayo dentro del círculo; el % solo si está activado).
+- **Sin burbuja separada**: eliminada la burbuja minimal; el icono de notificación cambia **dentro del círculo** como en el ring, con la misma prioridad: *notificación > rayo (carga) > nota (música) > etiqueta de red > lente*. La gota solo se extiende al cargar (para ver la animación), con el cuerpo acortado (18→48 dp).
+- **Verificado en el Pixel**: gota centrada arriba del todo con el ⚡ azul dentro del círculo y el segmento en marcha; notificación de prueba (`cmd notification post`) mostrada **dentro** del círculo sobre el arco de carga; expandida/colapsada siguen funcionando. Capturas `60`–`61`.
+
 ## Adenda F26 — Isla especial Android: anclaje a la cámara, sin Wi‑Fi, gota lateral y menú en Reubicar
 
 - **Prompt entregado al usuario** para generar el SVG con ChatGPT (tres teléfonos, gota en centro/derecha/izquierda, grupos `pos-center/right/left`). El ZIP recibido (`Island/aurora_svgs.zip`) se convirtió a vector drawable de Android (`res/drawable/island_positions.xml`, mismos ids de grupo); los SVG originales quedan en `Island/svgs/`.

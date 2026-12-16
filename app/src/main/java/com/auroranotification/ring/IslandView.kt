@@ -107,7 +107,7 @@ class IslandView(context: Context) : View(context) {
         prevCharging = s.charging
         if (s.charging && !wasCharging) triggerChargingAlert()
         // F26: la gota se extiende solo al cargar o sonar mÃºsica
-        val wantExt = s.charging || s.musicPlaying
+        val wantExt = s.charging // F27: la gota se extiende solo al cargar
         if (wantExt != dropletExtended) {
             dropletExtended = wantExt
             requestLayout()
@@ -187,8 +187,8 @@ class IslandView(context: Context) : View(context) {
         // en la zona transparente alrededor de la pÃ­ldora.
         val desiredH = when {
             expanded -> dp(196f).toInt()
-            dropletMode && dropletFrac > 0.05f -> dp(124f).toInt()
-            else -> dp(64f).toInt()
+            dropletFrac > 0.05f -> dp(104f).toInt()
+            else -> dp(56f).toInt()
         }
         setMeasuredDimension(
             resolveSize(desiredW, widthSpec),
@@ -241,37 +241,13 @@ class IslandView(context: Context) : View(context) {
 
         val cy = rect.centerY()
         if (e < 0.6f) {
-            if (dropletMode) {
-                drawDroplet(canvas, (1f - e).coerceIn(0f, 1f))
-            } else {
-                drawCamera(canvas, rect.centerX(), cy, (1f - e).coerceIn(0f, 1f))
-                drawCompact(canvas, rect, (1f - e).coerceIn(0f, 1f))
-            }
+            // F27: la isla compacta es siempre la gota (la píldora horizontal se retira)
+            drawDroplet(canvas, (1f - e).coerceIn(0f, 1f))
         }
         if (a > 0.02f && e < 0.05f) drawAlert(canvas, rect, a)
         if (e > 0.02f) drawExpanded(canvas, rect, e.coerceIn(0f, 1f), t)
 
-        // Minimal: burbuja separada con el icono de la app que notificÃ³
-        val icon = status.notificationIcon
-        if (icon != null && e < 0.5f) {
-            val br = dp(19f)
-            val bcx = rect.right + br + dp(8f)
-            if (bcx + br <= w) {
-                val brect = RectF(bcx - br, cy - br, bcx + br, cy + br)
-            bubbleRect.set(brect)
-                fillPaint.color = Color.BLACK
-                fillPaint.alpha = ((1f - e) * 255).toInt()
-                canvas.drawOval(brect, fillPaint)
-                strokePaint.alpha = (0.35f * (1f - e) * 255).toInt()
-                canvas.drawOval(brect, strokePaint)
-                canvas.save()
-                val clip = android.graphics.Path().apply { addCircle(bcx, cy, br - dp(2f), Path.Direction.CW) }
-                canvas.clipPath(clip)
-                val src = android.graphics.Rect(0, 0, icon.width, icon.height)
-                canvas.drawBitmap(icon, src, RectF(bcx - br, cy - br, bcx + br, cy + br), fillPaint.apply { alpha = ((1f - e) * 255).toInt() })
-                canvas.restore()
-            }
-        }
+        // F27: sin burbuja separada — el icono de notificación va dentro del círculo (como el ring)
     }
 
     private fun withAlpha(color: Int, frac: Float): Int =
@@ -292,9 +268,9 @@ class IslandView(context: Context) : View(context) {
     private fun drawDroplet(canvas: Canvas, alphaF: Float) {
         val t = RingTheme.current
         val cx = if (holeLocalX.isNaN()) measuredWidth / 2f else holeLocalX
-        val cyC = dp(25f)
+        val cyC = dp(17f) // F27: el círculo abraza la lente pegado arriba del todo
         val r = dp(21f)
-        val ext = dp(20f) + (dp(72f) - dp(20f)) * dropletFrac
+        val ext = dp(18f) + (dp(48f) - dp(18f)) * dropletFrac
         val bottom = cyC + ext
         pillRect.set(cx - r, cyC - r, cx + r, bottom)
 
@@ -338,36 +314,44 @@ class IslandView(context: Context) : View(context) {
             strokePaint.strokeWidth = dp(3.4f)
             canvas.drawArc(arcRectD, -90f, 360f * status.batteryPct / 100f, false, strokePaint)
         }
-        if (status.charging) {
-            drawBoltPath(canvas, cx, cyC, arcR * 0.62f, withAlpha(arcCol, alphaF))
-        } else {
-            drawCamera(canvas, cx, cyC, alphaF)
+        // F27: dentro del círculo manda el icono como en el ring (sin burbuja aparte):
+        // notificación > rayo (carga) > nota (música) > etiqueta de red > lente
+        val notifIcon = status.notificationIcon
+        when {
+            notifIcon != null -> {
+                val ir = arcR * 0.78f
+                canvas.save()
+                val clip = Path().apply { addCircle(cx, cyC, ir, Path.Direction.CW) }
+                canvas.clipPath(clip)
+                fillPaint.color = withAlpha(Color.WHITE, alphaF)
+                canvas.drawBitmap(
+                    notifIcon,
+                    android.graphics.Rect(0, 0, notifIcon.width, notifIcon.height),
+                    RectF(cx - ir, cyC - ir, cx + ir, cyC + ir),
+                    fillPaint
+                )
+                canvas.restore()
+            }
+            status.charging -> drawBoltPath(canvas, cx, cyC, arcR * 0.62f, withAlpha(arcCol, alphaF))
+            status.musicPlaying -> drawNoteGlyph(canvas, cx, cyC, dp(0.8f), withAlpha(Color.WHITE, alphaF))
+            !status.onWifi -> {
+                textPaint.textSize = dp(10f)
+                textPaint.color = withAlpha(Color.WHITE, alphaF)
+                textPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText(status.networkLabel, cx, cyC - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
+                textPaint.textAlign = Paint.Align.LEFT
+            }
+            else -> drawCamera(canvas, cx, cyC, alphaF)
         }
 
-        // Cuerpo: puntos de colores (cargando) o nota (mÃºsica)
-        if (dropletFrac > 0.05f) {
-            if (status.musicPlaying) {
-                drawNoteGlyph(canvas, cx, cyC + dp(38f), dp(0.95f), withAlpha(Color.WHITE, alphaF))
-            } else if (status.charging) {
-                val now = SystemClock.uptimeMillis()
-                val active = ((now / 450) % 4).toInt()
-                val dy = cyC + dp(34f)
-                for (i in 0..3) {
-                    val dotCx = cx + (i - 1.5f) * dp(11f)
-                    val on = i == active
-                    fillPaint.color = if (on) withAlpha(chargeDotColors[i], alphaF)
-                        else withAlpha(Color.WHITE, 0.25f * alphaF)
-                    val rr = dp(3.2f) * if (on) 1.3f else 1f
-                    canvas.drawCircle(dotCx, dy, rr, fillPaint)
-                }
-                if (showBatteryPct) {
-                    textPaint.textSize = dp(11f)
-                    textPaint.color = withAlpha(Color.WHITE, alphaF)
-                    textPaint.textAlign = Paint.Align.CENTER
-                    canvas.drawText("${status.batteryPct}%", cx, cyC + dp(52f), textPaint)
-                    textPaint.textAlign = Paint.Align.LEFT
-                }
-            }
+        // F27: sin puntos — el cuerpo extendido solo muestra el % al cargar
+        if (dropletFrac > 0.05f && status.charging && showBatteryPct) {
+            textPaint.textSize = dp(12f)
+            textPaint.color = withAlpha(Color.WHITE, alphaF * dropletFrac)
+            textPaint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            textPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText("${status.batteryPct}%", cx, cyC + dp(36f), textPaint)
+            textPaint.textAlign = Paint.Align.LEFT
         }
     }
 

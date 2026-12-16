@@ -297,7 +297,7 @@ class RingOverlayService : Service() {
         val view = islandView ?: return
         val params = islandParams ?: return
         val camPos = RingSettings.islandCamPos(this)
-        view.dropletMode = camPos != RingSettings.ISLAND_CAM_CENTER
+        view.dropletMode = true // F27: la isla compacta es siempre la gota
         val screenW = resources.displayMetrics.widthPixels
         val cutRect = runCatching {
             windowManager.currentWindowMetrics.windowInsets.displayCutout
@@ -322,7 +322,8 @@ class RingOverlayService : Service() {
             }.getOrDefault(0)
             maxOf(dp(6), topInset + dp(2))
         } else {
-            (anchorY - (dp(25) * view.scaleFactor).toInt()).coerceAtLeast(0)
+            // F27: arriba del todo (y=0): la gota emerge del módulo de cámara
+            0
         }
         view.holeLocalX = (anchorX - params.x).toFloat()
         runCatching { windowManager.updateViewLayout(view, params) }
