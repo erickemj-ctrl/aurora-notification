@@ -282,6 +282,19 @@ object RingSettings {
         prefs(context).edit().putString(KEY_ISLAND_POSITION, value).apply()
     }
 
+    // ---- F26: posición de la cámara (centro / derecha / izquierda) ----
+    private const val KEY_ISLAND_CAM_POS = "ring_island_campos"
+    const val ISLAND_CAM_CENTER = "center"
+    const val ISLAND_CAM_RIGHT = "right"
+    const val ISLAND_CAM_LEFT = "left"
+
+    fun islandCamPos(context: Context): String =
+        prefs(context).getString(KEY_ISLAND_CAM_POS, ISLAND_CAM_CENTER) ?: ISLAND_CAM_CENTER
+
+    fun setIslandCamPos(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_ISLAND_CAM_POS, value).apply()
+    }
+
     private const val KEY_ISLAND_SCALE = "ring_island_scale"
     const val ISLAND_SCALE_S = 0.85f
     const val ISLAND_SCALE_M = 1f

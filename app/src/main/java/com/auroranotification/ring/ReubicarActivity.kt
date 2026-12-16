@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.hypot
@@ -104,12 +105,81 @@ class ReubicarActivity : Activity() {
                 ).show()
             }
         })
+        // F26: sección solo para la isla — posición de la cámara del teléfono.
+        // El SVG (island_positions) se sustituirá por el diseño final del usuario.
+        root.addView(TextView(this).apply {
+            text = "Dynamic Island"
+            textSize = 18f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(RingTheme.current.accent)
+            setPadding(0, dp(20), 0, dp(4))
+        })
+        root.addView(TextView(this).apply {
+            text = "¿Dónde está la cámara de tu teléfono? La isla se ajustará a esa posición: píldora centrada o gota vertical desde el módulo."
+            textSize = 13f
+            alpha = 0.8f
+            setPadding(0, 0, 0, dp(10))
+        })
+        root.addView(ImageView(this).apply {
+            setImageResource(R.drawable.island_positions)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(110)
+            )
+        })
+        val camCenterBtn = Button(this).apply { text = "Centro" }
+        val camRightBtn = Button(this).apply { text = "Derecha" }
+        val camLeftBtn = Button(this).apply { text = "Izquierda" }
+        fun refreshCamButtons() {
+            val pos = RingSettings.islandCamPos(this@ReubicarActivity)
+            val selC = pos == RingSettings.ISLAND_CAM_CENTER
+            val selR = pos == RingSettings.ISLAND_CAM_RIGHT
+            val selL = pos == RingSettings.ISLAND_CAM_LEFT
+            camCenterBtn.setBackgroundColor(if (selC) RingTheme.current.accent else Color.rgb(45, 55, 70))
+            camRightBtn.setBackgroundColor(if (selR) RingTheme.current.accent else Color.rgb(45, 55, 70))
+            camLeftBtn.setBackgroundColor(if (selL) RingTheme.current.accent else Color.rgb(45, 55, 70))
+            camCenterBtn.setTextColor(if (selC) Color.BLACK else Color.WHITE)
+            camRightBtn.setTextColor(if (selR) Color.BLACK else Color.WHITE)
+            camLeftBtn.setTextColor(if (selL) Color.BLACK else Color.WHITE)
+        }
+        camCenterBtn.setOnClickListener {
+            RingSettings.setIslandCamPos(this@ReubicarActivity, RingSettings.ISLAND_CAM_CENTER)
+            RingEvents.onSettingsChanged?.invoke(); refreshCamButtons()
+        }
+        camRightBtn.setOnClickListener {
+            RingSettings.setIslandCamPos(this@ReubicarActivity, RingSettings.ISLAND_CAM_RIGHT)
+            RingEvents.onSettingsChanged?.invoke(); refreshCamButtons()
+        }
+        camLeftBtn.setOnClickListener {
+            RingSettings.setIslandCamPos(this@ReubicarActivity, RingSettings.ISLAND_CAM_LEFT)
+            RingEvents.onSettingsChanged?.invoke(); refreshCamButtons()
+        }
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(10), 0, 0)
+            addView(camCenterBtn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(camRightBtn, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ).apply { marginStart = dp(8) })
+            addView(camLeftBtn, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ).apply { marginStart = dp(8) })
+        })
+        refreshCamButtons()
+        root.addView(TextView(this).apply {
+            text = "En los laterales, la isla cuelga como una gota desde la cámara, solo lo necesario para ver la animación de carga."
+            textSize = 12f
+            alpha = 0.7f
+            setPadding(0, dp(8), 0, dp(14))
+        })
+
         root.addView(Button(this).apply {
             text = getString(R.string.btn_done)
             setOnClickListener { finish() }
         })
 
-        setContentView(root)
+        // F26: la pantalla crece con la sección de isla → scrollable
+        setContentView(ScrollView(this).apply { addView(root) })
     }
 
     override fun onResume() {

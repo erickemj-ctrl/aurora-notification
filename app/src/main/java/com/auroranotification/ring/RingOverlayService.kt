@@ -289,14 +289,30 @@ class RingOverlayService : Service() {
         mainHandler.post(scheduleTick)
     }
 
-    /** F23/F25: recoloca la isla según el ajuste:
-     *  - "En la barra": alineada con el módulo de cámara real (su centro
-     *    coincide con el del recorte/punch-hole, quedando detrás de él).
-     *  - "Debajo de la barra": justo bajo los insets de sistema/cámara. */
+    /** F23/F25/F26: recoloca la isla según posición (barra/debajo) y cámara
+     *  elegida (centro/derecha/izquierda). En la barra se ancla al centro del
+     *  recorte real (o a la fracción lateral elegida) para quedar detrás del
+     *  módulo de cámara; la vista recibe holeLocalX para dibujar la gota. */
     private fun applyIslandPosition() {
         val view = islandView ?: return
         val params = islandParams ?: return
-        if (RingSettings.islandPosition(this) == RingSettings.ISLAND_POS_BELOW) {
+        val camPos = RingSettings.islandCamPos(this)
+        view.dropletMode = camPos != RingSettings.ISLAND_CAM_CENTER
+        val screenW = resources.displayMetrics.widthPixels
+        val cutRect = runCatching {
+            windowManager.currentWindowMetrics.windowInsets.displayCutout
+                ?.boundingRects?.maxByOrNull { it.width() * it.height() }
+        }.getOrNull()
+        val anchorX = when (camPos) {
+            RingSettings.ISLAND_CAM_RIGHT -> (screenW * 0.92f).toInt()
+            RingSettings.ISLAND_CAM_LEFT -> (screenW * 0.08f).toInt()
+            else -> cutRect?.centerX() ?: screenW / 2
+        }
+        val anchorY = cutRect?.centerY() ?: dp(17)
+        val vw = view.width.takeIf { it > 0 } ?: islandDesiredWidthPx(view)
+        params.gravity = Gravity.TOP or Gravity.START
+        params.x = (anchorX - vw / 2).coerceAtLeast(0)
+        params.y = if (RingSettings.islandPosition(this) == RingSettings.ISLAND_POS_BELOW) {
             val topInset = runCatching {
                 windowManager.currentWindowMetrics.windowInsets
                     .getInsets(
@@ -304,25 +320,11 @@ class RingOverlayService : Service() {
                             android.view.WindowInsets.Type.displayCutout()
                     ).top
             }.getOrDefault(0)
-            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            params.x = 0
-            params.y = maxOf(dp(6), topInset + dp(2))
+            maxOf(dp(6), topInset + dp(2))
         } else {
-            val cutRect = runCatching {
-                windowManager.currentWindowMetrics.windowInsets.displayCutout
-                    ?.boundingRects?.maxByOrNull { it.width() * it.height() }
-            }.getOrNull()
-            if (cutRect != null) {
-                val vw = view.width.takeIf { it > 0 } ?: islandDesiredWidthPx(view)
-                params.gravity = Gravity.TOP or Gravity.START
-                params.x = (cutRect.centerX() - vw / 2).coerceAtLeast(0)
-                params.y = (cutRect.centerY() - (dp(25) * view.scaleFactor).toInt()).coerceAtLeast(0)
-            } else {
-                params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                params.x = 0
-                params.y = dp(2)
-            }
+            (anchorY - (dp(25) * view.scaleFactor).toInt()).coerceAtLeast(0)
         }
+        view.holeLocalX = (anchorX - params.x).toFloat()
         runCatching { windowManager.updateViewLayout(view, params) }
     }
 
