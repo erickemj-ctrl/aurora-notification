@@ -286,6 +286,21 @@ Idea del usuario («bien loca»): mientras suena música, un segundo ring aparec
   - Sin crashes; música del usuario devuelta a **pausada** (su estado original).
 - **Notas**: con los gestos del ring desactivados (F16c) la ventana es no-tocable y el ring de multimedia también es decorativo (consistente con el ajuste). La vista previa de Ajustes no muestra el ring de multimedia (es estado del servicio). El comando `media dispatch` ya no existe en Android 17; se reanudó con `KEYCODE_MEDIA_PLAY`. **I-019 se repitió** tras la instalación (accesibilidad → null): re-dada de alta y enlazada. **No probado en Xiaomi** (no conectado) ni con posiciones personalizadas cerca del borde inferior (el clamp está implementado pero sin captura).
 
+## Adenda F52 — Iconos convencionales + puntos de skip (⏮/⏭) al mantener pulsado
+
+Feedback del usuario sobre F51: (a) los iconos invertidos — **sonando = ⏸, parado = ▶** (el toque sigue comportándose igual: alterna reproducción); (b) al **mantener pulsado** el ring de media bajan **dos puntos más** desde sus huecos del ring principal y se colocan **debajo** del ring de media como controles de retroceder/adelantar; al dejar de presionar **vuelven a su posición original**.
+
+- **Implementación**: `setMediaPlayingIcon` invierte el mapeo (⏸ mientras suena, ▶ parado, con el mismo morph de 280 ms). Pulsación larga de 480 ms en la zona del ring de media (con háptica) → `showSkipDots()`: los puntos **índices 1 y 3** (80° y 120°) bajan con easing de gravedad (300 ms) a una fila a 14 dp bajo el ring de media; mientras tanto el ring principal deja sus huecos. **Uso con un dedo**: deslizar el dedo sobre un punto y **soltar encima** → `onSkip` → `skipToNext()/skipToPrevious()` de la sesión (controlador refactorizado `mediaController()` compartido con `toggleMedia`). Al soltar siempre: vuelta con smoothstep (300 ms) y la ventana colapsa.
+- **Bug encontrado y corregido**: la ventana **recortaba la fila de skip** (la altura solo incluía gap + ring de media); se diagnosticó con la captura de mitad de gesto donde el ring principal mostraba **un solo punto** (la revelación corría, pero los puntos bajos quedaban fuera de la ventana). `mediaExtraPx()` ahora incluye la fila de skip mientras exista, con `requestLayout()` al mostrar y al terminar el repliegue.
+- **Corrección de coordenadas**: la pantalla del Pixel es 1080×**2340** (no 2400) y la ventana del overlay resultó más ancha que la vista — las posiciones reales medidas **píxel a píxel** de la captura: puntos skip en **(911, 350)** y **(984, 350)**, centro del ring de media **(948, 267)**. Con esas coordenadas el gesto acierta.
+- **Verificado en el Pixel con Spotify** (`evidencias/F52_20261216/`):
+  - Iconos: **⏸ con música sonando** (captura 01) y **▶ tras pausar con un toque** (zoom 04) — `dumpsys` en `PAUSED(2)`. ✅
+  - Mantener → **dos puntos visibles debajo** del ring de media con la ventana crecida (captura 02, píxeles medidos). ✅
+  - Deslizar-soltar sobre el punto derecho → **skip real**: `active item id` **72 → 73** durante el gesto (la canción iba por el segundo 54: imposible final natural). ✅
+  - Tras soltar: **puntos de vuelta** en sus huecos del principal (3 visibles + el2 con el ring de media) y ventana colapsada (zoom 03). ✅
+  - **Sin crashes**; música del usuario dejada en **pausada**; I-019 otra vez tras instalar → accesibilidad re-dada de alta y enlazada.
+- **Notas de automatización**: `input motionevent` no resultó fiable para esta ventana (no disparaba el gesto completo); se usó `input swipe` en segundo plano (mantener-deslizar-soltar), que replica el dedo real. Spotify FREE a veces procesa los cambios de pista con retardo: la verificación se hizo comparando `active item id` con espera de 6 s.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

@@ -258,6 +258,15 @@ class RingOverlayService : Service() {
         // F51: toque en el ring de multimedia = play/pausa (el icono ▶/⏸
         // se actualiza solo cuando la sesión cambia de estado)
         view.onMediaTap = { haptic(); toggleMedia() }
+        // F52: mantener pulsado → bajan los dos puntos; soltar encima = saltar pista
+        view.onSkip = { next ->
+            haptic()
+            runCatching {
+                val c = mediaController()
+                if (next) c?.transportControls?.skipToNext()
+                else c?.transportControls?.skipToPrevious()
+            }
+        }
         // F13: entrada animada — el ring se desdobla desde un punto
         view.setRingVisible(false, animated = false)
         view.setRingVisible(true, animated = true)
@@ -670,10 +679,13 @@ class RingOverlayService : Service() {
         quickView = null
     }
 
-    private fun toggleMedia() {
-        val ctrl = trackedControllers.firstOrNull {
+    private fun mediaController(): MediaController? =
+        trackedControllers.firstOrNull {
             it.playbackState?.state == PlaybackState.STATE_PLAYING
         } ?: trackedControllers.firstOrNull()
+
+    private fun toggleMedia() {
+        val ctrl = mediaController()
         runCatching {
             if (ctrl?.playbackState?.state == PlaybackState.STATE_PLAYING) {
                 ctrl.transportControls?.pause()

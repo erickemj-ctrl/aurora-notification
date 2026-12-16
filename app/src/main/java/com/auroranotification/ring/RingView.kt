@@ -111,7 +111,7 @@ class RingView(context: Context) : View(context) {
     private var mediaAppear = 0f        // 0..1 despliegue del ring de media
     private var dotDrop = 0f            // 0..1 recorrido del punto (1 = ya en el ring de media)
     private var dotTraveling = false    // el punto fuente (índice 2) está ausente del ring principal
-    private var mediaIconIsPlay = true  // ▶ reproduciendo · ⏸ pausado
+    private var mediaIconIsPlay = false // F52: ▶ = PAUSADO (toca para reproducir) · ⏸ = SONANDO
     private var mediaIconPrev: Boolean? = null
     private var mediaIconTransition = 1f
     private var mediaAnimator: ValueAnimator? = null
@@ -127,7 +127,15 @@ class RingView(context: Context) : View(context) {
     }
 
     /** Altura extra que aporta el ring de media (para el clamp de posición). */
-    fun mediaExtraPx(): Float = if (mediaActive) dp(10f) + ringSizePx * 0.56f else 0f
+    fun mediaExtraPx(): Float {
+        if (!mediaActive) return 0f
+        val base = dp(10f) + ringSizePx * 0.56f
+        // F52: mientras la fila de skip exista, la ventana crece para no recortarla
+        val skipRow = if (skipRevealed || skipDrop > 0f) {
+            dp(14f) + 2f * (ringSizePx * 0.055f)
+        } else 0f
+        return base + skipRow
+    }
 
     /**
      * F51 — Aparece el ring de multimedia: UNO de los puntos del ring principal
@@ -221,12 +229,91 @@ class RingView(context: Context) : View(context) {
 
     /** F51: icono del ring de media — ▶ mientras reproduce, ⏸ al pausar (morph 280 ms). */
     private fun setMediaPlayingIcon(playing: Boolean) {
-        if (playing == mediaIconIsPlay) return
+        // F52: icono convencional — ⏸ mientras suena, ▶ cuando está parado
+        val showsPlay = !playing
+        if (showsPlay == mediaIconIsPlay) return
         mediaIconPrev = mediaIconIsPlay
-        mediaIconIsPlay = playing
+        mediaIconIsPlay = showsPlay
         mediaIconTransition = 0f
         mediaIconAnimator.cancel()
         mediaIconAnimator.start()
+    }
+
+    // ---------- F52: puntos de skip (⏮/⏭) que bajan al mantener pulsado ----------
+    private var skipDrop = 0f            // 0..1 recorrido de los dos puntos de skip
+    private var skipRevealed = false     // true mientras los puntos están bajos/animándose
+    private var skipAnimator: ValueAnimator? = null
+    private var mediaLongPressFired = false
+    var onSkip: ((next: Boolean) -> Unit)? = null   // true = siguiente · false = anterior
+
+    private val mediaLongPressRunnable = Runnable {
+        mediaLongPressFired = true
+        performHaptic()
+        showSkipDots()
+    }
+
+    /** Bajan los dos puntos restantes (índices 1 y 3) hasta debajo del ring de media. */
+    private fun showSkipDots() {
+        if (skipRevealed) return
+        skipRevealed = true
+        requestLayout()   // F52: la ventana crece con la fila de skip (no recortar)
+        skipAnimator?.cancel()
+        skipAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 300
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                skipDrop = t * t   // caída con gravedad
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    /** Al soltar: los puntos vuelven volando a sus huecos del ring principal. */
+    private fun hideSkipDots() {
+        if (!skipRevealed) return
+        skipAnimator?.cancel()
+        skipAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 300
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                val s = t * t * (3f - 2f * t)   // smoothstep de vuelta
+                skipDrop = 1f - s
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    skipDrop = 0f
+                    skipRevealed = false
+                    requestLayout()   // F52: la ventana colapsa sin la fila de skip
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    /** Geometría de los dos puntos de skip (posición final, coordenadas de vista). */
+    private fun skipTargets(): Pair<Pair<Float, Float>, Pair<Float, Float>> {
+        val msz = ringSizePx * 0.56f
+        val mcx = ringSizePx / 2f
+        val mcy = ringSizePx + dp(10f) + msz / 2f
+        val r = ringSizePx * 0.055f
+        val y = mcy + msz / 2f + dp(14f) + r
+        return Pair(Pair(mcx - msz * 0.62f, y), Pair(mcx + msz * 0.62f, y))
+    }
+
+    /** Devuelve -1 (anterior), +1 (siguiente) si (x,y) está sobre un punto de skip. */
+    private fun skipHitTest(x: Float, y: Float): Int {
+        val (l, r) = skipTargets()
+        val hit = ringSizePx * 0.055f * 2.4f
+        val dl = (x - l.first).let { it * it } + (y - l.second).let { it * it }
+        if (dl <= hit * hit) return -1
+        val dr = (x - r.first).let { it * it } + (y - r.second).let { it * it }
+        if (dr <= hit * hit) return 1
+        return 0
     }
 
     private var longPressFired = false
@@ -252,12 +339,34 @@ class RingView(context: Context) : View(context) {
         // F37: sin callbacks (p. ej. la vista previa en Ajustes) no se consumen
         // los toques — así el scroll de la pantalla nunca se queda agarrotado
         // al empezarlo sobre el ring de preview.
-        if (onTap == null && onLongPress == null && onMediaTap == null) return super.onTouchEvent(event)
-        // F51: la zona inferior de la ventana pertenece al ring de multimedia
-        // (se consume sin disparar los gestos del ring principal).
+        if (onTap == null && onLongPress == null && onMediaTap == null && onSkip == null) return super.onTouchEvent(event)
+        // F51/F52: la zona inferior de la ventana pertenece al ring de multimedia.
+        // - Táp corto: play/pausa. - Mantener: bajan los dos puntos de skip;
+        //   soltando encima de uno se salta la pista y vuelven a su sitio.
         if (mediaActive && event.y >= ringSizePx - dp(6f)) {
             when (event.actionMasked) {
-                android.view.MotionEvent.ACTION_UP -> onMediaTap?.invoke()
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    mediaLongPressFired = false
+                    postDelayed(mediaLongPressRunnable, 480)
+                    return true
+                }
+                android.view.MotionEvent.ACTION_MOVE -> return true
+                android.view.MotionEvent.ACTION_UP -> {
+                    removeCallbacks(mediaLongPressRunnable)
+                    if (skipRevealed) {
+                        val hit = skipHitTest(event.x, event.y)
+                        hideSkipDots()
+                        if (hit != 0) onSkip?.invoke(hit > 0)
+                    } else if (!mediaLongPressFired) {
+                        onMediaTap?.invoke()
+                    }
+                    return true
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    removeCallbacks(mediaLongPressRunnable)
+                    if (skipRevealed) hideSkipDots()
+                    return true
+                }
             }
             return true
         }
@@ -604,8 +713,10 @@ class RingView(context: Context) : View(context) {
         // 3. Puntos de señal — en "Folding" aparecen uno a uno
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
-            // F51: el punto 2 es el que "baja" a formar el ring de multimedia
+            // F51: el punto 2 es el que "baja" a formar el ring de multimedia;
+            // F52: al mantener pulsado, los puntos 1 y 3 también bajan (skip)
             if (dotTraveling && i == 2) continue
+            if (skipRevealed && (i == 1 || i == 3)) continue
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
@@ -714,6 +825,26 @@ class RingView(context: Context) : View(context) {
             // Icono ▶/⏸ con morph de280 ms
             if (iconAlpha > 0.01f) drawMediaIcon(canvas, mcx, mcy, msz, iconAlpha)
             canvas.restore()
+        }
+
+        // F52: los dos puntos de skip bajan desde sus huecos (índices 1 y 3)
+        // hasta una fila debajo del ring de media; al soltar, vuelven volando.
+        if (skipDrop > 0f) {
+            val stroke = ringSizePx * strokeRatio
+            val arcR = ringSizePx / 2f - stroke / 2f
+            val r = ringSizePx * 0.055f
+            val (tl, tr) = skipTargets()
+            val angles = doubleArrayOf(80.0, 120.0)
+            val targets = arrayOf(tl, tr)
+            dotPaint.color = adaptColor(t.dotOn)
+            for (k in 0..1) {
+                val rad = Math.toRadians(angles[k])
+                val sx = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
+                val sy = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+                val x = sx + (targets[k].first - sx) * skipDrop
+                val y = sy + (targets[k].second - sy) * skipDrop
+                canvas.drawCircle(x, y, r, dotPaint)
+            }
         }
     }
 
