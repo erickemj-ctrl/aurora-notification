@@ -31,7 +31,11 @@
   function smooth(t) { return t * t * (3 - 2 * t); }
 
   /* ---------- Aro completo (estado estable de la app) ---------- */
-  function drawRingBase() {
+  // F44: estado de carga (arco azul + glow pulsante + segmento viajero que
+  // enciende los puntos, como en la app: chargeColor rgb(56,189,248)).
+  var CHARGE_BLUE = "56,189,248";
+  var CHARGE_DOT_RGB = ["56,189,248", "45,212,191", "74,222,128", "250,204,21"];
+  function drawRingBase(charging, now) {
     ctx.beginPath();
     ctx.arc(C, C, ARC_R, ARC_START, ARC_START + ARC_SWEEP);
     ctx.strokeStyle = "rgba(255,255,255,0.235)";
@@ -39,19 +43,70 @@
     ctx.lineCap = "round";
     ctx.stroke();
 
+    var sweep = ARC_SWEEP * PCT / 100;
+    if (charging) {
+      var pulse = 0.16 + 0.10 * Math.sin(now / 620);
+      ctx.beginPath();
+      ctx.arc(C, C, ARC_R, ARC_START, ARC_START + sweep);
+      ctx.strokeStyle = "rgba(" + CHARGE_BLUE + "," + pulse.toFixed(3) + ")";
+      ctx.lineWidth = STROKE + SIZE * 0.03;
+      ctx.stroke();
+      // Segmento viajero blanco (20°) recorriendo el círculo completo
+      var travel = ((now / 9) % 360) * Math.PI / 180;
+      ctx.beginPath();
+      ctx.arc(C, C, ARC_R, ARC_START + travel, ARC_START + travel + 20 * Math.PI / 180);
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = STROKE * 0.45;
+      ctx.stroke();
+    }
+
     ctx.beginPath();
-    ctx.arc(C, C, ARC_R, ARC_START, ARC_START + ARC_SWEEP * PCT / 100);
-    ctx.strokeStyle = "#50dc82";
+    ctx.arc(C, C, ARC_R, ARC_START, ARC_START + sweep);
+    ctx.strokeStyle = charging ? "rgb(" + CHARGE_BLUE + ")" : "#50dc82";
     ctx.lineWidth = STROKE;
     ctx.stroke();
 
+    var travelDeg = (now / 9) % 360;
+    var headDeg = ((-210.8 + travelDeg) % 360 + 360) % 360;
     for (var i = 0; i < 4; i++) {
-      var a = (60 + i * 20) * Math.PI / 180;
+      var angleDeg = 60 + i * 20;
+      var a = angleDeg * Math.PI / 180;
       ctx.beginPath();
       ctx.arc(C + ARC_R * Math.cos(a), C + ARC_R * Math.sin(a), DOT_R, 0, Math.PI * 2);
-      ctx.fillStyle = i < 3 ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.235)";
+      if (charging) {
+        // Estela tras la cabeza del segmento (85°, curva fuerte, como la app)
+        var behind = ((headDeg - angleDeg) % 360 + 360) % 360;
+        var inten = behind < 85 ? Math.pow(1 - behind / 85, 0.7) : 0;
+        if (inten > 0) {
+          var cc = CHARGE_DOT_RGB[i].split(",").map(Number);
+          var mix = cc.map(function (v) { return Math.round(255 + (v - 255) * inten); });
+          ctx.fillStyle = "rgba(" + mix.join(",") + "," + Math.max(i < 3 ? 0.95 : 0.235, inten).toFixed(3) + ")";
+        } else {
+          ctx.fillStyle = i < 3 ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.235)";
+        }
+      } else {
+        ctx.fillStyle = i < 3 ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.235)";
+      }
       ctx.fill();
     }
+  }
+
+  /* F44: rayo de carga central (misma ruta que drawBolt de la app) */
+  function drawBolt(now) {
+    var pulse = 0.92 + 0.08 * Math.sin(now / 380);
+    ctx.save();
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = "rgb(" + CHARGE_BLUE + ")";
+    ctx.beginPath();
+    ctx.moveTo(2.2 * UNIT, -11 * UNIT);
+    ctx.lineTo(-4.2 * UNIT, 1.5 * UNIT);
+    ctx.lineTo(-0.6 * UNIT, 1.5 * UNIT);
+    ctx.lineTo(-2.2 * UNIT, 11 * UNIT);
+    ctx.lineTo(5.2 * UNIT, -2 * UNIT);
+    ctx.lineTo(1.4 * UNIT, -2 * UNIT);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   /* ---------- Centros (caja de diseño 64, como en la app) ---------- */
@@ -173,8 +228,8 @@
   }
 
   var CAPTIONS = {
-    es: ["Wi‑Fi conectado", "Música sonando", "Notificación · WhatsApp", "Red móvil · 4G", "Ajustes"],
-    en: ["Wi‑Fi connected", "Music playing", "Notification · WhatsApp", "Mobile network · 4G", "Settings"]
+    es: ["Wi‑Fi conectado", "Música sonando", "Notificación · WhatsApp", "Red móvil · 4G", "Ajustes", "Cargando ⚡"],
+    en: ["Wi‑Fi connected", "Music playing", "Notification · WhatsApp", "Mobile network · 4G", "Settings", "Charging ⚡"]
   };
   var lang = "en"; // F19i: por defecto, inglés
   try {
@@ -187,7 +242,8 @@
     { draw: drawNote },
     { draw: drawWhatsApp },
     { draw: drawLabel },
-    { draw: drawGear }
+    { draw: drawGear },
+    { draw: drawBolt }
   ];
 
   var idx = 0;          // estado actual (completo)
@@ -200,7 +256,7 @@
 
   function frame(now, prevIdx, nextIdx, t) {
     ctx.clearRect(0, 0, SIZE, SIZE);
-    drawRingBase();
+    drawRingBase(nextIdx === 5 || prevIdx === 5, now);   // F44: aro de carga
 
     ctx.save();
     ctx.translate(C, C);
