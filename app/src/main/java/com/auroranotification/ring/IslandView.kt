@@ -55,7 +55,8 @@ class IslandView(context: Context) : View(context) {
     private val handler = Handler(Looper.getMainLooper())
     private val eqRunnable = object : Runnable {
         override fun run() {
-            if (status.musicPlaying) {
+            // F25: el bucle corre con música (ecualizador) o cargando (animación del mini-arco)
+            if (status.musicPlaying || status.charging) {
                 invalidate()
                 handler.postDelayed(this, 80)
             } else {
@@ -98,7 +99,7 @@ class IslandView(context: Context) : View(context) {
         status = s
         prevCharging = s.charging
         if (s.charging && !wasCharging) triggerChargingAlert()
-        if (s.musicPlaying && !eqRunning) {
+        if ((s.musicPlaying || s.charging) && !eqRunning) {
             eqRunning = true
             handler.post(eqRunnable)
         }
@@ -266,19 +267,39 @@ class IslandView(context: Context) : View(context) {
         val cy = rect.centerY()
         val centerX = rect.centerX()
 
-        // Leading: mini arco de batería
+        // Leading: mini arco de batería (+ glow/segmento viajero/rayo mientras carga)
         val arcCx = rect.left + dp(21f)
         val arcR = dp(9.5f)
+        val arcRectL = RectF(arcCx - arcR, cy - arcR, arcCx + arcR, cy + arcR)
+        val arcCol = if (status.charging) Color.rgb(56, 189, 248)
+            else RingTheme.batteryColorFor(status.batteryPct)
         strokePaint.color = withAlpha(t.batteryTrack, alphaF)
         strokePaint.strokeWidth = dp(3.2f)
         strokePaint.strokeCap = Paint.Cap.ROUND
-        canvas.drawArc(RectF(arcCx - arcR, cy - arcR, arcCx + arcR, cy + arcR), -90f, 360f, false, strokePaint)
+        canvas.drawArc(arcRectL, -90f, 360f, false, strokePaint)
+        if (status.charging) {
+            // Glow azul pulsante bajo el arco (como en el ring)
+            val now = SystemClock.uptimeMillis()
+            val pulse = 0.45f + 0.4f * sin(now / 420.0).toFloat()
+            strokePaint.color = withAlpha(arcCol, pulse * alphaF)
+            strokePaint.strokeWidth = dp(5.4f)
+            canvas.drawArc(arcRectL, -90f, 360f * status.batteryPct / 100f, false, strokePaint)
+            strokePaint.strokeWidth = dp(3.2f)
+        }
         if (status.batteryPct > 0) {
-            // F22b/F24: mini arco azul mientras carga (igual que el ring)
-            val arcCol = if (status.charging) Color.rgb(56, 189, 248)
-                else RingTheme.batteryColorFor(status.batteryPct)
             strokePaint.color = withAlpha(arcCol, alphaF)
-            canvas.drawArc(RectF(arcCx - arcR, cy - arcR, arcCx + arcR, cy + arcR), -90f, 360f * status.batteryPct / 100f, false, strokePaint)
+            strokePaint.strokeWidth = dp(3.2f)
+            canvas.drawArc(arcRectL, -90f, 360f * status.batteryPct / 100f, false, strokePaint)
+        }
+        if (status.charging) {
+            // Segmento viajero sobre el mini arco + rayo dentro del círculo
+            val now = SystemClock.uptimeMillis()
+            val travel = (now / 9f) % 360f
+            strokePaint.color = withAlpha(Color.WHITE, 0.9f * alphaF)
+            strokePaint.strokeWidth = dp(1.8f)
+            canvas.drawArc(arcRectL, -90f + travel, 50f, false, strokePaint)
+            strokePaint.strokeWidth = dp(3.2f)
+            drawBoltPath(canvas, arcCx, cy, arcR * 0.62f, withAlpha(arcCol, alphaF))
         }
         var leadEnd = arcCx + arcR
         if (showBatteryPct) {
@@ -292,11 +313,10 @@ class IslandView(context: Context) : View(context) {
 
         // Trailing: música (nota) o Wi‑Fi o etiqueta de red
         val trailCx = (centerX + dp(16f) + rect.right - dp(14f)) / 2f
+        // F25: sin icono Wi-Fi (la barra del sistema ya lo muestra)
         if (status.musicPlaying) {
             drawNoteGlyph(canvas, trailCx, cy, dp(0.95f), withAlpha(Color.WHITE, alphaF))
-        } else if (status.onWifi) {
-            drawWifiGlyph(canvas, trailCx, cy, dp(0.62f), withAlpha(Color.WHITE, alphaF))
-        } else {
+        } else if (!status.onWifi) {
             textPaint.textSize = dp(12f)
             textPaint.color = withAlpha(Color.WHITE, alphaF)
             textPaint.textAlign = Paint.Align.CENTER
@@ -340,6 +360,10 @@ class IslandView(context: Context) : View(context) {
             else RingTheme.batteryColorFor(status.batteryPct)
         strokePaint.color = withAlpha(expCol, e)
         canvas.drawArc(RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR), -90f, 360f * status.batteryPct / 100f, false, strokePaint)
+        // F25: rayo dentro del círculo grande mientras carga
+        if (status.charging) {
+            drawBoltPath(canvas, ringCx, cy, ringR * 0.55f, withAlpha(expCol, e))
+        }
 
         // Textos centrales
         val tx = ringCx + ringR + dp(16f)
@@ -348,7 +372,7 @@ class IslandView(context: Context) : View(context) {
         canvas.drawText("Batería · ${status.batteryPct}%", tx, cy - dp(4f), textPaint)
         textPaintNormal.textSize = dp(12f)
         textPaintNormal.color = withAlpha(Color.rgb(159, 176, 196), e)
-        val net = if (status.onWifi) "Wi‑Fi" else "Red ${status.networkLabel}"
+        val net = if (status.onWifi) "Conectado" else "Red ${status.networkLabel}"
         canvas.drawText(net, tx, cy + dp(16f), textPaintNormal)
 
         // Música arriba a la derecha
@@ -377,6 +401,22 @@ class IslandView(context: Context) : View(context) {
         textPaint.textAlign = Paint.Align.CENTER
         canvas.drawText(label, r.centerX(), r.centerY() - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
         textPaint.textAlign = Paint.Align.LEFT
+    }
+
+    /** F25: rayo de carga centrado en (cx,cy) con semialtura halfH. */
+    private fun drawBoltPath(canvas: Canvas, cx: Float, cy: Float, halfH: Float, color: Int) {
+        val u = halfH / 11f
+        val path = Path().apply {
+            moveTo(cx + 2.2f * u, cy - 11f * u)
+            lineTo(cx - 4.2f * u, cy + 1.5f * u)
+            lineTo(cx - 0.6f * u, cy + 1.5f * u)
+            lineTo(cx - 2.2f * u, cy + 11f * u)
+            lineTo(cx + 5.2f * u, cy - 2f * u)
+            lineTo(cx + 1.4f * u, cy - 2f * u)
+            close()
+        }
+        fillPaint.color = color
+        canvas.drawPath(path, fillPaint)
     }
 
     private fun drawWifiGlyph(canvas: Canvas, cx: Float, cy: Float, u: Float, color: Int) {

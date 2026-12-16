@@ -281,6 +281,7 @@ class RingOverlayService : Service() {
         islandParams = params
         windowAttached = true
         applyIslandPosition()
+        view.post { applyIslandPosition() } // F25: reajusta ya medida (centro del recorte)
         view.update(buildStatus())
         view.setRingVisible(false, animated = false)
         view.setRingVisible(true, animated = true)
@@ -288,14 +289,14 @@ class RingOverlayService : Service() {
         mainHandler.post(scheduleTick)
     }
 
-    /** F23: recoloca la isla según el ajuste: pegada arriba ("en la barra")
-     *  o justo debajo de la barra de estado/cámara (como hasta ahora). */
+    /** F23/F25: recoloca la isla según el ajuste:
+     *  - "En la barra": alineada con el módulo de cámara real (su centro
+     *    coincide con el del recorte/punch-hole, quedando detrás de él).
+     *  - "Debajo de la barra": justo bajo los insets de sistema/cámara. */
     private fun applyIslandPosition() {
         val view = islandView ?: return
         val params = islandParams ?: return
-        params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        params.x = 0
-        params.y = if (RingSettings.islandPosition(this) == RingSettings.ISLAND_POS_BELOW) {
+        if (RingSettings.islandPosition(this) == RingSettings.ISLAND_POS_BELOW) {
             val topInset = runCatching {
                 windowManager.currentWindowMetrics.windowInsets
                     .getInsets(
@@ -303,11 +304,34 @@ class RingOverlayService : Service() {
                             android.view.WindowInsets.Type.displayCutout()
                     ).top
             }.getOrDefault(0)
-            maxOf(dp(6), topInset + dp(2))
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.x = 0
+            params.y = maxOf(dp(6), topInset + dp(2))
         } else {
-            dp(2)
+            val cutRect = runCatching {
+                windowManager.currentWindowMetrics.windowInsets.displayCutout
+                    ?.boundingRects?.maxByOrNull { it.width() * it.height() }
+            }.getOrNull()
+            if (cutRect != null) {
+                val vw = view.width.takeIf { it > 0 } ?: islandDesiredWidthPx(view)
+                params.gravity = Gravity.TOP or Gravity.START
+                params.x = (cutRect.centerX() - vw / 2).coerceAtLeast(0)
+                params.y = (cutRect.centerY() - (dp(25) * view.scaleFactor).toInt()).coerceAtLeast(0)
+            } else {
+                params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                params.x = 0
+                params.y = dp(2)
+            }
         }
         runCatching { windowManager.updateViewLayout(view, params) }
+    }
+
+    /** Ancho deseado de la ventana de la isla (misma fórmula que onMeasure). */
+    private fun islandDesiredWidthPx(view: IslandView): Int {
+        val density = resources.displayMetrics.density
+        val desired = 400f * density * view.scaleFactor
+        val maxW = resources.displayMetrics.widthPixels - 16f * density * view.scaleFactor
+        return minOf(desired, maxW).toInt()
     }
 
     /** F23: activa/apaga la escucha de rotación (modo horizontal visible). */
