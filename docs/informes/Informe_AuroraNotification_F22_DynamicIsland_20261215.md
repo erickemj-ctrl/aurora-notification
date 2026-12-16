@@ -25,12 +25,22 @@ Nueva opción **Modo de visualización** en Apariencia (Ring ⇄ Dynamic Island)
 | Prueba | Estado |
 |---|---|
 | `:app:assembleDebug` compila | ✅ `BUILD SUCCESSFUL` |
-| Revisión estática (medida de ventana, paso de toques fuera de la píldora, ciclo de vida attach/detach, cambio de modo en vivo, callbacks) | ✅ realizada |
-| **En dispositivo** (compacta, expandir con mantener, botones, burbuja, alerta de carga, vuelta a Ring) | ⏳ **Pendiente**: sin dispositivos conectados en el momento de la entrega (`adb devices` vacío, sin emuladores). Se ejecutará en cuanto se conecte el Pixel/Xiaomi; la beta pública publicada **no** se ha tocado (el APK de `beta/` sigue siendo la v0.2.0 de F20). |
+| Revisión estática (medida de ventana, paso de toques fuera de la píldora, ciclo de vida attach/detach, cambio de modo en vivo, callbacks) | ✅ realizada (detectó y corrigió el bloqueo de toques en zona transparente: ahora atraviesan fuera de píldora/burbuja) |
+| **En dispositivo — Pixel 7 Pro** (instalación sobre la misma clave conservando datos y preferencias) | ✅ **Completada** (ver detalle abajo) |
+| Alerta de carga de la isla | ✅ simulada con `dumpsys battery set usb 0/1` (con AC no saltaba: el USB físico la enmascara) |
+| Animación de carga del ring (F22b) | ✅ arco ámbar + rayo central tras morph, en su Pixel cargando por USB |
+
+### Detalle de la batería en el Pixel
+- Selector de modo en Apariencia → al tocar **Dynamic Island** la ventana del ring se sustituye en vivo por la isla (sin reiniciar servicio ni perder estado).
+- **Compacta**: mini-arco ámbar (cargando), lente central, Wi‑Fi a la derecha y **burbuja minimal** con el icono de una notificación real de Ajustes.
+- **Expandida**: mantener pulsado en la píldora abre la tarjeta (Batería 42% · Wi‑Fi, botones Reproducir/Linterna); el botón Linterna responde sin crash; mantener de nuevo colapsa. *Bug cazado por la prueba*: la primera versión no expandía (el callback de long-press no estaba conectado en el servicio); corregido en `IslandView` (la isla se expande a sí misma) y reverificado.
+- **Alerta**: al simular la conexión USB, la píldora se expandió con ⚡ «Cargando · 43%» y volvió sola.
+- **Vuelta a Ring**: el selector restaura el anillo al instante; con el cargador puesto se ven el arco ámbar y el rayo central (tras el morph desde el icono de notificación).
+- Incidencia menor de pruebas (no de la app): los gestos estaban desactivados en el Pixel (`NOT_TOUCHABLE`), lo que impedía expandir; se reactivaron desde la propia UI y el cambio en vivo (`applyTouchMode`) funcionó sobre la isla.
 
 ## 4. Estado final
-- Código completo y compilando; **verificación en dispositivo pendiente de conexión** (declarado explícitamente).
-- **Veredicto propuesto: IMPLEMENTADA, verificación en dispositivo pendiente.** Próximo paso sugerido: conectar el Pixel para la batería de pruebas de la isla y, si todo pasa, preparar la siguiente release (`v0.3.0`?) actualizando el asset de la beta o creando una nueva.
+- **Verificado en dispositivo (Pixel)**: isla compacta/expandida/minimal/alerta, botones, cambio de modo en vivo y animación de carga del ring.
+- La beta pública publicada (v0.2.0) **no se ha tocado**: el APK de `beta/` sigue siendo el de F20. Próximo paso sugerido: preparar la siguiente release (`v0.3.0`?) con isla + carga, actualizando el asset o creando release nueva, cuando el usuario lo autorice.
 
 ## Adenda F22b — El ring reacciona al cargador (feedback del usuario)
 

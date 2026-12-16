@@ -408,7 +408,9 @@ class IslandView(context: Context) : View(context) {
     private val longPressRunnable = Runnable {
         longPressFired = true
         performHaptic()
-        if (expanded) toggleExpanded() else onLongPress?.invoke()
+        // La isla se expande/colapsa a sí misma (el callback queda para usos futuros)
+        toggleExpanded()
+        onLongPress?.invoke()
     }
 
     private fun performHaptic() {
