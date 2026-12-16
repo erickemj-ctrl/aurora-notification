@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
@@ -32,6 +33,10 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Servicio en primer plano que mantiene el ring visible sobre las apps (F1).
@@ -55,6 +60,27 @@ class RingOverlayService : Service() {
     // F23: ocultar en horizontal (rotación de pantalla vía DisplayListener)
     private var displayListener: DisplayManager.DisplayListener? = null
     private var isLandscape = false
+
+    // F30: modo vistazo (destellos) + cuenta atrás
+    private var lastGlanceAt = 0L
+    private var glanceRotation = 0
+    private var prevPctSvc = 100
+    private var prevChargingSvc = false
+    private var countdownEndAt = 0L
+
+    private val countdownRunnable = object : Runnable {
+        override fun run() {
+            if (SystemClock.uptimeMillis() < countdownEndAt) {
+                publish()
+                mainHandler.postDelayed(this, 250)
+            } else {
+                countdownEndAt = 0L
+                publish()
+                haptic()
+                triggerGlance("done", "¡Listo!")
+            }
+        }
+    }
 
     private var batteryReceiver: BroadcastReceiver? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -121,6 +147,9 @@ class RingOverlayService : Service() {
         // F18: acciones rápidas invocadas desde el widget del escritorio.
         RingEvents.onQuickMedia = { mainHandler.post { haptic(); toggleMedia() } }
         RingEvents.onQuickTorch = { mainHandler.post { haptic(); toggleTorch() } }
+        RingEvents.onQuickCountdown = {
+            mainHandler.post { startCountdown(RingSettings.countdownMinutes(this)) }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -134,6 +163,7 @@ class RingOverlayService : Service() {
         attachRing()
         registerSources()
         updateLandscapeListener()
+        maybeFetchWeather()
         // F17: el tile/widget puede arrancar el servicio para aplicar el
         // estado de visibilidad actual (mostrar/ocultar manual).
         mainHandler.post { applyForeground(currentForegroundPkg) }
@@ -150,6 +180,8 @@ class RingOverlayService : Service() {
         RingEvents.onEnsureVisible = null
         RingEvents.onQuickMedia = null
         RingEvents.onQuickTorch = null
+        RingEvents.onQuickCountdown = null
+        mainHandler.removeCallbacks(countdownRunnable)
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(scheduleTick)
         displayListener?.let {
@@ -278,6 +310,7 @@ class RingOverlayService : Service() {
     /** F15: aplica en vivo tamaño, escala y animación configurados. */
     private fun applyRingSize() {
         updateLandscapeListener()
+        maybeFetchWeather()
         val view = ringView ?: return
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
         view.glyphScaleFactor = RingSettings.glyphScale(this)
@@ -543,6 +576,7 @@ class RingOverlayService : Service() {
     private val scheduleTick = object : Runnable {
         override fun run() {
             mainHandler.postDelayed(this, 60_000L)
+            maybeTriggerScheduledGlance()
             val hideForUser = RingSettings.userHidden(this@RingOverlayService) ||
                 (RingSettings.hideInLandscape(this@RingOverlayService) && isLandscape)
             val hideForDnd = RingSettings.inDndWindow(this@RingOverlayService)
@@ -576,6 +610,7 @@ class RingOverlayService : Service() {
             },
             onMedia = { haptic(); toggleMedia() },
             onTorch = { haptic(); toggleTorch() },
+            onCountdown = { haptic(); startCountdown(RingSettings.countdownMinutes(this)) },
             onClose = { hideQuickActions() }
         )
         val params = WindowManager.LayoutParams(
@@ -660,11 +695,98 @@ class RingOverlayService : Service() {
         signalLevel = signalLevel,
         musicPlaying = musicPlaying,
         notificationIcon = notifIcon,
+        countdownRemainingMs = if (countdownEndAt > SystemClock.uptimeMillis())
+            countdownEndAt - SystemClock.uptimeMillis() else 0L,
     )
 
     private fun publish() {
         val status = buildStatus()
+        // F30: momentos especiales (destellos al conectar, 100% y batería baja)
+        if (RingSettings.glanceMoments(this)) {
+            when {
+                status.charging && status.batteryPct >= 100 && prevPctSvc < 100 ->
+                    triggerGlance("full", "100%")
+                status.charging && !prevChargingSvc ->
+                    triggerGlance("charging", "${status.batteryPct}%")
+                !status.charging && status.batteryPct <= 20 && prevPctSvc > 20 ->
+                    triggerGlance("low", "${status.batteryPct}%")
+            }
+        }
+        prevChargingSvc = status.charging
+        prevPctSvc = status.batteryPct
         ringView?.let { it.post { it.update(status) } }
+    }
+
+    // ---------- F30: modo vistazo (destellos breves) ----------
+
+    private fun glanceAllowedHere(): Boolean =
+        windowAttached &&
+            !RingSettings.userHidden(this) &&
+            !(RingSettings.hideInLandscape(this) && isLandscape) &&
+            !RingSettings.inDndWindow(this) &&
+            !(RingSettings.autoHideEnabled(this) &&
+                RingSettings.hiddenApps(this).contains(currentForegroundPkg))
+
+    private fun triggerGlance(kind: String, text: String) {
+        if (!glanceAllowedHere()) return
+        val view = ringView ?: return
+        if (view.isGlanceActive()) return
+        lastGlanceAt = SystemClock.uptimeMillis()
+        view.showGlance(kind, text)
+    }
+
+    private fun maybeTriggerScheduledGlance() {
+        val clockOn = RingSettings.glanceClock(this)
+        val weatherOn = RingSettings.glanceWeather(this)
+        if (!clockOn && !weatherOn) return
+        val now = SystemClock.uptimeMillis()
+        val intervalMs = RingSettings.glanceIntervalMin(this).toLong() * 60_000L
+        if (now - lastGlanceAt < intervalMs) return
+        lastGlanceAt = now // se reintenta en el siguiente intervalo si no toca mostrar
+        if (!glanceAllowedHere()) return
+        val rot = glanceRotation++
+        if (weatherOn && rot % 2 == 1) {
+            maybeFetchWeather()
+            val temp = RingSettings.weatherTemp(this)
+            val code = RingSettings.weatherCode(this)
+            if (temp.isFinite() && code >= 0) {
+                triggerGlance(WeatherNow.kindForCode(code), "${temp.roundToInt()}°")
+                return
+            }
+        }
+        if (clockOn) {
+            val alarmAt = nextAlarmMillis()
+            val hhmm = SimpleDateFormat("HH:mm", Locale.getDefault())
+            if (alarmAt > 0 && rot % 2 == 0) {
+                triggerGlance("alarm", hhmm.format(Date(alarmAt)))
+            } else {
+                triggerGlance("clock", hhmm.format(Date(System.currentTimeMillis())))
+            }
+        }
+    }
+
+    /** Próxima alarma vía broadcast pegajoso NEXT_ALARM (literales: sin constantes ocultas). */
+    private fun nextAlarmMillis(): Long = runCatching {
+        val intent = registerReceiver(null, IntentFilter("android.app.action.NEXT_ALARM"))
+        intent?.getLongExtra("alarm_time", 0L) ?: 0L
+    }.getOrDefault(0L)
+
+    private fun maybeFetchWeather() {
+        if (!RingSettings.glanceWeather(this)) return
+        val stale = SystemClock.uptimeMillis() - RingSettings.weatherFetchedAt(this) > 50 * 60_000L ||
+            RingSettings.weatherCode(this) < 0
+        if (!stale) return
+        val loc = WeatherNow.lastLocation(this) ?: return
+        WeatherNow.fetch(loc.first, loc.second) { temp, code ->
+            RingSettings.setWeatherCache(this, temp, code, SystemClock.uptimeMillis())
+        }
+    }
+
+    private fun startCountdown(minutes: Int) {
+        countdownEndAt = SystemClock.uptimeMillis() + minutes * 60_000L
+        mainHandler.removeCallbacks(countdownRunnable)
+        mainHandler.post(countdownRunnable)
+        publish()
     }
 
     // ---------- Notificación del servicio en primer plano ----------

@@ -268,6 +268,69 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_HIDE_LANDSCAPE, value).apply()
     }
 
+    // ---- F30: modo vistazo (destellos breves en el centro del ring) ----
+    private const val KEY_GLANCE_CLOCK = "ring_glance_clock"
+    private const val KEY_GLANCE_WEATHER = "ring_glance_weather"
+    private const val KEY_GLANCE_MOMENTS = "ring_glance_moments"
+    private const val KEY_GLANCE_INTERVAL = "ring_glance_interval_min"
+    private const val KEY_COUNTDOWN_MIN = "ring_countdown_minutes"
+    private const val KEY_W_TEMP = "ring_weather_temp"
+    private const val KEY_W_CODE = "ring_weather_code"
+    private const val KEY_W_AT = "ring_weather_at"
+
+    fun glanceClock(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GLANCE_CLOCK, true)
+
+    fun setGlanceClock(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GLANCE_CLOCK, value).apply()
+    }
+
+    fun glanceWeather(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GLANCE_WEATHER, false)
+
+    fun setGlanceWeather(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GLANCE_WEATHER, value).apply()
+    }
+
+    fun glanceMoments(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GLANCE_MOMENTS, true)
+
+    fun setGlanceMoments(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GLANCE_MOMENTS, value).apply()
+    }
+
+    fun glanceIntervalMin(context: Context): Int =
+        prefs(context).getInt(KEY_GLANCE_INTERVAL, 60)
+
+    fun setGlanceIntervalMin(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_GLANCE_INTERVAL, value).apply()
+    }
+
+    fun countdownMinutes(context: Context): Int =
+        prefs(context).getInt(KEY_COUNTDOWN_MIN, 5)
+
+    fun setCountdownMinutes(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_COUNTDOWN_MIN, value).apply()
+    }
+
+    fun weatherTemp(context: Context): Float =
+        prefs(context).getFloat(KEY_W_TEMP, Float.NaN)
+
+    fun weatherCode(context: Context): Int =
+        prefs(context).getInt(KEY_W_CODE, -1)
+
+    /** Marca de tiempo (uptime) de la última lectura del clima. */
+    fun weatherFetchedAt(context: Context): Long =
+        prefs(context).getLong(KEY_W_AT, 0L)
+
+    fun setWeatherCache(context: Context, tempC: Float, code: Int, atUptime: Long) {
+        prefs(context).edit()
+            .putFloat(KEY_W_TEMP, tempC)
+            .putInt(KEY_W_CODE, code)
+            .putLong(KEY_W_AT, atUptime)
+            .apply()
+    }
+
     // ---- F16: escenas (presets) ----
 
     /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */

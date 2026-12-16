@@ -2,7 +2,8 @@
 <!-- AURORA NOTIFICATION — manifiesto (F1B)
      Permisos: overlay + notificación del servicio en primer plano + estado
      de red/telefonía para el ring + listener de notificaciones (F2).
-     SIN permiso INTERNET (REQ-007). -->
+     INTERNET/ubicación SOLO para el clima opcional del modo vistazo (F30,
+     apagado por defecto; la app funciona igual sin ellos). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Dibujar el ring sobre otras apps -->
@@ -22,6 +23,10 @@
     <!-- F16: linterna (acciones rápidas) y feedback háptico -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- F30: clima del modo vistazo (SOLO si el usuario lo activa) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- F3: reinicio del ring tras el arranque -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

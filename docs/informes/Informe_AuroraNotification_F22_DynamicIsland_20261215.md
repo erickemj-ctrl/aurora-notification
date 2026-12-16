@@ -91,6 +91,17 @@ Feedback del usuario: el glow al cargar se veía exagerado, especialmente al com
 - **Halo reducido**: alfa pulsante de máx. ~0,85 → **0,16 ± 0,10** y grosor de `stroke+3dp` → `stroke+2dp`, con periodo más lento (sin/620 ms).
 - **Destello al completar la vuelta**: cuando el segmento viajero envuelve (cada 3,24 s), un barrido blanco fino sobre el arco con alfa decreciente 0,20 → 0 en 450 ms (sustituye al pico de glow anterior). El segmento viajero también es más fino y tenue (20°, alfa 0,55).
 - Los puntos de colores al paso del segmento se mantienen (estela de 85°).
+
+## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
+
+Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
+
+- **Sistema de destellos en el ring** (`CenterContent.Glance`): contenido transitorio que se impone al centro durante 2,6 s y revierte con morph al contenido normal. Prioridad del centro: notificación > cuenta atrás > rayo (carga) > música > Wi‑Fi/red; el destello manda sobre todos salvo notificación (no se pisa si ya hay uno activo).
+- **Hora / alarma**: cada intervalo (1 h por defecto, selector 1–2 h) el centro muestra la hora actual o la próxima alarma (broadcast pegajoso `NEXT_ALARM`), alternando en la rotación programada (tick de 60 s del servicio, solo si la vista está visible y no lo cubre ninguna condición de ocultado).
+- **Clima** (☁️): módulo **opcional apagado por defecto** con `INTERNET` + ubicación **solo al activarlo** (Open-Meteo, sin clave; caché en preferencias, refresco >50 min). Glifos por código WMO: sol, nube+sol, nube, niebla, lluvia, nieve, tormenta (rayo). Verificado: descarga real **23,4 °C código 0** y destello ☀️☁️ «23°» capturado en el ring. La promesa «sin Internet» sigue intacta para quien no lo active (se avisa en la propia fila).
+- **Momentos especiales**: destellos al **conectar el cargador** (⚡+%), al llegar al **100%** (arco completo + «100%») y con **batería baja ≤20%** (rayo del ⚡ en rojo + %) — detectados por flancos en `publish()`. Verificado el de 100% en el Pixel (simulación `dumpsys battery`); el de baja quedó tapado por el destello anterior en la misma ráfaga (no se apilan).
+- **Cuenta atrás**: duración elegida (1/5/10/15 min), iniciable desde la sección o con el **tercer botón ⏱ del panel de acciones rápidas** (panel ampliado a 196 dp, 3 botones); se ve en el centro (`m:ss`) actualizándose cada 250 ms y al terminar hace destello «✓ ¡Listo!» + háptica. Verificado: «0:57» corriendo en el centro.
+- **UI**: nueva sección «De un vistazo» en los ajustes (toggles por función, intervalo 1–2 h, duración del temporizador, botón de inicio). Todo ello sin tocar el ring habitual.
 - **Verificado en el Pixel** cargando por USB: halo apenas perceptible alrededor del arco azul, rayo central y puntos encendiéndose en secuencia (ráfaga `70_glow_sutil_*`).
 
 ## Adenda F27 — Adiós píldora horizontal: gota siempre, arriba del todo, icono dentro del círculo

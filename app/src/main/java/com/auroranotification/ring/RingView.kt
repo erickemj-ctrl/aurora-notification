@@ -58,6 +58,9 @@ class RingView(context: Context) : View(context) {
         object Note : CenterContent()
         /** F22b: rayo de carga (mientras el cargador está conectado). */
         object Bolt : CenterContent()
+
+        /** F30: destello temporal del modo vistazo (hora, clima, momentos…). */
+        data class Glance(val kind: String, val text: String) : CenterContent()
         data class AppIcon(val bmp: Bitmap) : CenterContent()
     }
 
@@ -193,17 +196,41 @@ class RingView(context: Context) : View(context) {
     private fun batteryColor(): Int =
         if (status.charging) chargeColor else RingTheme.batteryColorFor(status.batteryPct)
 
+    // F30: estado del destello en curso y su reversión al contenido normal
+    private var glanceUntil = 0L
+    private val glanceRevertRunnable = Runnable { setCenterContent(contentFor(status)) }
+
+    fun isGlanceActive(): Boolean = SystemClock.uptimeMillis() < glanceUntil
+
+    /** Muestra un destello del modo vistazo durante [durationMs] y vuelve. */
+    fun showGlance(kind: String, text: String, durationMs: Long = 2600) {
+        glanceUntil = SystemClock.uptimeMillis() + durationMs
+        setCenterContent(CenterContent.Glance(kind, text))
+        removeCallbacks(glanceRevertRunnable)
+        postDelayed(glanceRevertRunnable, durationMs)
+    }
+
+    private fun contentFor(s: RingStatus): CenterContent = when {
+        s.notificationIcon != null -> CenterContent.AppIcon(s.notificationIcon)
+        s.countdownRemainingMs > 0 -> CenterContent.Glance("countdown", formatCountdown(s.countdownRemainingMs))
+        // F22b: el rayo de carga manda sobre música/red (la notificación sigue primera)
+        s.charging -> CenterContent.Bolt
+        s.musicPlaying -> CenterContent.Note
+        s.onWifi -> CenterContent.Wifi
+        else -> CenterContent.Label(s.networkLabel)
+    }
+
+    private fun formatCountdown(ms: Long): String {
+        val totalSec = ((ms + 999) / 1000).toInt()
+        val m = totalSec / 60
+        val sec = (totalSec % 60).toString().padStart(2, '0')
+        return "$m:$sec"
+    }
+
     fun update(newStatus: RingStatus) {
         status = newStatus
-        val content = when {
-            newStatus.notificationIcon != null -> CenterContent.AppIcon(newStatus.notificationIcon)
-            // F22b: el rayo de carga manda sobre música/red (la notificación sigue primera)
-            newStatus.charging -> CenterContent.Bolt
-            newStatus.musicPlaying -> CenterContent.Note
-            newStatus.onWifi -> CenterContent.Wifi
-            else -> CenterContent.Label(newStatus.networkLabel)
-        }
-        setCenterContent(content)
+        // F30: durante un destello no se pisa el centro (la reversión lo recoloca)
+        if (!isGlanceActive()) setCenterContent(contentFor(newStatus))
         if (!newStatus.charging) lastChargeLap = -1
         if (newStatus.charging && !chargingAnimRunning) {
             chargingAnimRunning = true
@@ -475,6 +502,7 @@ class RingView(context: Context) : View(context) {
             is CenterContent.Label -> drawLabel(canvas, cx, cy, content.text, ai)
             CenterContent.Note -> drawNote(canvas, cx, cy, ai)
             CenterContent.Bolt -> drawBolt(canvas, cx, cy, ai)
+            is CenterContent.Glance -> drawGlance(canvas, cx, cy, ai, content.kind, content.text)
             is CenterContent.AppIcon -> drawAppIcon(canvas, cx, cy, content.bmp, ai)
         }
         canvas.restore()
@@ -528,8 +556,8 @@ class RingView(context: Context) : View(context) {
         canvas.drawPath(flag, iconPaint)
     }
 
-    /** F22b: rayo de carga ámbar con pulso suave (caja de diseño 64 dp). */
-    private fun drawBolt(canvas: Canvas, cx: Float, cy: Float, alpha: Int) {
+    /** F22b: rayo de carga con pulso suave (caja de diseño 64 dp). */
+    private fun drawBolt(canvas: Canvas, cx: Float, cy: Float, alpha: Int, color: Int = chargeColor) {
         val u = dp(1f)
         val pulse = 0.92f + 0.08f * sin(SystemClock.uptimeMillis() / 380.0).toFloat()
         canvas.save()
@@ -545,10 +573,106 @@ class RingView(context: Context) : View(context) {
             lineTo(cx + 1.4f * u, cy - 2f * u)
             close()
         }
-        fillPaint.color = withAlpha(chargeColor, alpha / 255f)
+        fillPaint.color = withAlpha(color, alpha / 255f)
         canvas.drawPath(path, fillPaint)
         canvas.restore()
     }
+
+    /** F30: dibuja un destello del modo vistazo en el centro del ring. */
+    private fun drawGlance(canvas: Canvas, cx: Float, cy: Float, alpha: Int, kind: String, text: String) {
+        val a = alpha / 255f
+        fun centeredText(body: String, yOff: Float, sp: Float, color: Int) {
+            textPaint.textSize = dp(sp)
+            textPaint.color = withAlpha(color, a)
+            textPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText(body, cx, cy + yOff - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
+            textPaint.textAlign = Paint.Align.LEFT
+        }
+        when (kind) {
+            "clock" -> drawLabel(canvas, cx, cy, text, alpha)
+            "alarm" -> {
+                // Mini despertador (círculo + manecillas + campanas) sobre la hora
+                val r = dp(5.5f)
+                val iy = cy - dp(6f)
+                iconPaint.color = withAlpha(Color.WHITE, a)
+                iconPaint.strokeWidth = dp(1.6f)
+                canvas.drawCircle(cx, iy, r, iconPaint)
+                canvas.drawLine(cx, iy, cx, iy - r * 0.65f, iconPaint)
+                canvas.drawLine(cx, iy, cx + r * 0.55f, iy + r * 0.2f, iconPaint)
+                canvas.drawLine(cx - r * 0.8f, iy - r * 0.9f, cx - r * 0.45f, iy - r * 0.45f, iconPaint)
+                canvas.drawLine(cx + r * 0.8f, iy - r * 0.9f, cx + r * 0.45f, iy - r * 0.45f, iconPaint)
+                centeredText(text, dp(9f), 12f, Color.WHITE)
+            }
+            "countdown" -> {
+                textPaint.textSize = dp(16f)
+                textPaint.color = withAlpha(Color.WHITE, a)
+                textPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText(text, cx, cy - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
+                textPaint.textAlign = Paint.Align.LEFT
+            }
+            "full" -> {
+                drawBolt(canvas, cx, cy - dp(4f), alpha)
+                centeredText(text, dp(10f), 11f, Color.WHITE)
+            }
+            "low" -> {
+                drawBolt(canvas, cx, cy - dp(4f), alpha, Color.rgb(255, 107, 107))
+                centeredText(text, dp(10f), 11f, Color.rgb(255, 107, 107))
+            }
+            "charging" -> {
+                drawBolt(canvas, cx, cy - dp(4f), alpha)
+                centeredText(text, dp(10f), 11f, Color.WHITE)
+            }
+            "done" -> {
+                val check = Path().apply {
+                    moveTo(cx - dp(6f), cy - dp(5f))
+                    lineTo(cx - dp(2f), cy - dp(1f))
+                    lineTo(cx + dp(7f), cy - dp(8f))
+                }
+                iconPaint.color = withAlpha(Color.rgb(74, 222, 128), a)
+                iconPaint.strokeWidth = dp(2.4f)
+                iconPaint.strokeCap = Paint.Cap.ROUND
+                iconPaint.strokeJoin = Paint.Join.ROUND
+                canvas.drawPath(check, iconPaint)
+                centeredText(text, dp(9f), 11f, Color.WHITE)
+            }
+            else -> {
+                // Clima: nube (sol tras ella si despejado) + precipitación + temperatura
+                val uy = dp(1f)
+                val cloudY = cy - dp(5f)
+                if (kind == "w_clear" || kind == "w_partly") {
+                    fillPaint.color = withAlpha(Color.rgb(255, 213, 74), a)
+                    canvas.drawCircle(cx + 7f * uy, cloudY - 6f * uy, 4.2f * uy, fillPaint)
+                }
+                fillPaint.color = withAlpha(Color.WHITE, a)
+                canvas.drawCircle(cx, cloudY, 5.5f * uy, fillPaint)
+                canvas.drawCircle(cx - 5.5f * uy, cloudY + 1.8f * uy, 3.8f * uy, fillPaint)
+                canvas.drawCircle(cx + 5.5f * uy, cloudY + 1.8f * uy, 4.4f * uy, fillPaint)
+                canvas.drawRoundRect(
+                    RectF(cx - 8f * uy, cloudY, cx + 8f * uy, cloudY + 3.6f * uy),
+                    2f * uy, 2f * uy, fillPaint
+                )
+                iconPaint.color = withAlpha(Color.WHITE, 0.8f * a)
+                iconPaint.strokeWidth = dp(1.6f)
+                iconPaint.strokeCap = Paint.Cap.ROUND
+                when (kind) {
+                    "w_rain" -> for (dx in floatArrayOf(-5f, 0f, 5f)) {
+                        canvas.drawLine(cx + dx * uy, cloudY + 6f * uy, cx + (dx - 1.5f) * uy, cloudY + 10f * uy, iconPaint)
+                    }
+                    "w_snow" -> for (dx in floatArrayOf(-5f, 0f, 5f)) {
+                        fillPaint.color = withAlpha(Color.WHITE, 0.85f * a)
+                        canvas.drawCircle(cx + dx * uy, cloudY + 8f * uy, 1.3f * uy, fillPaint)
+                    }
+                    "w_thunder" -> drawBolt(canvas, cx, cloudY + 8f * uy, alpha)
+                    "w_fog" -> {
+                        canvas.drawLine(cx - 6f * uy, cloudY + 6.5f * uy, cx + 6f * uy, cloudY + 6.5f * uy, iconPaint)
+                        canvas.drawLine(cx - 4f * uy, cloudY + 9.5f * uy, cx + 4f * uy, cloudY + 9.5f * uy, iconPaint)
+                    }
+                }
+                centeredText(text, dp(13f), 12f, Color.WHITE)
+            }
+        }
+    }
+
 
     private fun drawAppIcon(canvas: Canvas, cx: Float, cy: Float, icon: Bitmap, alpha: Int) {
         val r = dp(11.5f)

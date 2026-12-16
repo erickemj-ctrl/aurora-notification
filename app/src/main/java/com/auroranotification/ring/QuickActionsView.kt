@@ -9,14 +9,15 @@ import android.graphics.RectF
 import android.view.View
 
 /**
- * F16 — Mini panel de acciones rápidas que aparece al mantener pulsado el ring:
- * ▶/⏸ (reproducción) y linterna. Se dibuja en su propia ventana de overlay.
+ * F16/F30 — Mini panel de acciones rápidas que aparece al mantener pulsado el ring:
+ * ▶/⏸ (reproducción), linterna y cuenta atrás. Su propia ventana de overlay.
  */
 class QuickActionsView(
     context: Context,
     private val isPlaying: () -> Boolean,
     private val onMedia: () -> Unit,
     private val onTorch: () -> Unit,
+    private val onCountdown: () -> Unit,
     private val onClose: () -> Unit,
 ) : View(context) {
 
@@ -37,7 +38,7 @@ class QuickActionsView(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(dp(132f).toInt(), dp(56f).toInt())
+        setMeasuredDimension(dp(196f).toInt(), dp(56f).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -45,14 +46,16 @@ class QuickActionsView(
         val h = height.toFloat()
         canvas.drawRoundRect(RectF(0f, 0f, w, h), dp(28f), dp(28f), bgPaint)
 
-        // Botón 1: play / pause (mitad izquierda)
-        val c1x = w * 0.27f
-        val c2x = w * 0.73f
+        // Botones: reproducir/pausar · linterna · cuenta atrás (F30)
+        val c1x = w * 0.19f
+        val c2x = w * 0.50f
+        val c3x = w * 0.81f
         val cy = h / 2f
         val r = dp(18f)
         btnPaint.color = RingTheme.current.accent
         canvas.drawCircle(c1x, cy, r, btnPaint)
         canvas.drawCircle(c2x, cy, r, btnPaint)
+        canvas.drawCircle(c3x, cy, r, btnPaint)
 
         // Glifo play/pause
         if (isPlaying()) {
@@ -85,14 +88,27 @@ class QuickActionsView(
             close()
         }
         canvas.drawPath(beam, glyphPaint)
+
+        // Glifo temporizador: círculo exterior + manecillas + corona arriba
+        val timerStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = Color.BLACK
+            strokeWidth = dp(2f)
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawCircle(c3x, cy + dp(1f), dp(8f), timerStroke)
+        canvas.drawLine(c3x, cy + dp(1f), c3x, cy - dp(4f), timerStroke)
+        canvas.drawLine(c3x, cy + dp(1f), c3x + dp(4f), cy + dp(3f), timerStroke)
+        canvas.drawLine(c3x - dp(3f), cy - dp(10f), c3x + dp(3f), cy - dp(10f), timerStroke)
     }
 
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
         if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
             val x = event.x
             when {
-                x < width * 0.5f -> onMedia()
-                x < width -> onTorch()
+                x < width / 3f -> onMedia()
+                x < width * 2f / 3f -> onTorch()
+                else -> onCountdown()
             }
             onClose()
             return true

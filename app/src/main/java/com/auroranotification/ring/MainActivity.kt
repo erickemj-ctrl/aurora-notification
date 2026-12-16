@@ -560,6 +560,119 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Posición
+        // SECCIÓN: De un vistazo (F30) — destellos breves en el centro del ring
+        content.addView(section("De un vistazo") { card ->
+            card.addView(body("Destellos de 2-3 segundos con información útil, sin abrir la app. El centro vuelve solo a su icono habitual."))
+            card.addView(permRow(
+                "Hora y alarma",
+                "Cada cierto tiempo, el centro muestra la hora o tu próxima alarma",
+                { RingSettings.glanceClock(this) },
+                {
+                    RingSettings.setGlanceClock(this, !RingSettings.glanceClock(this))
+                    refreshStates()
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
+            card.addView(label("Cada cuánto"))
+            val int1Btn = Button(this).apply { text = "1 hora" }
+            val int2Btn = Button(this).apply { text = "2 horas" }
+            fun refreshIntervalButtons() {
+                val sel1 = RingSettings.glanceIntervalMin(this@MainActivity) <= 60
+                int1Btn.setBackgroundColor(if (sel1) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                int2Btn.setBackgroundColor(if (!sel1) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                int1Btn.setTextColor(if (sel1) Color.BLACK else Color.WHITE)
+                int2Btn.setTextColor(if (!sel1) Color.BLACK else Color.WHITE)
+            }
+            int1Btn.setOnClickListener {
+                RingSettings.setGlanceIntervalMin(this@MainActivity, 60); refreshIntervalButtons()
+            }
+            int2Btn.setOnClickListener {
+                RingSettings.setGlanceIntervalMin(this@MainActivity, 120); refreshIntervalButtons()
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(int1Btn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(int2Btn, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { marginStart = dp(10) })
+            })
+            refreshIntervalButtons()
+
+            card.addView(permRow(
+                "Clima",
+                "Una nube con la temperatura cada 1-2 h (Open-Meteo, gratis y sin clave). Necesita Internet y ubicación — solo si lo activas; el resto de la app sigue sin Internet",
+                { RingSettings.glanceWeather(this) },
+                {
+                    val turningOn = !RingSettings.glanceWeather(this)
+                    RingSettings.setGlanceWeather(this, turningOn)
+                    if (turningOn && !WeatherNow.hasLocationPermission(this)) {
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            ),
+                            9
+                        )
+                    }
+                    RingEvents.onSettingsChanged?.invoke()
+                    refreshStates()
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
+            card.addView(permRow(
+                "Momentos especiales",
+                "Destellos al conectar el cargador, al llegar al 100% y con la batería baja (20%)",
+                { RingSettings.glanceMoments(this) },
+                {
+                    RingSettings.setGlanceMoments(this, !RingSettings.glanceMoments(this))
+                    refreshStates()
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
+
+            card.addView(label("Temporizador"))
+            card.addView(body("La cuenta atrás se ve en el centro del ring. Iníciala aquí o manteniendo pulsado el ring (botón ⏱)."))
+            val durButtons = mutableListOf<Button>()
+            fun refreshDurButtons() {
+                val sel = RingSettings.countdownMinutes(this@MainActivity)
+                durButtons.forEachIndexed { idx, btn ->
+                    val mins = listOf(1, 5, 10, 15)[idx]
+                    val on = sel == mins
+                    btn.setBackgroundColor(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                listOf(1, 5, 10, 15).forEachIndexed { idx, mins ->
+                    val btn = Button(this@MainActivity).apply { text = "${mins} min" }
+                    btn.setOnClickListener {
+                        RingSettings.setCountdownMinutes(this@MainActivity, mins)
+                        refreshDurButtons()
+                    }
+                    durButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(8) })
+                }
+            })
+            refreshDurButtons()
+            card.addView(Button(this).apply {
+                text = "Iniciar cuenta atrás"
+                setOnClickListener {
+                    RingEvents.onQuickCountdown?.invoke()
+                    Toast.makeText(this@MainActivity, "Cuenta atrás iniciada", Toast.LENGTH_SHORT).show()
+                }
+            })
+        })
+
         content.addView(section(getString(R.string.section_position)) { card ->
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_reubicar)

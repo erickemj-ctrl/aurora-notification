@@ -35,4 +35,7 @@ object RingEvents {
 
     /** F18: acciones rápidas desde el widget (linterna). */
     var onQuickTorch: (() -> Unit)? = null
+
+    /** F30: iniciar la cuenta atrás (panel de acciones rápidas / ajustes). */
+    var onQuickCountdown: (() -> Unit)? = null
 }

@@ -24,4 +24,6 @@ data class RingStatus(
     val signalLevel: Int = 0,
     val musicPlaying: Boolean = false,
     val notificationIcon: Bitmap? = null,
+    /** F30: ms restantes de la cuenta atrás activa (0 = ninguna). */
+    val countdownRemainingMs: Long = 0L,
 )
