@@ -31,3 +31,10 @@ Nueva opción **Modo de visualización** en Apariencia (Ring ⇄ Dynamic Island)
 ## 4. Estado final
 - Código completo y compilando; **verificación en dispositivo pendiente de conexión** (declarado explícitamente).
 - **Veredicto propuesto: IMPLEMENTADA, verificación en dispositivo pendiente.** Próximo paso sugerido: conectar el Pixel para la batería de pruebas de la isla y, si todo pasa, preparar la siguiente release (`v0.3.0`?) actualizando el asset de la beta o creando una nueva.
+
+## Adenda F22b — El ring reacciona al cargador (feedback del usuario)
+
+- **Cambio de color**: mientras `status.charging`, el arco de batería (y el % si se muestra) pasa del color semántico por nivel a **ámbar de carga** (`#FFB84D`), en el ring y en los mini-arcos de la isla.
+- **Centro = rayo**: nuevo contenido `Bolt` en `RingView` con prioridad **Notificación > Rayo > Música > Wi‑Fi/Red** (la notificación sigue mandando); el rayo ámbar pulsa suavemente (escala 0,92–1,0).
+- **Animación de carga**: bucle de invalidación a 50 ms **solo mientras carga** (sin coste en reposo) que alimenta: glow ámbar pulsante alrededor del arco + un **segmento brillante que recorre el arco** (26°, vuelta continua).
+- Verificado: `:app:assembleDebug` ✅. **Pendiente visual en dispositivo** (misma conexión que la isla): conectar el cargador (o `adb shell dumpsys battery set ac 1`) y comprobar arco ámbar, rayo central y el segmento viajero.

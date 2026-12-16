@@ -4,10 +4,12 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.PI
@@ -35,6 +37,9 @@ class RingView(context: Context) : View(context) {
 
     // Geometría del anillo (proporciones de la referencia)
     private val strokeRatio = 0.067f
+
+    /** F22b: ámbar de carga para el arco y el rayo central. */
+    private val chargeColor = Color.rgb(255, 183, 77)
     private val arcStart = -210.8f
     private val arcSweep = 241.6f
 
@@ -43,6 +48,8 @@ class RingView(context: Context) : View(context) {
         object Wifi : CenterContent()
         data class Label(val text: String) : CenterContent()
         object Note : CenterContent()
+        /** F22b: rayo de carga (mientras el cargador está conectado). */
+        object Bolt : CenterContent()
         data class AppIcon(val bmp: Bitmap) : CenterContent()
     }
 
@@ -157,15 +164,38 @@ class RingView(context: Context) : View(context) {
     // ---------- Estado ----------
     private var status = RingStatus()
 
+    // F22b: bucle de animación solo mientras carga (pulso + segmento viajero)
+    private var chargingAnimRunning = false
+    private val chargingAnimRunnable = object : Runnable {
+        override fun run() {
+            if (status.charging) {
+                invalidate()
+                postDelayed(this, 50)
+            } else {
+                chargingAnimRunning = false
+            }
+        }
+    }
+
+    /** F22b: color del arco — ámbar mientras carga; semántico por nivel si no. */
+    private fun batteryColor(): Int =
+        if (status.charging) chargeColor else RingTheme.batteryColorFor(status.batteryPct)
+
     fun update(newStatus: RingStatus) {
         status = newStatus
         val content = when {
             newStatus.notificationIcon != null -> CenterContent.AppIcon(newStatus.notificationIcon)
+            // F22b: el rayo de carga manda sobre música/red (la notificación sigue primera)
+            newStatus.charging -> CenterContent.Bolt
             newStatus.musicPlaying -> CenterContent.Note
             newStatus.onWifi -> CenterContent.Wifi
             else -> CenterContent.Label(newStatus.networkLabel)
         }
         setCenterContent(content)
+        if (newStatus.charging && !chargingAnimRunning) {
+            chargingAnimRunning = true
+            post(chargingAnimRunnable)
+        }
         invalidate()
     }
 
@@ -277,11 +307,20 @@ class RingView(context: Context) : View(context) {
         val batteryFull = arcSweep * pct / 100f
         val sweep = min(batteryFull, arcSweep * sweepIn)
         batteryPaint.strokeWidth = stroke
-        batteryPaint.color = withAlpha(RingTheme.batteryColorFor(pct), ringAlpha)
+        // F22b: mientras carga el arco cambia a ámbar (si no, color semántico)
+        batteryPaint.color = withAlpha(batteryColor(), ringAlpha)
         if (status.charging) {
-            glowPaint.color = t.glow
+            // Glow ámbar pulsante + segmento brillante que recorre el arco
+            val now = SystemClock.uptimeMillis()
+            val pulse = 0.45f + 0.4f * sin(now / 420.0).toFloat()
+            glowPaint.strokeCap = Paint.Cap.ROUND
+            glowPaint.color = withAlpha(chargeColor, pulse * ringAlpha)
             glowPaint.strokeWidth = stroke + dp(3f)
             canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
+            val travel = (now / 9f) % arcSweep
+            glowPaint.color = withAlpha(Color.WHITE, 0.9f * ringAlpha)
+            glowPaint.strokeWidth = stroke * 0.55f
+            canvas.drawArc(rect, arcStart + travel, 26f, false, glowPaint)
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
@@ -313,7 +352,7 @@ class RingView(context: Context) : View(context) {
         // 3c. F16: porcentaje de batería dentro del ring (color semántico)
         if (showBatteryPct) {
             val pctAlpha = (appear / 0.4f).coerceIn(0f, 1f)
-            textPaint.color = withAlpha(RingTheme.batteryColorFor(pct), pctAlpha)
+            textPaint.color = withAlpha(batteryColor(), pctAlpha)
             textPaint.textSize = ringSizePx * 0.135f
             val py = c + arcR * 0.52f
             val baseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
@@ -384,6 +423,7 @@ class RingView(context: Context) : View(context) {
             CenterContent.Wifi -> drawWifi(canvas, cx, cy, ai)
             is CenterContent.Label -> drawLabel(canvas, cx, cy, content.text, ai)
             CenterContent.Note -> drawNote(canvas, cx, cy, ai)
+            CenterContent.Bolt -> drawBolt(canvas, cx, cy, ai)
             is CenterContent.AppIcon -> drawAppIcon(canvas, cx, cy, content.bmp, ai)
         }
         canvas.restore()
@@ -435,6 +475,28 @@ class RingView(context: Context) : View(context) {
             )
         }
         canvas.drawPath(flag, iconPaint)
+    }
+
+    /** F22b: rayo de carga ámbar con pulso suave (caja de diseño 64 dp). */
+    private fun drawBolt(canvas: Canvas, cx: Float, cy: Float, alpha: Int) {
+        val u = dp(1f)
+        val pulse = 0.92f + 0.08f * sin(SystemClock.uptimeMillis() / 380.0).toFloat()
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.scale(pulse, pulse)
+        canvas.translate(-cx, -cy)
+        val path = Path().apply {
+            moveTo(cx + 2.2f * u, cy - 11f * u)
+            lineTo(cx - 4.2f * u, cy + 1.5f * u)
+            lineTo(cx - 0.6f * u, cy + 1.5f * u)
+            lineTo(cx - 2.2f * u, cy + 11f * u)
+            lineTo(cx + 5.2f * u, cy - 2f * u)
+            lineTo(cx + 1.4f * u, cy - 2f * u)
+            close()
+        }
+        fillPaint.color = withAlpha(chargeColor, alpha / 255f)
+        canvas.drawPath(path, fillPaint)
+        canvas.restore()
     }
 
     private fun drawAppIcon(canvas: Canvas, cx: Float, cy: Float, icon: Bitmap, alpha: Int) {
