@@ -92,6 +92,15 @@ Feedback del usuario: el glow al cargar se veía exagerado, especialmente al com
 - **Destello al completar la vuelta**: cuando el segmento viajero envuelve (cada 3,24 s), un barrido blanco fino sobre el arco con alfa decreciente 0,20 → 0 en 450 ms (sustituye al pico de glow anterior). El segmento viajero también es más fino y tenue (20°, alfa 0,55).
 - Los puntos de colores al paso del segmento se mantienen (estela de 85°).
 
+## Adenda F31 — 4G centrado, intervalos de 15/30 min y adaptación al fondo
+
+Feedback del usuario tras F30:
+
+- **Etiqueta de red centrada**: la causa era que los destellos (reloj/cuenta atrás) dejaban el `textAlign` del pincel compartido en LEFT, desplazando «4G» y el % a un lado. Corregido restaurando CENTER en los vistazos y forzando CENTER en `drawLabel` y en el % de batería. Verificado: «4G» centrado sin Wi‑Fi (captura `03_etiqueta_red_zoom`).
+- **Intervalos de 15 y 30 min**: «Cada cuánto» pasa a 4 botones (15 min / 30 min / 1 hora / 2 horas), además de los de 1–2 h existentes.
+- **Adaptación al fondo** (nuevo toggle «Adaptar al fondo», activado por defecto): el servicio de accesibilidad mide la **luminancia media tras el ring** con su captura (`takeScreenshot`, solo al cambiar de app y máx. cada 4 s; la captura se procesa en memoria y se destruye — no se guarda nada) y el ring oscurece sus colores (mezcla 55% hacia tinta oscura) cuando el fondo es claro (umbral 0,62). Verificado en el Pixel forzando modo claro del sistema: sobre fondo blanco el arco pasa a azul oscuro legible; sobre fondos oscuros vuelve a su aspecto normal. Requiere el permiso de accesibilidad ya existente (nuevo atributo `canTakeScreenshot` en su config).
+- Pixel restaurado tras las pruebas (Wi‑Fi reactivado, modo noche automático, batería real).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

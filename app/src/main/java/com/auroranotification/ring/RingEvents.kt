@@ -38,4 +38,7 @@ object RingEvents {
 
     /** F30: iniciar la cuenta atrás (panel de acciones rápidas / ajustes). */
     var onQuickCountdown: (() -> Unit)? = null
+
+    /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
+    var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

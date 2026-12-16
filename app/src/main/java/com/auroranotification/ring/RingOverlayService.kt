@@ -150,6 +150,10 @@ class RingOverlayService : Service() {
         RingEvents.onQuickCountdown = {
             mainHandler.post { startCountdown(RingSettings.countdownMinutes(this)) }
         }
+        // F31: luminosidad del fondo (accesibilidad) → el ring adapta sus colores
+        RingEvents.onBackgroundLuminance = { lum ->
+            ringView?.post { ringView?.setLightBackground(lum) }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -181,6 +185,7 @@ class RingOverlayService : Service() {
         RingEvents.onQuickMedia = null
         RingEvents.onQuickTorch = null
         RingEvents.onQuickCountdown = null
+        RingEvents.onBackgroundLuminance = null
         mainHandler.removeCallbacks(countdownRunnable)
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(scheduleTick)

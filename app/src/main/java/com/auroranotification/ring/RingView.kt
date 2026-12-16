@@ -41,6 +41,20 @@ class RingView(context: Context) : View(context) {
     /** F22b/F24: azul eléctrico de carga para el arco y el rayo central. */
     private val chargeColor = Color.rgb(56, 189, 248)
 
+    /** F31: fondo claro tras el ring (medido por accesibilidad): se oscurecen los colores. */
+    private var lightBg = false
+
+    fun setLightBackground(luminance: Float) {
+        val v = luminance > 0.62f
+        if (v != lightBg) {
+            lightBg = v
+            invalidate()
+        }
+    }
+
+    private fun adaptColor(c: Int): Int =
+        if (lightBg) blendColor(c, Color.rgb(18, 24, 32), 0.55f) else c
+
     /** F24: colores con los que se iluminan los puntos al pasar el segmento viajero. */
     private val chargeDotColors = intArrayOf(
         Color.rgb(56, 189, 248),   // azul
@@ -331,7 +345,7 @@ class RingView(context: Context) : View(context) {
             val rad = Math.toRadians(arcStart.toDouble())
             val px = c + arcR * cos(rad).toFloat()
             val py = c + arcR * sin(rad).toFloat()
-            dotPaint.color = t.dotOn
+            dotPaint.color = adaptColor(t.dotOn)
             canvas.drawCircle(px, py, stroke * 0.6f, dotPaint)
             canvas.restore()
             return
@@ -339,7 +353,7 @@ class RingView(context: Context) : View(context) {
 
         // 1. Pista de batería
         trackPaint.strokeWidth = stroke
-        trackPaint.color = withAlpha(t.batteryTrack, ringAlpha)
+        trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
         canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, trackPaint)
 
         // 2. Batería (color semántico por nivel; glow al cargar)
@@ -348,13 +362,13 @@ class RingView(context: Context) : View(context) {
         val sweep = min(batteryFull, arcSweep * sweepIn)
         batteryPaint.strokeWidth = stroke
         // F22b: mientras carga el arco cambia a ámbar (si no, color semántico)
-        batteryPaint.color = withAlpha(batteryColor(), ringAlpha)
+        batteryPaint.color = withAlpha(adaptColor(batteryColor()), ringAlpha)
         if (status.charging) {
             // F29: glow sutil (antes exagerado) + destello suave al completar la vuelta
             val now = SystemClock.uptimeMillis()
             val pulse = 0.16f + 0.10f * sin(now / 620.0).toFloat()
             glowPaint.strokeCap = Paint.Cap.ROUND
-            glowPaint.color = withAlpha(chargeColor, pulse * ringAlpha)
+            glowPaint.color = withAlpha(adaptColor(chargeColor), pulse * ringAlpha)
             glowPaint.strokeWidth = stroke + dp(2f)
             canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
             // Destello breve al completar cada vuelta del segmento (3,24 s)
@@ -406,13 +420,13 @@ class RingView(context: Context) : View(context) {
                     blendColor(base, chargeDotColors[i], inten)
                 } else base
             } else base
-            dotPaint.color = withAlpha(dotColor, dotAlphaFinal)
+            dotPaint.color = withAlpha(adaptColor(dotColor), dotAlphaFinal)
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
         // 3b. Estilo "circle": el hueco se cierra con el acento del tema
         if (gapClose > 0f) {
-            glowPaint.color = withAlpha(t.dotOn, 0.35f * gapClose * ringAlpha)
+            glowPaint.color = withAlpha(adaptColor(t.dotOn), 0.35f * gapClose * ringAlpha)
             glowPaint.strokeWidth = stroke * 0.9f
             canvas.drawArc(rect, arcStart + arcSweep, 360f - arcSweep, false, glowPaint)
         }
@@ -420,7 +434,8 @@ class RingView(context: Context) : View(context) {
         // 3c. F16: porcentaje de batería dentro del ring (color semántico)
         if (showBatteryPct) {
             val pctAlpha = (appear / 0.4f).coerceIn(0f, 1f)
-            textPaint.color = withAlpha(batteryColor(), pctAlpha)
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
             textPaint.textSize = ringSizePx * 0.135f
             val py = c + arcR * 0.52f
             val baseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
@@ -489,7 +504,7 @@ class RingView(context: Context) : View(context) {
         scale: Float, alpha: Float, content: CenterContent
     ) {
         val ai = (alpha * 255).toInt().coerceIn(0, 255)
-        val glyph = RingTheme.current.glyph
+        val glyph = adaptColor(RingTheme.current.glyph)
         iconPaint.color = glyph
         fillPaint.color = glyph
         textPaint.color = glyph
@@ -523,6 +538,7 @@ class RingView(context: Context) : View(context) {
     }
 
     private fun drawLabel(canvas: Canvas, cx: Float, cy: Float, text: String, alpha: Int) {
+        textPaint.textAlign = Paint.Align.CENTER // F31: centrado siempre (los vistazos lo tocaban)
         textPaint.alpha = alpha
         textPaint.textSize = dp(14f)
         val baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f
@@ -573,7 +589,7 @@ class RingView(context: Context) : View(context) {
             lineTo(cx + 1.4f * u, cy - 2f * u)
             close()
         }
-        fillPaint.color = withAlpha(color, alpha / 255f)
+        fillPaint.color = withAlpha(adaptColor(color), alpha / 255f)
         canvas.drawPath(path, fillPaint)
         canvas.restore()
     }
@@ -583,10 +599,10 @@ class RingView(context: Context) : View(context) {
         val a = alpha / 255f
         fun centeredText(body: String, yOff: Float, sp: Float, color: Int) {
             textPaint.textSize = dp(sp)
-            textPaint.color = withAlpha(color, a)
+            textPaint.color = withAlpha(adaptColor(color), a)
             textPaint.textAlign = Paint.Align.CENTER
             canvas.drawText(body, cx, cy + yOff - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
-            textPaint.textAlign = Paint.Align.LEFT
+            textPaint.textAlign = Paint.Align.CENTER
         }
         when (kind) {
             "clock" -> drawLabel(canvas, cx, cy, text, alpha)
@@ -608,7 +624,7 @@ class RingView(context: Context) : View(context) {
                 textPaint.color = withAlpha(Color.WHITE, a)
                 textPaint.textAlign = Paint.Align.CENTER
                 canvas.drawText(text, cx, cy - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
-                textPaint.textAlign = Paint.Align.LEFT
+                textPaint.textAlign = Paint.Align.CENTER
             }
             "full" -> {
                 drawBolt(canvas, cx, cy - dp(4f), alpha)

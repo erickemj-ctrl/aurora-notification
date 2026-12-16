@@ -331,6 +331,16 @@ object RingSettings {
             .apply()
     }
 
+    // ---- F31: adaptar colores al fondo (claro/oscuro) ----
+    private const val KEY_ADAPTIVE_BG = "ring_adaptive_bg"
+
+    fun adaptiveBackground(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ADAPTIVE_BG, true)
+
+    fun setAdaptiveBackground(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ADAPTIVE_BG, value).apply()
+    }
+
     // ---- F16: escenas (presets) ----
 
     /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */

@@ -243,6 +243,19 @@ class MainActivity : Activity() {
                 grantedText = "Visible",
                 missingText = "Oculto"
             ))
+            // F31: adaptar los colores del ring al fondo (claro/oscuro)
+            card.addView(permRow(
+                "Adaptar al fondo",
+                "Si el fondo tras el ring es claro (apps blancas), el ring oscurece sus colores para verse bien. Solo mide el brillo, sin guardar capturas",
+                { RingSettings.adaptiveBackground(this) },
+                {
+                    RingSettings.setAdaptiveBackground(this, !RingSettings.adaptiveBackground(this))
+                    refreshStates()
+                },
+                actionLabel = "Activar / Desactivar",
+                grantedText = "Activado",
+                missingText = "Desactivado"
+            ))
             card.addView(permRow(
                 "Feedback háptico",
                 "Vibración corta al usar el ring y cambiar ajustes",
@@ -576,27 +589,29 @@ class MainActivity : Activity() {
                 missingText = "Desactivado"
             ))
             card.addView(label("Cada cuánto"))
-            val int1Btn = Button(this).apply { text = "1 hora" }
-            val int2Btn = Button(this).apply { text = "2 horas" }
+            val intervalOptions = listOf(15 to "15 min", 30 to "30 min", 60 to "1 hora", 120 to "2 horas")
+            val intervalButtons = mutableListOf<Button>()
             fun refreshIntervalButtons() {
-                val sel1 = RingSettings.glanceIntervalMin(this@MainActivity) <= 60
-                int1Btn.setBackgroundColor(if (sel1) RingTheme.current.accent else Color.rgb(45, 55, 70))
-                int2Btn.setBackgroundColor(if (!sel1) RingTheme.current.accent else Color.rgb(45, 55, 70))
-                int1Btn.setTextColor(if (sel1) Color.BLACK else Color.WHITE)
-                int2Btn.setTextColor(if (!sel1) Color.BLACK else Color.WHITE)
-            }
-            int1Btn.setOnClickListener {
-                RingSettings.setGlanceIntervalMin(this@MainActivity, 60); refreshIntervalButtons()
-            }
-            int2Btn.setOnClickListener {
-                RingSettings.setGlanceIntervalMin(this@MainActivity, 120); refreshIntervalButtons()
+                val sel = RingSettings.glanceIntervalMin(this@MainActivity)
+                intervalButtons.forEachIndexed { idx, btn ->
+                    val on = sel == intervalOptions[idx].first
+                    btn.setBackgroundColor(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
             }
             card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(int1Btn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(int2Btn, LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                ).apply { marginStart = dp(10) })
+                intervalOptions.forEachIndexed { idx, opt ->
+                    val btn = Button(this@MainActivity).apply { text = opt.second }
+                    btn.setOnClickListener {
+                        RingSettings.setGlanceIntervalMin(this@MainActivity, opt.first)
+                        refreshIntervalButtons()
+                    }
+                    intervalButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(8) })
+                }
             })
             refreshIntervalButtons()
 
