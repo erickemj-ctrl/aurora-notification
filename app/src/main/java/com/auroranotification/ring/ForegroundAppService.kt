@@ -36,32 +36,54 @@ class ForegroundAppService : AccessibilityService() {
 
     private fun maybeSampleBackground() {
         if (!RingSettings.adaptiveBackground(this)) return
+        // F39 (batería): sin ring activo u oculto por el usuario, muestrear no sirve.
+        if (!RingOverlayService.isRunning || RingSettings.userHidden(this)) return
         val now = SystemClock.uptimeMillis()
-        if (now - lastSampleAt < 4000) return
+        if (now - lastSampleAt < 8000) return   // F39: 4 s → 8 s (copia/captura es lo caro)
         lastSampleAt = now
         try {
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor,
                 object : AccessibilityService.TakeScreenshotCallback {
                     override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
                         var hw: Bitmap? = null
+                        var region: Bitmap? = null   // recorte (o pantalla completa si falla)
                         var soft: Bitmap? = null
                         try {
                             val buffer = result.hardwareBuffer ?: return
                             hw = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
                             buffer.close()
                             val src = hw ?: return
+                            // F39 (batería): RECORTAR primero la zona del ring
+                            // (~200×200 px) y copiar a software solo el recorte;
+                            // antes se copiaba la pantalla entera (~10 MB) para
+                            // leer unas 1200 muestras. Si el recorte no es
+                            // posible, se vuelve al camino anterior (F32).
+                            val cx = ringCenterX(src.width)
+                            val cy = ringCenterY(src.height)
+                            val half = ringHalfPx()
+                            val x0 = (cx - half).coerceAtLeast(0)
+                            val y0 = (cy - half).coerceAtLeast(0)
+                            val w = (2 * half).coerceAtMost(src.width - x0).coerceAtLeast(1)
+                            val h = (2 * half).coerceAtMost(src.height - y0).coerceAtLeast(1)
+                            region = runCatching { Bitmap.createBitmap(src, x0, y0, w, h) }
+                                .getOrNull() ?: src
                             // F32 fix: getPixel() no soporta Config#HARDWARE (crash en
                             // bucle). Se copia a un bitmap software ARGB_8888 y se
                             // procesa ese; cualquier error se traga sin tumbar el servicio.
-                            soft = if (src.config == Bitmap.Config.HARDWARE) {
-                                src.copy(Bitmap.Config.ARGB_8888, false) ?: return
-                            } else src
-                            val lum = sampleRingAreaLuminance(soft)
-                            RingEvents.onBackgroundLuminance?.invoke(lum)
+                            soft = if (region.config == Bitmap.Config.HARDWARE) {
+                                region.copy(Bitmap.Config.ARGB_8888, false) ?: return
+                            } else region
+                            val inRegion = if (region === src) {
+                                sampleRegionLuminance(soft, cx, cy, half)
+                            } else {
+                                sampleRegionLuminance(soft, cx - x0, cy - y0, half)
+                            }
+                            RingEvents.onBackgroundLuminance?.invoke(inRegion)
                         } catch (_: Exception) {
                             // Nunca tumbar el servicio de accesibilidad por una captura.
                         } finally {
-                            soft?.let { if (it !== hw) it.recycle() }
+                            soft?.let { if (it !== hw && it !== region) it.recycle() }
+                            region?.let { if (it !== hw && it !== soft) it.recycle() }
                             hw?.recycle()
                         }
                     }
@@ -73,15 +95,24 @@ class ForegroundAppService : AccessibilityService() {
         }
     }
 
-    /** Luminancia media (0..1) en la zona donde está el ring según tus ajustes. */
-    private fun sampleRingAreaLuminance(bmp: Bitmap): Float {
-        val density = resources.displayMetrics.density
-        val ringPx = RingSettings.sizeDp(this) * density
+    /** Centro del ring en píxeles según tus ajustes (fracción de pantalla). */
+    private fun ringCenterX(width: Int): Int {
         val fx = RingSettings.posX(this).takeIf { it != RingSettings.DEFAULT_POS } ?: 0.93f
+        return (fx * width).toInt()
+    }
+
+    private fun ringCenterY(height: Int): Int {
         val fy = RingSettings.posY(this).takeIf { it != RingSettings.DEFAULT_POS } ?: 0.05f
-        val cx = (fx * bmp.width).toInt()
-        val cy = (fy * bmp.height).toInt()
-        val half = (ringPx * 0.75f).toInt().coerceAtLeast(1)
+        return (fy * height).toInt()
+    }
+
+    private fun ringHalfPx(): Int {
+        val ringPx = RingSettings.sizeDp(this) * resources.displayMetrics.density
+        return (ringPx * 0.75f).toInt().coerceAtLeast(1)
+    }
+
+    /** Luminancia media (0..1) muestreando el cuadrado centrado en (cx, cy) con paso 6. */
+    private fun sampleRegionLuminance(bmp: Bitmap, cx: Int, cy: Int, half: Int): Float {
         var sum = 0.0
         var n = 0
         var y = (cy - half).coerceAtLeast(0)

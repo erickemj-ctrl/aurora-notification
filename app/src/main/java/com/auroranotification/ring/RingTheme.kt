@@ -3,7 +3,7 @@
 import android.graphics.Color
 
 /**
- * F7 / REQ-009 — Temas visuales de Aurora Notification.
+ * F7 / REQ-009 — Temas visuales de Aurora Ring.
  *
  * - El color del arco de batería es SEMÁNTICO por nivel (siempre):
  *   100–50% verde · 50–25% amarillo · <25% rojo.

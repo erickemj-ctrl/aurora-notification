@@ -77,7 +77,7 @@ class RingOverlayService : Service() {
                 countdownEndAt = 0L
                 publish()
                 haptic()
-                triggerGlance("done", "¡Listo!")
+                triggerGlance("done", getString(R.string.glance_done))
             }
         }
     }
@@ -159,7 +159,7 @@ class RingOverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!Settings.canDrawOverlays(this)) {
             // Sin permiso de overlay no hay ring: se detiene con aviso.
-            startForeground(NOTIF_ID, buildNotification("Falta el permiso de overlay"))
+            startForeground(NOTIF_ID, buildNotification(getString(R.string.overlay_missing_notif)))
             stopSelf()
             return START_NOT_STICKY
         }
@@ -665,7 +665,7 @@ class RingOverlayService : Service() {
             mainHandler.post {
                 Toast.makeText(
                     this,
-                    "Linterna: concede el permiso de cámara en la app",
+                    getString(R.string.torch_no_perm_toast),
                     Toast.LENGTH_SHORT
                 ).show()
             }

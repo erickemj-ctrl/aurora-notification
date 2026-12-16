@@ -87,11 +87,11 @@ class OnboardingActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         btnSkip = Button(this).apply {
-            text = "Saltar"
+            text = getString(R.string.ob_skip)
             setOnClickListener { finishOnboarding() }
         }
         btnBack = Button(this).apply {
-            text = "Atrás"
+            text = getString(R.string.ob_back)
             setOnClickListener { showPage(page - 1) }
         }
         btnNext = Button(this).apply {
@@ -125,7 +125,7 @@ class OnboardingActivity : Activity() {
         }
         btnBack?.visibility = if (page > 0) View.VISIBLE else View.GONE
         btnSkip?.visibility = if (page < pages.lastIndex) View.VISIBLE else View.GONE
-        btnNext?.text = if (page < pages.lastIndex) "Siguiente" else "¡Empezar!"
+        btnNext?.text = if (page < pages.lastIndex) getString(R.string.ob_next) else getString(R.string.ob_start)
     }
 
     private fun finishOnboarding() {
@@ -151,21 +151,11 @@ class OnboardingActivity : Activity() {
             )
         })
         col.addView(titleText(getString(R.string.app_name)))
-        col.addView(bodyText(
-            "Un anillo en la esquina de tu pantalla que muestra tu estado de un vistazo: " +
-                "batería, señal, red (Wi‑Fi / 4G / 5G), música sonando y el ícono de la app que notifica."
-        ))
-        col.addView(headingText("Privacidad de verdad"))
-        col.addView(bodyText(
-            "Aurora no tiene permiso de Internet, no recoge datos y no lee el contenido " +
-                "de tus notificaciones — solo el nombre de la app que notifica para mostrar su ícono. " +
-                "Tus ajustes se quedan en tu teléfono."
-        ))
-        col.addView(headingText("A tu medida"))
-        col.addView(bodyText(
-            "10 temas, tamaños, animaciones, gestos opcionales, horario «No molestar» y escenas con nombre. " +
-                "Todo se cambia desde la configuración cuando quieras."
-        ))
+        col.addView(bodyText(getString(R.string.ob_welcome_body)))
+        col.addView(headingText(getString(R.string.ob_privacy_title)))
+        col.addView(bodyText(getString(R.string.ob_privacy_body)))
+        col.addView(headingText(getString(R.string.ob_custom_title)))
+        col.addView(bodyText(getString(R.string.ob_custom_body)))
         return scrollOf(col)
     }
 
@@ -173,11 +163,8 @@ class OnboardingActivity : Activity() {
 
     private fun buildPermissionsPage(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(titleText("Permisos, uno a uno"))
-        col.addView(bodyText(
-            "Aurora los necesita para funcionar. Cada uno se explica abajo; " +
-                "los marcados como opcionales puedes activarlos cuando quieras desde la configuración."
-        ))
+        col.addView(titleText(getString(R.string.ob_perms_title)))
+        col.addView(bodyText(getString(R.string.ob_perms_body)))
         col.addView(permRow(
             getString(R.string.perm_overlay),
             getString(R.string.perm_overlay_desc),
@@ -196,20 +183,19 @@ class OnboardingActivity : Activity() {
             { accessibilityEnabled() },
             { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
             actionLabel = getString(R.string.btn_open_settings),
-            grantedText = "Activado",
-            missingText = "⚠ Desactivado — el ocultado automático NO funcionará"
+            grantedText = getString(R.string.state_enabled),
+            missingText = getString(R.string.access_disabled_text)
         ))
         col.addView(permRow(
-            getString(R.string.perm_listener) + " (opcional)",
+            getString(R.string.perm_listener) + getString(R.string.ob_optional_suffix),
             getString(R.string.perm_listener_desc),
             { listenerEnabled() },
             { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
             actionLabel = getString(R.string.btn_open_settings)
         ))
         col.addView(permRow(
-            "Cámara (opcional)",
-            "Solo para la linterna del panel de acciones rápidas del ring. " +
-                "Sin este permiso, esa acción no estará disponible.",
+            getString(R.string.ob_camera_name),
+            getString(R.string.ob_camera_desc),
             {
                 ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
                     PackageManager.PERMISSION_GRANTED
@@ -217,10 +203,7 @@ class OnboardingActivity : Activity() {
             { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 7) },
             actionLabel = getString(R.string.btn_grant)
         ))
-        col.addView(bodyText(
-            "Nota MIUI/Xiaomi: tras instalar o reiniciar, el permiso «Dibujar sobre otras apps» " +
-                "puede desactivarse solo. Si el ring no aparece, vuelve a activarlo aquí o en Ajustes."
-        ))
+        col.addView(bodyText(getString(R.string.ob_miui_body)))
         return scrollOf(col)
     }
 
@@ -228,21 +211,15 @@ class OnboardingActivity : Activity() {
 
     private fun buildReadyPage(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(titleText("¡Tu ring está listo! 🌌"))
-        col.addView(bodyText(
-            "Aparecerá en la esquina superior derecha de tu pantalla. " +
-                "Si no lo ves, revisa el permiso de superposición de la pantalla anterior."
-        ))
-        col.addView(headingText("Para empezar"))
-        col.addView(bullet("Toca el ring → abre la configuración."))
-        col.addView(bullet("Mantén pulsado el ring → acciones rápidas (▶/⏸ y linterna)."))
-        col.addView(bullet("En Apariencia prueba los temas y la combinación aleatoria 🎲."))
-        col.addView(bullet("Añade el tile «Aurora Notification» en Ajustes rápidos para mostrar/ocultar el ring de un toque."))
-        col.addView(bullet("En tu pantalla de inicio tienes 3 widgets: ring, interruptor y acciones."))
-        col.addView(bodyText(
-            "Estás en la beta v0.2.0 — «Lights dancing in the sky». " +
-                "Cuéntanos cómo se ve en tu móvil en el grupo de Telegram. ¡Gracias por probar!"
-        ))
+        col.addView(titleText(getString(R.string.ob_ready_title)))
+        col.addView(bodyText(getString(R.string.ob_ready_body)))
+        col.addView(headingText(getString(R.string.ob_heading_start)))
+        col.addView(bullet(getString(R.string.ob_bullet_tap)))
+        col.addView(bullet(getString(R.string.ob_bullet_long)))
+        col.addView(bullet(getString(R.string.ob_bullet_theme)))
+        col.addView(bullet(getString(R.string.ob_bullet_tile, getString(R.string.tile_label))))
+        col.addView(bullet(getString(R.string.ob_bullet_widgets)))
+        col.addView(bodyText(getString(R.string.ob_ready_beta, getString(R.string.version_codename))))
         return scrollOf(col)
     }
 

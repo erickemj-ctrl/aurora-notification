@@ -6,7 +6,7 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@drawable/widget_bg"
-    android:padding="10dp">
+    android:padding="12dp">
 
     <TextView
         android:id="@+id/widget_btn_media"
@@ -15,9 +15,10 @@
         android:layout_weight="1"
         android:background="@drawable/widget_btn"
         android:gravity="center"
-        android:padding="10dp"
+        android:padding="12dp"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
+        android:textStyle="bold"
         android:maxLines="1"
         android:text="@string/widget_btn_media" />
 
@@ -29,9 +30,10 @@
         android:layout_marginStart="8dp"
         android:background="@drawable/widget_btn"
         android:gravity="center"
-        android:padding="10dp"
+        android:padding="12dp"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
+        android:textStyle="bold"
         android:maxLines="1"
         android:text="@string/widget_btn_torch" />
 </LinearLayout>

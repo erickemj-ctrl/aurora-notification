@@ -38,7 +38,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * F10 — Experiencia Aurora en la configuración:
- * fondo negro puro, banner de aurora con "Aurora Notification" y la versión
+ * fondo negro puro, banner de aurora con "Aurora Ring" y la versión
  * con nombre poético ("Lights dancing in the sky"), y menú organizado en
  * tarjetas con la identidad Aurora.
  */
@@ -135,7 +135,7 @@ class MainActivity : Activity() {
 
         // ---------- F36: buscador de ajustes ----------
         val searchField = EditText(this).apply {
-            hint = "Buscar ajustes… (tema, batería, clima, gestos)"
+            hint = getString(R.string.search_settings_hint)
             textSize = 14f
             setTextColor(RingTheme.TEXT_PRIMARY)
             setHintTextColor(RingTheme.TEXT_SECONDARY)
@@ -157,7 +157,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(10) })
         noResultsView = TextView(this).apply {
-            text = "Nada coincide con tu búsqueda. Prueba con «tema», «batería» o «clima»."
+            text = getString(R.string.search_no_results)
             textSize = 13f
             setTextColor(RingTheme.TEXT_SECONDARY)
             gravity = Gravity.CENTER
@@ -181,7 +181,7 @@ class MainActivity : Activity() {
                 setPadding(dp(18), dp(14), dp(18), dp(14))
             }
             card.addView(TextView(this).apply {
-                text = "👁  Vista previa en vivo"
+                text = getString(R.string.preview_title)
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(RingTheme.current.accent)
@@ -203,7 +203,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            val simNames = listOf("Normal", "⚡ Cargando", "🔋 Baja")
+            val simNames = listOf(getString(R.string.sim_normal), getString(R.string.sim_charging), getString(R.string.sim_low))
             val simButtons = mutableListOf<Button>()
             simNames.forEachIndexed { idx, nm ->
                 val btn = Button(this@MainActivity).apply {
@@ -227,12 +227,12 @@ class MainActivity : Activity() {
             simButtons.forEachIndexed { i, b -> styleChip(b, i == 0) }
             card.addView(simRow.apply { setPadding(0, dp(6), 0, 0) })
             card.addView(Button(this).apply {
-                text = "▶ Reproducir animación"
+                text = getString(R.string.preview_replay_anim)
                 textSize = 12f
                 setOnClickListener { refreshPreview(replay = true) }
             })
             card.addView(TextView(this).apply {
-                text = "Se muestra a tamaño ampliado; el ring real usa tu tamaño elegido."
+                text = getString(R.string.preview_note)
                 textSize = 10f
                 alpha = 0.7f
                 setTextColor(RingTheme.TEXT_SECONDARY)
@@ -247,7 +247,7 @@ class MainActivity : Activity() {
         }
 
         // SECCIÓN: Personalizar (F36: Apariencia + Animación + Escenas en una tarjeta)
-        content.addView(section("Personalizar", "🎨") { card ->
+        content.addView(section(getString(R.string.section_personalize), "🎨") { card ->
             // Tamaño del ring
             val sizeLabel = TextView(this).apply { textSize = 13f }
             fun refreshSizeLabel(v: Float) {
@@ -255,7 +255,7 @@ class MainActivity : Activity() {
             }
             refreshSizeLabel(RingSettings.sizeDp(this))
             sizeLabel.setTextColor(RingTheme.TEXT_SECONDARY)
-            card.addView(label("Tamaño del ring"))
+            card.addView(label(getString(R.string.size_title)))
             card.addView(sizeLabel)
             card.addView(SeekBar(this).apply {
                 tintSeekBar(this)
@@ -287,7 +287,7 @@ class MainActivity : Activity() {
                 iconLabel.text = getString(R.string.icon_size_value, (v * 100).toInt())
             }
             refreshIconLabel(RingSettings.glyphScale(this))
-            card.addView(label("Tamaño del icono").apply { setPadding(0, dp(14), 0, 0) })
+            card.addView(label(getString(R.string.icon_size_title)).apply { setPadding(0, dp(14), 0, 0) })
             card.addView(iconLabel)
             card.addView(SeekBar(this).apply {
                 tintSeekBar(this)
@@ -315,8 +315,8 @@ class MainActivity : Activity() {
                 textSize = 13f
                 setTextColor(RingTheme.TEXT_SECONDARY)
             }
-            stateProviders[themeLabel] = { "Tema actual: ${RingTheme.current.name}" }
-            card.addView(label("Tema del ring").apply { setPadding(0, dp(14), 0, 0) })
+            stateProviders[themeLabel] = { getString(R.string.theme_current, RingTheme.current.name) }
+            card.addView(label(getString(R.string.theme_title)).apply { setPadding(0, dp(14), 0, 0) })
             card.addView(themeLabel)
             for (row in RingTheme.ALL.chunked(4)) {
                 card.addView(LinearLayout(this).apply {
@@ -346,8 +346,8 @@ class MainActivity : Activity() {
 
             // F16: porcentaje de batería y háptica · F36: switches modernos
             card.addView(toggleRow(
-                "Mostrar porcentaje de batería",
-                "Cifra dentro del ring, con el color del nivel — solo si lo activas",
+                getString(R.string.pct_name),
+                getString(R.string.pct_desc),
                 { RingSettings.showBatteryPct(this) }
             ) { on ->
                 RingSettings.setShowBatteryPct(this, on)
@@ -356,41 +356,44 @@ class MainActivity : Activity() {
             })
             // F31: adaptar los colores del ring al fondo (claro/oscuro)
             card.addView(toggleRow(
-                "Adaptar al fondo",
-                "Si el fondo tras el ring es claro (apps blancas), el ring oscurece sus colores para verse bien. Solo mide el brillo, sin guardar capturas",
+                getString(R.string.adaptive_name),
+                getString(R.string.adaptive_desc),
                 { RingSettings.adaptiveBackground(this) }
             ) { on ->
                 RingSettings.setAdaptiveBackground(this, on)
             })
             card.addView(toggleRow(
-                "Feedback háptico",
-                "Vibración corta al usar el ring y cambiar ajustes",
+                getString(R.string.haptics_name),
+                getString(R.string.haptics_desc),
                 { RingSettings.hapticsEnabled(this) }
             ) { on ->
                 RingSettings.setHapticsEnabled(this, on)
             })
 
             // F36: animación dentro de Personalizar
-            card.addView(dividerLabel("Animación"))
+            card.addView(dividerLabel(getString(R.string.divider_animation)))
             val animLabel = TextView(this).apply {
                 textSize = 13f
                 setTextColor(RingTheme.TEXT_SECONDARY)
             }
             val animNames = mapOf(
                 RingSettings.ANIM_UNFOLD to "Folding",
-                RingSettings.ANIM_SOFT to "Suave",
-                RingSettings.ANIM_CIRCLE to "Círculo",
-                RingSettings.ANIM_SPRING to "Rebote",
+                RingSettings.ANIM_SOFT to getString(R.string.anim_name_soft),
+                RingSettings.ANIM_CIRCLE to getString(R.string.anim_name_circle),
+                RingSettings.ANIM_SPRING to getString(R.string.anim_name_spring),
             )
             stateProviders[animLabel] = {
-                "Animación: ${animNames[RingSettings.animStyle(this)] ?: "Folding"} · " +
-                    "Velocidad: " + when (RingSettings.animSpeed(this)) {
-                        RingSettings.SPEED_FAST -> "Rápida"
-                        RingSettings.SPEED_SLOW -> "Lenta"
-                        else -> "Normal"
+                getString(
+                    R.string.anim_label_format,
+                    animNames[RingSettings.animStyle(this)] ?: "Folding",
+                    when (RingSettings.animSpeed(this)) {
+                        RingSettings.SPEED_FAST -> getString(R.string.speed_fast)
+                        RingSettings.SPEED_SLOW -> getString(R.string.speed_slow)
+                        else -> getString(R.string.speed_normal)
                     }
+                )
             }
-            card.addView(label("Estilo de animación"))
+            card.addView(label(getString(R.string.anim_style_label)))
             card.addView(animLabel)
             for (row in animNames.entries.chunked(4)) {
                 card.addView(LinearLayout(this).apply {
@@ -407,13 +410,13 @@ class MainActivity : Activity() {
                     }
                 })
             }
-            card.addView(label("Velocidad").apply { setPadding(0, dp(14), 0, 0) })
+            card.addView(label(getString(R.string.speed_label)).apply { setPadding(0, dp(14), 0, 0) })
             card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 for ((id, name) in listOf(
-                    RingSettings.SPEED_FAST to "Rápida",
-                    RingSettings.SPEED_NORMAL to "Normal",
-                    RingSettings.SPEED_SLOW to "Lenta",
+                    RingSettings.SPEED_FAST to getString(R.string.speed_fast),
+                    RingSettings.SPEED_NORMAL to getString(R.string.speed_normal),
+                    RingSettings.SPEED_SLOW to getString(R.string.speed_slow),
                 )) {
                     addView(chipButton(name, { RingSettings.animSpeed(this@MainActivity) == id }) {
                             RingSettings.setAnimSpeed(this@MainActivity, id)
@@ -434,14 +437,10 @@ class MainActivity : Activity() {
             })
 
             // F36: escenas dentro de Personalizar
-            card.addView(dividerLabel("Escenas"))
-            card.addView(body(
-                "Guarda tu combinación actual (tema, tamaños, animación, posición y " +
-                    "porcentaje) con un nombre. También sirve para guardar tus " +
-                    "combinaciones aleatorias favoritas tras pulsar 🎲."
-            ))
+            card.addView(dividerLabel(getString(R.string.divider_scenes)))
+            card.addView(body(getString(R.string.scenes_desc)))
             val nameField = EditText(this).apply {
-                hint = "Nombre de la escena"
+                hint = getString(R.string.scene_name_hint)
                 setTextColor(RingTheme.TEXT_PRIMARY)
                 setHintTextColor(RingTheme.TEXT_SECONDARY)
                 background = GradientDrawable().apply {
@@ -452,12 +451,12 @@ class MainActivity : Activity() {
             }
             card.addView(nameField)
             card.addView(Button(this).apply {
-                text = "Guardar escena actual"
+                text = getString(R.string.scene_save)
                 setOnClickListener {
                     val name = nameField.text.toString().trim()
                     if (name.isEmpty()) {
                         Toast.makeText(
-                            this@MainActivity, "Ponle un nombre primero",
+                            this@MainActivity, getString(R.string.scene_name_empty_toast),
                             Toast.LENGTH_SHORT
                         ).show()
                         return@setOnClickListener
@@ -472,7 +471,7 @@ class MainActivity : Activity() {
             })
             val names = RingSettings.presetNames(this)
             if (names.isEmpty()) {
-                card.addView(body("Todavía no hay escenas guardadas."))
+                card.addView(body(getString(R.string.scene_none)))
             } else {
                 for (n in names) {
                     card.addView(LinearLayout(this).apply {
@@ -485,7 +484,7 @@ class MainActivity : Activity() {
                             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                         })
                         addView(Button(this@MainActivity).apply {
-                            text = "Aplicar"
+                            text = getString(R.string.scene_apply)
                             textSize = 11f
                             setOnClickListener {
                                 RingSettings.getPreset(this@MainActivity, n)?.let {
@@ -513,8 +512,8 @@ class MainActivity : Activity() {
             card.addView(body(getString(R.string.auto_hide_desc)))
             // F17: visibilidad manual del ring (también desde el tile de ajustes rápidos)
             card.addView(toggleRow(
-                "Mostrar el ring",
-                "Ocúltalo del todo cuando quieras. También puedes usar el tile de ajustes rápidos",
+                getString(R.string.show_ring_name),
+                getString(R.string.show_ring_desc),
                 { !RingSettings.userHidden(this) }
             ) { on ->
                 RingSettings.setUserHidden(this, !on)
@@ -522,17 +521,16 @@ class MainActivity : Activity() {
             })
             // F23: ocultar la vista en modo horizontal
             card.addView(toggleRow(
-                "Ocultar en horizontal",
-                "El ring se esconde solo cuando giras el teléfono a horizontal — ideal para vídeos y juegos",
+                getString(R.string.hide_land_name),
+                getString(R.string.hide_land_desc),
                 { RingSettings.hideInLandscape(this) }
             ) { on ->
                 RingSettings.setHideInLandscape(this, on)
                 RingEvents.onSettingsChanged?.invoke()
             })
             card.addView(toggleRow(
-                "Gestos en el ring",
-                "Tocar abre la configuración; mantener = acciones rápidas. " +
-                    "Desactivado: el ring es solo decorativo y los toques pasan a la app",
+                getString(R.string.gestures_name),
+                getString(R.string.gestures_desc),
                 { RingSettings.touchEnabled(this) }
             ) { on ->
                 RingSettings.setTouchEnabled(this, on)
@@ -571,8 +569,8 @@ class MainActivity : Activity() {
 
             // F16: modo "No molestar" por horario
             card.addView(toggleRow(
-                "Ocultar por horario (No molestar)",
-                "El ring se esconde solo en el rango indicado (p. ej. de noche)",
+                getString(R.string.dnd_name),
+                getString(R.string.dnd_desc),
                 { RingSettings.dndEnabled(this) }
             ) { on ->
                 RingSettings.setDndEnabled(this, on)
@@ -583,15 +581,18 @@ class MainActivity : Activity() {
                 setTextColor(RingTheme.TEXT_SECONDARY)
             }
             fun refreshDnd() {
-                dndLabel.text = "Desde " + fmtMin(RingSettings.dndStartMin(this)) +
-                    " hasta " + fmtMin(RingSettings.dndEndMin(this))
+                dndLabel.text = getString(
+                    R.string.dnd_range,
+                    fmtMin(RingSettings.dndStartMin(this)),
+                    fmtMin(RingSettings.dndEndMin(this))
+                )
             }
             refreshDnd()
             card.addView(dndLabel)
             card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 addView(Button(this@MainActivity).apply {
-                    text = "Cambiar hora de inicio"
+                    text = getString(R.string.dnd_start_btn)
                     textSize = 11f
                     setOnClickListener {
                         val s = RingSettings.dndStartMin(this@MainActivity)
@@ -603,7 +604,7 @@ class MainActivity : Activity() {
                     }
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(Button(this@MainActivity).apply {
-                    text = "Cambiar hora final"
+                    text = getString(R.string.dnd_end_btn)
                     textSize = 11f
                     setOnClickListener {
                         val e = RingSettings.dndEndMin(this@MainActivity)
@@ -621,17 +622,17 @@ class MainActivity : Activity() {
 
         // SECCIÓN: Posición
         // SECCIÓN: De un vistazo (F30) — destellos breves en el centro del ring
-        content.addView(section("De un vistazo", "👀") { card ->
-            card.addView(body("Destellos de 2-3 segundos con información útil, sin abrir la app. El centro vuelve solo a su icono habitual."))
+        content.addView(section(getString(R.string.section_glance), "👀") { card ->
+            card.addView(body(getString(R.string.glance_intro)))
             card.addView(toggleRow(
-                "Hora y alarma",
-                "Cada cierto tiempo, el centro muestra la hora o tu próxima alarma",
+                getString(R.string.glance_clock_name),
+                getString(R.string.glance_clock_desc),
                 { RingSettings.glanceClock(this) }
             ) { on ->
                 RingSettings.setGlanceClock(this, on)
             })
-            card.addView(label("Cada cuánto"))
-            val intervalOptions = listOf(15 to "15 min", 30 to "30 min", 60 to "1 hora", 120 to "2 horas")
+            card.addView(label(getString(R.string.glance_every_label)))
+            val intervalOptions = listOf(15 to "15 min", 30 to "30 min", 60 to getString(R.string.interval_1h), 120 to getString(R.string.interval_2h))
             val intervalButtons = mutableListOf<Button>()
             fun refreshIntervalButtons() {
                 val sel = RingSettings.glanceIntervalMin(this@MainActivity)
@@ -658,8 +659,8 @@ class MainActivity : Activity() {
             refreshIntervalButtons()
 
             card.addView(toggleRow(
-                "Clima",
-                "Una nube con la temperatura cada 1-2 h (Open-Meteo, gratis y sin clave). Necesita Internet y ubicación — solo si lo activas; el resto de la app sigue sin Internet",
+                getString(R.string.weather_name),
+                getString(R.string.weather_desc),
                 { RingSettings.glanceWeather(this) }
             ) { on ->
                 RingSettings.setGlanceWeather(this, on)
@@ -676,15 +677,15 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
             })
             card.addView(toggleRow(
-                "Momentos especiales",
-                "Destellos al conectar el cargador, al llegar al 100% y con la batería baja (20%)",
+                getString(R.string.moments_name),
+                getString(R.string.moments_desc),
                 { RingSettings.glanceMoments(this) }
             ) { on ->
                 RingSettings.setGlanceMoments(this, on)
             })
 
-            card.addView(label("Temporizador"))
-            card.addView(body("La cuenta atrás se ve en el centro del ring. Iníciala aquí o manteniendo pulsado el ring (botón ⏱)."))
+            card.addView(label(getString(R.string.timer_label)))
+            card.addView(body(getString(R.string.timer_desc)))
             val durButtons = mutableListOf<Button>()
             fun refreshDurButtons() {
                 val sel = RingSettings.countdownMinutes(this@MainActivity)
@@ -711,10 +712,10 @@ class MainActivity : Activity() {
             })
             refreshDurButtons()
             card.addView(Button(this).apply {
-                text = "Iniciar cuenta atrás"
+                text = getString(R.string.countdown_start_btn)
                 setOnClickListener {
                     RingEvents.onQuickCountdown?.invoke()
-                    Toast.makeText(this@MainActivity, "Cuenta atrás iniciada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.countdown_started_toast), Toast.LENGTH_SHORT).show()
                 }
             })
         })
@@ -756,13 +757,13 @@ class MainActivity : Activity() {
                 getString(R.string.accessibility_desc),
                 { accessibilityEnabled() },
                 { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                actionLabel = "Abrir ajustes",
-                grantedText = "Activado",
-                missingText = "⚠ Desactivado — el ocultado automático NO funcionará"
+                actionLabel = getString(R.string.btn_open_settings),
+                grantedText = getString(R.string.state_enabled),
+                missingText = getString(R.string.access_disabled_text)
             ))
             card.addView(permRow(
-                "Cámara (linterna)",
-                "Para el atajo de linterna al mantener el ring",
+                getString(R.string.camera_name),
+                getString(R.string.camera_desc),
                 { ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED },
                 {
                     ActivityCompat.requestPermissions(
@@ -778,14 +779,14 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Posición y control (F36: posición + control en una tarjeta)
-        content.addView(section("Posición y control", "📍") { card ->
+        content.addView(section(getString(R.string.section_position_control), "📍") { card ->
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_reubicar)
                 setOnClickListener {
                     startActivity(Intent(this@MainActivity, ReubicarActivity::class.java))
                 }
             })
-            card.addView(dividerLabel("Control del ring"))
+            card.addView(dividerLabel(getString(R.string.section_ring)))
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_start_ring)
                 setOnClickListener {
@@ -813,30 +814,31 @@ class MainActivity : Activity() {
                 setTextColor(RingTheme.TEXT_SECONDARY)
                 setPadding(0, dp(8), 0, 0)
                 stateProviders[this] = {
-                    if (RingOverlayService.isRunning) "Ring: activo" else "Ring: detenido"
+                    if (RingOverlayService.isRunning) getString(R.string.ring_state_active)
+                    else getString(R.string.ring_state_stopped)
                 }
             })
         })
 
         // SECCIÓN: Información (F16)
-        content.addView(section("Información", "ℹ️") { card ->
+        content.addView(section(getString(R.string.section_info), "ℹ️") { card ->
             card.addView(body(
                 getString(R.string.app_name) + " · v" + versionName() + " · " +
                     getString(R.string.version_codename)
             ))
             card.addView(Button(this).apply {
-                text = "Acerca de"
+                text = getString(R.string.about_title)
                 setOnClickListener {
                     startActivity(Intent(this@MainActivity, AboutActivity::class.java))
                 }
             })
             // F20: ayuda y reporte de problemas (sin telemetría: solo portapapeles)
             card.addView(Button(this).apply {
-                text = "Reportar un problema"
+                text = getString(R.string.info_report_btn)
                 setOnClickListener { ReportInfo.copyToClipboard(this@MainActivity) }
             })
             card.addView(Button(this).apply {
-                text = "Ver guía inicial"
+                text = getString(R.string.info_guide_btn)
                 setOnClickListener {
                     startActivity(Intent(this@MainActivity, OnboardingActivity::class.java))
                 }
@@ -1192,9 +1194,9 @@ class MainActivity : Activity() {
         )
         previewSimButtons.forEachIndexed { i, b -> styleChip(b, i == previewMode) }
         previewLabel?.text = when (previewMode) {
-            1 -> "Simulación: cargando · ${RingTheme.current.name}"
-            2 -> "Simulación: batería baja · ${RingTheme.current.name}"
-            else -> "Tema: ${RingTheme.current.name} · ${pct}%"
+            1 -> getString(R.string.preview_status_charging, RingTheme.current.name)
+            2 -> getString(R.string.preview_status_low, RingTheme.current.name)
+            else -> getString(R.string.preview_status_normal, RingTheme.current.name, pct)
         }
         if (replay) {
             ring.setRingVisible(false, true) { ring.setRingVisible(true, true) }

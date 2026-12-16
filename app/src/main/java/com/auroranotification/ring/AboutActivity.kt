@@ -77,41 +77,17 @@ class AboutActivity : Activity() {
             setPadding(dp(16), dp(8), dp(16), dp(32))
         }
 
-        content.addView(card("La serie de versiones") {
-            it.addView(body(
-                "Cada versión de " + getString(R.string.app_name) + " lleva su verso.\n\n" +
-                "v0.1.0 — Lights dancing in the sky\n" +
-                "v0.2.0-beta — Lights dancing in the sky (beta)\n" +
-                "v0.3.0-beta — First light over the horizon (próxima versión)"
-            ))
+        content.addView(card(getString(R.string.about_series_title)) {
+            it.addView(body(getString(R.string.about_series_body, getString(R.string.app_name))))
         })
-        content.addView(card("Créditos") {
-            it.addView(body(
-                "· Icono de la app y diseños \"Ícono Aurora con anillo de actividad " +
-                "neón\" y \"Aurora Noti\": autor del proyecto.\n" +
-                "· Banner Aurora: arte del autor del proyecto.\n" +
-                "· Mockups de dispositivos: creados para este proyecto (30 modelos).\n" +
-                "· Referencia visual: el indicador circular presentado por Apple para " +
-                "el iPhone Duo (2026). Implementación, glifos y animaciones son propios; " +
-                "no se usan assets de Apple."
-            ))
+        content.addView(card(getString(R.string.about_credits_title)) {
+            it.addView(body(getString(R.string.about_credits_body)))
         })
-        content.addView(card("Privacidad") {
-            it.addView(body(
-                "· La app NO tiene permiso INTERNET: no puede enviar ni recibir datos.\n" +
-                "· El contenido de las notificaciones nunca se lee ni se guarda; solo se " +
-                "usa el nombre del paquete para dibujar su icono.\n" +
-                "· La detección de apps (accesibilidad) solo observa qué app está en " +
-                "primer plano; no lee el contenido de la pantalla.\n" +
-                "· Los ajustes viven solo en tu teléfono."
-            ))
+        content.addView(card(getString(R.string.about_privacy_title)) {
+            it.addView(body(getString(R.string.about_privacy_body)))
         })
-        content.addView(card("Licencia") {
-            it.addView(body(
-                "Apache License 2.0 — puedes usar, modificar y compartir la app " +
-                "respetando la licencia (ver archivo LICENSE del proyecto).\n\n" +
-                getString(R.string.app_name) + " · Aurora suite · Hecho con cariño."
-            ))
+        content.addView(card(getString(R.string.about_license_title)) {
+            it.addView(body(getString(R.string.about_license_body, getString(R.string.app_name))))
         })
         content.addView(Button(this).apply {
             text = getString(R.string.btn_done)
