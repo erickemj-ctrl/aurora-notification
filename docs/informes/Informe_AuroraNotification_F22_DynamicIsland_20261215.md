@@ -73,6 +73,17 @@ Nueva opción **Modo de visualización** en Apariencia (Ring ⇄ Dynamic Island)
 - **Verificado en el Pixel**: compacta arriba alineada con la cámara (rayo dentro del mini-círculo, segmento en marcha, sin Wi‑Fi), expandida con rayo dentro del círculo grande («Batería · 68% · Conectado», botones ▶/Linterna) y colapso por pulsación larga. Capturas `40`–`42` en `evidencias/F22_20261215/`.
 - El Pixel queda en modo isla, posición barra, tamaño normal (preferencias de las pruebas restauradas a valores por defecto salvo el modo).
 
+## Adenda F28 — Se retira el Dynamic Island por completo (decisión del usuario)
+
+A petición expresa («elimina todo lo que tenga que ver con el Dynamic Island, solo deja lo que hemos hecho con el Ring»), **se ha eliminado la funcionalidad de isla del producto**, conservando intacto el ring:
+
+- **Borrados**: `IslandView.kt`, `res/drawable/island_positions.xml` (el SVG de ChatGPT convertido) y la carpeta `Island/` (ZIP + SVG originales; recuperables de git y del backup `_SNAPSHOT_PRE_F28_*`).
+- **Servicio**: fuera `attachIsland/applyIslandPosition/switchDisplayMode`, los campos de isla y el dispatch por modo (`activeView`/`setActiveVisible`); `ensureWindowAttached/detachWindow/publish/applyTouchMode` vuelven a operar solo sobre `ringView`; `attachRing` recupera su guarda original.
+- **Ajustes**: fuera `displayMode`, posición/tamaño de isla y posición de cámara de `RingSettings`; **se conserva** «Ocultar en horizontal» (F23, del ring) con su `DisplayListener`.
+- **UI**: fuera el selector de modo con tarjetas y la sección «Dynamic Island» de `MainActivity`, y la sección de isla de `ReubicarActivity` (vuelta al layout sin scroll).
+- **Bug cazado durante la limpieza**: al ocultar en horizontal, `onEnsureVisible` volvía a mostrar el ring al recrearse la actividad; corregido respetando también la condición de horizontal.
+- **Verificación**: `grep` sin referencias a island en código ni recursos; `:app:assembleDebug` ✅; en el Pixel — ring visible con arco azul + rayo + puntos de colores cargando, **oculto en horizontal y de vuelta en vertical** tras el fix. La investigación F21 y las adendas F22–F27 quedan como histórico (el código de la isla sigue en el historial git si se quiere recuperar).
+
 ## Adenda F27 — Adiós píldora horizontal: gota siempre, arriba del todo, icono dentro del círculo
 
 Feedback del usuario tras ver F25/F26 en el Pixel:

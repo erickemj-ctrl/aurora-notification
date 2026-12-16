@@ -258,56 +258,7 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
     }
 
-    // ---- F22: modo de visualización (ring clásico / Dynamic Island) ----
-    private const val KEY_DISPLAY_MODE = "ring_display_mode"
-    const val MODE_RING = "ring"
-    const val MODE_ISLAND = "island"
-
-    fun displayMode(context: Context): String =
-        prefs(context).getString(KEY_DISPLAY_MODE, MODE_RING) ?: MODE_RING
-
-    fun setDisplayMode(context: Context, value: String) {
-        prefs(context).edit().putString(KEY_DISPLAY_MODE, value).apply()
-    }
-
-    // ---- F23: posición y tamaño de la isla ----
-    private const val KEY_ISLAND_POSITION = "ring_island_position"
-    const val ISLAND_POS_BAR = "bar"
-    const val ISLAND_POS_BELOW = "below"
-
-    fun islandPosition(context: Context): String =
-        prefs(context).getString(KEY_ISLAND_POSITION, ISLAND_POS_BAR) ?: ISLAND_POS_BAR
-
-    fun setIslandPosition(context: Context, value: String) {
-        prefs(context).edit().putString(KEY_ISLAND_POSITION, value).apply()
-    }
-
-    // ---- F26: posición de la cámara (centro / derecha / izquierda) ----
-    private const val KEY_ISLAND_CAM_POS = "ring_island_campos"
-    const val ISLAND_CAM_CENTER = "center"
-    const val ISLAND_CAM_RIGHT = "right"
-    const val ISLAND_CAM_LEFT = "left"
-
-    fun islandCamPos(context: Context): String =
-        prefs(context).getString(KEY_ISLAND_CAM_POS, ISLAND_CAM_CENTER) ?: ISLAND_CAM_CENTER
-
-    fun setIslandCamPos(context: Context, value: String) {
-        prefs(context).edit().putString(KEY_ISLAND_CAM_POS, value).apply()
-    }
-
-    private const val KEY_ISLAND_SCALE = "ring_island_scale"
-    const val ISLAND_SCALE_S = 0.85f
-    const val ISLAND_SCALE_M = 1f
-    const val ISLAND_SCALE_L = 1.18f
-
-    fun islandScale(context: Context): Float =
-        prefs(context).getFloat(KEY_ISLAND_SCALE, ISLAND_SCALE_M)
-
-    fun setIslandScale(context: Context, value: Float) {
-        prefs(context).edit().putFloat(KEY_ISLAND_SCALE, value).apply()
-    }
-
-    // ---- F23: ocultar en horizontal ----
+    // ---- F23: ocultar en horizontal (se conserva al retirar la isla, F28) ----
     private const val KEY_HIDE_LANDSCAPE = "ring_hide_landscape"
 
     fun hideInLandscape(context: Context): Boolean =
