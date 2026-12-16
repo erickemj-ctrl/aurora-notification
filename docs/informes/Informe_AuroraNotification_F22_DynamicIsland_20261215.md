@@ -58,3 +58,9 @@ Nueva opción **Modo de visualización** en Apariencia (Ring ⇄ Dynamic Island)
 - **Ocultar en horizontal** (nuevo toggle en Comportamiento, aplicable a ring e isla): `DisplayListener` sobre la rotación de pantalla; en horizontal la vista se oculta (con retiro de ventana) y al volver a vertical reaparece. Verificado en el Pixel forzando rotación (`cmd window user-rotation lock 1` con la app en primer plano): sin isla en horizontal y de vuelta en vertical.
 - **Bug cazado en la prueba y corregido**: la ventana de la isla medía 196 dp de alto siempre, bloqueando toques/scroll en su zona transparente (Android no deja pasar los toques fuera de la píldora si el gesto *empieza* dentro de la ventana). Ahora la ventana mide **64 dp en compacta** y solo crece (196 dp) al expandirse, con `requestLayout()` al cambiar de estado.
 - **Pixel restaurado** a Ring con valores por defecto tras las pruebas (tema y resto de ajustes intactos).
+
+## Adenda F24 — Carga en azul y puntos que se encienden de colores (feedback del usuario)
+
+- **Arco y rayo azules** mientras carga (`#38BDF8`): el arco del ring, el % numérico, el rayo central, el glow pulsante y los mini-arcos de la isla (compacta, expandida y rayo de la alerta). Sustituye al ámbar de F22b.
+- **Segmento viajero de vuelta completa**: el destello blanco ahora recorre los **360°** (antes solo el barrido del arco), atraviesa el hueco inferior y ahí **enciende los puntos uno por uno, cada uno de un color** (azul → turquesa → verde → amarillo según la posición), con una estela de 85° que se apaga tras el paso. Solo mientras carga; el bucle de 50 ms sigue activo únicamente en ese estado.
+- **Verificado en el Pixel** (cargando por USB): arco y rayo azules en dos fotogramas separados; ráfaga de 4 capturas a ~0,5 s caza el **punto amarillo iluminado** al paso del segmento (frames `31_carga_rafaga_*` en `evidencias/F22_20261215/`).

@@ -38,8 +38,16 @@ class RingView(context: Context) : View(context) {
     // Geometría del anillo (proporciones de la referencia)
     private val strokeRatio = 0.067f
 
-    /** F22b: ámbar de carga para el arco y el rayo central. */
-    private val chargeColor = Color.rgb(255, 183, 77)
+    /** F22b/F24: azul eléctrico de carga para el arco y el rayo central. */
+    private val chargeColor = Color.rgb(56, 189, 248)
+
+    /** F24: colores con los que se iluminan los puntos al pasar el segmento viajero. */
+    private val chargeDotColors = intArrayOf(
+        Color.rgb(56, 189, 248),   // azul
+        Color.rgb(45, 212, 191),   // turquesa
+        Color.rgb(74, 222, 128),   // verde
+        Color.rgb(250, 204, 21)    // amarillo
+    )
     private val arcStart = -210.8f
     private val arcSweep = 241.6f
 
@@ -177,7 +185,7 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** F22b: color del arco — ámbar mientras carga; semántico por nivel si no. */
+    /** F22b/F24: color del arco — azul mientras carga; semántico por nivel si no. */
     private fun batteryColor(): Int =
         if (status.charging) chargeColor else RingTheme.batteryColorFor(status.batteryPct)
 
@@ -317,7 +325,9 @@ class RingView(context: Context) : View(context) {
             glowPaint.color = withAlpha(chargeColor, pulse * ringAlpha)
             glowPaint.strokeWidth = stroke + dp(3f)
             canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
-            val travel = (now / 9f) % arcSweep
+            // F24: el segmento recorre el círculo completo (360°) y
+            // al llegar al hueco enciende los puntos uno por uno (abajo).
+            val travel = (now / 9f) % 360f
             glowPaint.color = withAlpha(Color.WHITE, 0.9f * ringAlpha)
             glowPaint.strokeWidth = stroke * 0.55f
             canvas.drawArc(rect, arcStart + travel, 26f, false, glowPaint)
@@ -338,7 +348,20 @@ class RingView(context: Context) : View(context) {
             } else {
                 dotsAlpha
             }
-            dotPaint.color = withAlpha(base, dotAlpha)
+            // F24: mientras carga, el segmento viajero enciende cada punto
+            // de su color al pasar (estela ancha de 85° con curva fuerte).
+            var dotAlphaFinal = dotAlpha
+            val dotColor = if (status.charging) {
+                val nowC = SystemClock.uptimeMillis()
+                val head = ((arcStart + (nowC / 9f) % 360f) % 360f + 360f) % 360f
+                val behind = ((head - angleDeg) % 360f + 360f) % 360f
+                val inten = if (behind < 85f) Math.pow((1f - behind / 85f).toDouble(), 0.7).toFloat() else 0f
+                if (inten > 0f) {
+                    dotAlphaFinal = maxOf(dotAlpha, inten)
+                    blendColor(base, chargeDotColors[i], inten)
+                } else base
+            } else base
+            dotPaint.color = withAlpha(dotColor, dotAlphaFinal)
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
@@ -363,6 +386,16 @@ class RingView(context: Context) : View(context) {
         drawCenter(canvas, c, c, iconAlpha)
 
         canvas.restore()
+    }
+
+    /** F24: mezcla lineal entre dos colores (para iluminar los puntos). */
+    private fun blendColor(a: Int, b: Int, f: Float): Int {
+        fun lerp(x: Int, y: Int) = (x + (y - x) * f).toInt()
+        return Color.rgb(
+            lerp(Color.red(a), Color.red(b)),
+            lerp(Color.green(a), Color.green(b)),
+            lerp(Color.blue(a), Color.blue(b))
+        )
     }
 
     private fun withAlpha(color: Int, alpha: Float): Int {

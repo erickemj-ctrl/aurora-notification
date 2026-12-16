@@ -274,8 +274,8 @@ class IslandView(context: Context) : View(context) {
         strokePaint.strokeCap = Paint.Cap.ROUND
         canvas.drawArc(RectF(arcCx - arcR, cy - arcR, arcCx + arcR, cy + arcR), -90f, 360f, false, strokePaint)
         if (status.batteryPct > 0) {
-            // F22b: mini arco ámbar mientras carga (igual que el ring)
-            val arcCol = if (status.charging) Color.rgb(255, 183, 77)
+            // F22b/F24: mini arco azul mientras carga (igual que el ring)
+            val arcCol = if (status.charging) Color.rgb(56, 189, 248)
                 else RingTheme.batteryColorFor(status.batteryPct)
             strokePaint.color = withAlpha(arcCol, alphaF)
             canvas.drawArc(RectF(arcCx - arcR, cy - arcR, arcCx + arcR, cy + arcR), -90f, 360f * status.batteryPct / 100f, false, strokePaint)
@@ -317,7 +317,7 @@ class IslandView(context: Context) : View(context) {
             lineTo(rect.left + dp(17.5f), cy - dp(2f))
             close()
         }
-        fillPaint.color = withAlpha(Color.rgb(255, 213, 74), a)
+        fillPaint.color = withAlpha(Color.rgb(56, 189, 248), a)
         canvas.drawPath(bolt, fillPaint)
         textPaint.textSize = dp(13f)
         textPaint.color = withAlpha(Color.WHITE, a)
@@ -336,7 +336,7 @@ class IslandView(context: Context) : View(context) {
         strokePaint.strokeWidth = dp(6.5f)
         strokePaint.strokeCap = Paint.Cap.ROUND
         canvas.drawArc(RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR), -90f, 360f, false, strokePaint)
-        val expCol = if (status.charging) Color.rgb(255, 183, 77)
+        val expCol = if (status.charging) Color.rgb(56, 189, 248)
             else RingTheme.batteryColorFor(status.batteryPct)
         strokePaint.color = withAlpha(expCol, e)
         canvas.drawArc(RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR), -90f, 360f * status.batteryPct / 100f, false, strokePaint)
