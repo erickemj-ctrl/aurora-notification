@@ -251,6 +251,13 @@ El usuario publicó por su cuenta los anuncios de la 0.3.0 (X/Threads/Telegram) 
 - **Incidente I-019 (MIUI)**: durante la sesión, MIUI volvió a **desvincular la accesibilidad** (`enabled_accessibility_services` → `null`) tras reinstalaciones/force-stops; se re-dió de alta y se verificó enlazada en `dumpsys accessibility` («Aurora — detección de apps»). Es la misma naturaleza que el aviso de la sección Permisos.
 - **Sin crashes** en el buffer durante toda la fase. **Pendiente**: verificar la 0.3.1 en el Pixel (no conectado en F49) y los widgets en el launcher del Pixel.
 
+### Verificación en el Pixel (el usuario lo conectó al cierre de F49)
+
+- **0.3.1-beta instalada** (debug firmada, `install -r` conservó datos): `versionCode 4 / versionName 0.3.1-beta` confirmado con `dumpsys`.
+- **Verso visible en la cabecera de Ajustes**: «v0.3.1-beta · Colors painting the morning» con la preview en vivo y los chips de tema (captura `evidencias/F49_Pixel_20261216/01_verso_031_pixel.png`).
+- **Incidente I-019 también en Pixel**: tras la instalación, `enabled_accessibility_services` quedó en `null` (lo mismo que en MIUI); se re-dió de alta y se verificó enlazada («Aurora — detección de apps» en `dumpsys accessibility`).
+- **Nota de automatización**: mientras se verificaba, el usuario estaba usando el teléfono en directo (abrió el selector de widgets «Agregar widgets» del Pixel para añadir los suyos), así que las capturas de *Acerca de* y del inicio quedaron interceptadas por su uso. La línea nueva de la serie (`about_series_body` con `v0.3.1-beta — Colors painting the morning (próxima versión)`) usa el mismo recurso que ya se renderizó en F38; queda pendiente solo la captura visual cuando el usuario deje el teléfono. **Los widgets en el Pixel los está añadiendo el propio usuario** (el picker del Pixel los lista sin problema).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
