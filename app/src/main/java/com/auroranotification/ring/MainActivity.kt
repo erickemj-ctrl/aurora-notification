@@ -1,11 +1,17 @@
 package com.auroranotification.ring
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -15,6 +21,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -50,12 +57,12 @@ class MainActivity : Activity() {
         }
 
         // ---------- Cabecera Aurora ----------
-        // F33: banner sin recorte sobre negro (FIT_CENTER + fondo negro puro)
+        // F33/F34: banner sin recorte sobre negro, más pegado al título
         root.addView(ImageView(this).apply {
             setImageResource(R.drawable.banner_aurora)
             scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(132)
             )
         })
         root.addView(TextView(this).apply {
@@ -64,7 +71,7 @@ class MainActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(0, dp(18), 0, dp(2))
+            setPadding(0, dp(2), 0, dp(2))
         })
         root.addView(TextView(this).apply {
             text = "v" + versionName() + " · " + getString(R.string.version_codename)
@@ -73,16 +80,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(10))
         })
+        // F34: línea degradada animada (muta de color muy despacio)
         root.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            addView(TextView(this@MainActivity).apply {
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(
-                        RingTheme.VIOLETA.dotOn, RingTheme.NEON.dotOn, RingTheme.AURORA.dotOn
-                    )
-                )
-                layoutParams = LinearLayout.LayoutParams(dp(180), dp(3))
+            addView(GradientLineView(this@MainActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(200), dp(3))
             })
         })
 
@@ -938,4 +940,51 @@ class MainActivity : Activity() {
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+}
+
+/**
+ * F34 — Línea degradada animada bajo el subtítulo de la cabecera.
+ * Sus tonos mutan muy despacio (violeta→azul, cian→turquesa, verde→menta).
+ * Coste mínimo: solo se repinta esta vista (200×3 dp) y el animador vive
+ * únicamente mientras la vista está adjunta a la ventana.
+ */
+private class GradientLineView(context: android.content.Context) : View(context) {
+
+    private var phase = 0f
+    private var animator: ValueAnimator? = null
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 3400
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                phase = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        animator?.cancel()
+        animator = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        fun hsv(h: Float) = Color.HSVToColor(floatArrayOf(h, 0.72f, 0.95f))
+        val c1 = hsv(258f + phase * 34f)
+        val c2 = hsv(190f - phase * 26f)
+        val c3 = hsv(157f + phase * 18f)
+        paint.shader = LinearGradient(
+            0f, 0f, width.toFloat(), 0f,
+            intArrayOf(c1, c2, c3), null, Shader.TileMode.CLAMP
+        )
+        val r = height / 2f
+        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), r, r, paint)
+    }
 }

@@ -113,7 +113,15 @@ Feedback del usuario tras F30:
 - **Nombre**: la app pasa a llamarse **Aurora Ring** en todas las superficies (nombre en el lanzador/Ajustes, título de la notificación del servicio, etiqueta del listener y del tile de ajustes rápidos).
 - **Versión en preparación (NO publicada)**: `versionCode 3`, `versionName 0.3.0-beta` con el nombre largamente reservado de la segunda release: ***First light over the horizon*** (la serie poética queda: v0.1.0/v0.2.0-beta = *Lights dancing in the sky*, v0.3.0-beta = *First light over the horizon*). La beta pública sigue siendo la v0.2.0 ya subida; esta build no se ha subido a ningún sitio.
 - **Banner de ajustes sin recorte**: las cabeceras de Ajustes y Reubicar usan `FIT_CENTER` sobre el fondo **totalmente negro** de la pantalla (antes `CENTER_CROP` recortaba la panorámica), con la altura adaptada (190/130 dp). Verificado en el Pixel: bandas de aurora completas sobre negro, título «Aurora Ring» y subtítulo de versión nuevos.
-- **Imágenes integradas (F33b)**: el usuario guardó los archivos en `Iconos/banner_aurora.png` (panorámica 2172×724) e `Iconos/icono_aurora_ring.png` (1269×1240). El banner se redimensionó a 1600 px y sustituye a `res/drawable-nodpi/banner_aurora.png` (se muestra sin recorte sobre negro en Ajustes y Reubicar). El icono nuevo es el **foreground adaptativo** (`ic_launcher_fg_ring`, arte al 66% centrado para que el rótulo «RING» quepa en la zona segura de la máscara circular — verificado en el cajón del Pixel: «Aurora Ri…» con la A arcoíris y RING legible).
+- **Imágenes integradas (F33b)**: el usuario guardó los archivos en `Iconos/banner_aurora.png` (panorámica 2172×724) e `icono_aurora_ring.png` (1269×1240). El banner se redimensionó a 1600 px y sustituye a `res/drawable-nodpi/banner_aurora.png` (se muestra sin recorte sobre negro en Ajustes y Reubicar). El icono nuevo es el **foreground adaptativo** (`ic_launcher_fg_ring`, arte al 66% centrado para que el rótulo «RING» quepa en la zona segura de la máscara circular — verificado en el cajón del Pixel: «Aurora Ri…» con la A arcoíris y RING legible).
+
+## Adenda F34 — Cabecera compacta y línea degradada animada
+
+Feedback del usuario: sobraba espacio entre el banner y el título, y la línea bajo el subtítulo de versión podía animarse cambiando de colores sutilmente (con coste mínimo).
+
+- **Banner más pegado**: la caja bajó de 190 a **132 dp** y el padding superior del título de 18 a **2 dp** (el hueco restante es el primer plano negro de la propia panorámica, que se funde con el fondo). El banner sigue `FIT_CENTER` sin recorte.
+- **Línea animada** (`GradientLineView`, nueva): el degradado violeta→cian→verde muta muy despacio (tonos HSV que se desplazan ±30° en un ciclo ida/vuelta de 3,4 s). Coste despreciable: solo se repinta esa vista de 200×3 dp a los refrescos del animador y el animador **vive solo mientras la vista está adjunta** (`onAttachedToWindow`/`onDetachedFromWindow`).
+- Verificado en el Pixel: cabecera compacta con el título más arriba y la línea cambiando de tonalidades entre fotogramas (capturas `04`/`05` en `evidencias/F33_20261216/`).
 
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
