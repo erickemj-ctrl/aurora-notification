@@ -5,6 +5,7 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
@@ -27,6 +28,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -42,6 +44,25 @@ import androidx.core.content.ContextCompat
 class MainActivity : Activity() {
 
     private val stateProviders = mutableMapOf<TextView, () -> String>()
+
+    // ---- F36: rediseño de ajustes (preview, switches, buscador, chips) ----
+    private val switchProviders = mutableListOf<Pair<Switch, () -> Boolean>>()
+    private val chipProviders = mutableListOf<Pair<Button, () -> Boolean>>()
+    private var syncingSwitches = false
+    private var previewRing: RingView? = null
+    private var previewLabel: TextView? = null
+    private val previewSimButtons = mutableListOf<Button>()
+    private var previewMode = 0 // 0 normal · 1 cargando · 2 batería baja
+    private var headerVersionView: TextView? = null
+    private var noResultsView: TextView? = null
+
+    private data class SectionReg(val wrap: LinearLayout, val card: LinearLayout, val title: String)
+    private val sectionRegs = mutableListOf<SectionReg>()
+    private val searchUnits = mutableListOf<Triple<View, String, LinearLayout>>()
+
+    private fun normalize(s: String): String = s.lowercase()
+        .replace('á', 'a').replace('é', 'e').replace('í', 'i')
+        .replace('ó', 'o').replace('ú', 'u').replace('ñ', 'n').replace('ü', 'u')
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +95,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(2))
         })
         root.addView(TextView(this).apply {
+            headerVersionView = this
             text = "v" + versionName() + " · " + getString(R.string.version_codename)
             textSize = 12f
             setTextColor(RingTheme.current.accent)
@@ -94,47 +116,121 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(4), dp(16), dp(48))
         }
 
-        // SECCIÓN: Permisos
-        content.addView(section(getString(R.string.section_permissions)) { card ->
-            card.addView(body(getString(R.string.onboarding_hint)))
-            card.addView(permRow(
-                getString(R.string.perm_overlay),
-                getString(R.string.perm_overlay_desc),
-                { Settings.canDrawOverlays(this) },
-                {
-                    startActivity(Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    ))
+        // ---------- F36: buscador de ajustes ----------
+        val searchField = EditText(this).apply {
+            hint = "Buscar ajustes… (tema, batería, clima, gestos)"
+            textSize = 14f
+            setTextColor(RingTheme.TEXT_PRIMARY)
+            setHintTextColor(RingTheme.TEXT_SECONDARY)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(18, 24, 32))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.argb(70, Color.red(RingTheme.current.accent), Color.green(RingTheme.current.accent), Color.blue(RingTheme.current.accent)))
+            }
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {
+                    applySearch(s?.toString().orEmpty())
                 }
-            ))
-            card.addView(permRow(
-                getString(R.string.perm_notif),
-                getString(R.string.perm_notif_desc),
-                { notificationPermissionGranted() },
-                { requestRuntimePermissions() }
-            ))
-            card.addView(permRow(
-                getString(R.string.perm_phone),
-                getString(R.string.perm_phone_desc),
-                { phonePermissionGranted() },
-                { requestRuntimePermissions() }
-            ))
-            card.addView(permRow(
-                getString(R.string.perm_listener),
-                getString(R.string.perm_listener_desc),
-                { listenerEnabled() },
-                { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-            ))
-            card.addView(body(getString(R.string.miui_hint)).apply {
-                textSize = 11f
-                alpha = 0.55f
-                setPadding(0, dp(10), 0, 0)
+                override fun afterTextChanged(s: android.text.Editable?) {}
             })
-        })
+        }
+        (content as LinearLayout).addView(searchField, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
+        noResultsView = TextView(this).apply {
+            text = "Nada coincide con tu búsqueda. Prueba con «tema», «batería» o «clima»."
+            textSize = 13f
+            setTextColor(RingTheme.TEXT_SECONDARY)
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(24), dp(16), dp(24))
+            visibility = View.GONE
+        }
+        content.addView(noResultsView)
 
-        // SECCIÓN: Apariencia
-        content.addView(section(getString(R.string.section_appearance)) { card ->
+        // ---------- F36: vista previa en vivo ----------
+        run {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.rgb(22, 30, 42), Color.rgb(12, 16, 22))
+                ).apply {
+                    cornerRadius = dp(20).toFloat()
+                    setStroke(dp(1), Color.argb(90, Color.red(RingTheme.current.accent), Color.green(RingTheme.current.accent), Color.blue(RingTheme.current.accent)))
+                }
+                setPadding(dp(18), dp(14), dp(18), dp(14))
+            }
+            card.addView(TextView(this).apply {
+                text = "👁  Vista previa en vivo"
+                textSize = 14f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(RingTheme.current.accent)
+                letterSpacing = 0.06f
+            })
+            previewRing = RingView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
+            card.addView(previewRing)
+            previewLabel = TextView(this).apply {
+                textSize = 12f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+                gravity = Gravity.CENTER
+            }
+            card.addView(previewLabel)
+            val simRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val simNames = listOf("Normal", "⚡ Cargando", "🔋 Baja")
+            val simButtons = mutableListOf<Button>()
+            simNames.forEachIndexed { idx, nm ->
+                val btn = Button(this@MainActivity).apply {
+                    text = nm
+                    textSize = 11f
+                    minHeight = 0
+                    minimumHeight = 0
+                }
+                btn.setOnClickListener {
+                    previewMode = idx
+                    simButtons.forEachIndexed { i, b -> styleChip(b, i == idx) }
+                    refreshPreview(replay = true)
+                    hapticIfEnabled()
+                }
+                simButtons.add(btn)
+                previewSimButtons.add(btn)
+                simRow.addView(btn, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { if (idx > 0) marginStart = dp(8) })
+            }
+            simButtons.forEachIndexed { i, b -> styleChip(b, i == 0) }
+            card.addView(simRow.apply { setPadding(0, dp(6), 0, 0) })
+            card.addView(Button(this).apply {
+                text = "▶ Reproducir animación"
+                textSize = 12f
+                setOnClickListener { refreshPreview(replay = true) }
+            })
+            card.addView(TextView(this).apply {
+                text = "Se muestra a tamaño ampliado; el ring real usa tu tamaño elegido."
+                textSize = 10f
+                alpha = 0.7f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(6), 0, 0)
+            })
+            content.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(14), 0, 0)
+                addView(card)
+            })
+        }
+
+        // SECCIÓN: Personalizar (F36: Apariencia + Animación + Escenas en una tarjeta)
+        content.addView(section("Personalizar", "🎨") { card ->
             // Tamaño del ring
             val sizeLabel = TextView(this).apply { textSize = 13f }
             fun refreshSizeLabel(v: Float) {
@@ -145,6 +241,7 @@ class MainActivity : Activity() {
             card.addView(label("Tamaño del ring"))
             card.addView(sizeLabel)
             card.addView(SeekBar(this).apply {
+                tintSeekBar(this)
                 max = ((RingSettings.MAX_SIZE_DP - RingSettings.MIN_SIZE_DP) * 2).toInt()
                 progress =
                     ((RingSettings.sizeDp(this@MainActivity) - RingSettings.MIN_SIZE_DP) * 2).toInt()
@@ -155,6 +252,7 @@ class MainActivity : Activity() {
                         if (fromUser) {
                             RingSettings.setSizeDp(this@MainActivity, v)
                             RingEvents.onSettingsChanged?.invoke()
+                            refreshPreview()
                         }
                     }
 
@@ -175,6 +273,7 @@ class MainActivity : Activity() {
             card.addView(label("Tamaño del icono").apply { setPadding(0, dp(14), 0, 0) })
             card.addView(iconLabel)
             card.addView(SeekBar(this).apply {
+                tintSeekBar(this)
                 max = ((RingSettings.MAX_GLYPH_SCALE - RingSettings.MIN_GLYPH_SCALE) / 0.05f).toInt()
                 progress =
                     ((RingSettings.glyphScale(this@MainActivity) - RingSettings.MIN_GLYPH_SCALE) / 0.05f).toInt()
@@ -185,6 +284,7 @@ class MainActivity : Activity() {
                         if (fromUser) {
                             RingSettings.setGlyphScale(this@MainActivity, v)
                             RingEvents.onSettingsChanged?.invoke()
+                            refreshPreview()
                         }
                     }
 
@@ -205,16 +305,13 @@ class MainActivity : Activity() {
                 card.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     for (th in row) {
-                        addView(Button(this@MainActivity).apply {
-                            text = th.name
-                            textSize = 12f
-                            setOnClickListener {
+                        addView(chipButton(th.name, { RingTheme.current.id == th.id }) {
                                 RingTheme.select(th.id)
                                 RingSettings.setThemeId(this@MainActivity, th.id)
                                 RingEvents.onSettingsChanged?.invoke()
                                 refreshStates()
-                            }
-                        }, LinearLayout.LayoutParams(
+                                refreshPreview()
+                            }, LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                         ))
                     }
@@ -229,52 +326,38 @@ class MainActivity : Activity() {
                     RingSettings.setThemeId(this@MainActivity, "custom")
                     RingEvents.onSettingsChanged?.invoke()
                     refreshStates()
+                    refreshPreview()
                 }
             })
 
-            // F16: porcentaje de batería y háptica
-            card.addView(permRow(
+            // F16: porcentaje de batería y háptica · F36: switches modernos
+            card.addView(toggleRow(
                 "Mostrar porcentaje de batería",
-                "Solo aparece si lo activas. Cifra dentro del ring, con el color del nivel",
-                { RingSettings.showBatteryPct(this) },
-                {
-                    RingSettings.setShowBatteryPct(this, !RingSettings.showBatteryPct(this))
-                    RingEvents.onSettingsChanged?.invoke()
-                    refreshStates()
-                },
-                actionLabel = "Mostrar / Ocultar",
-                grantedText = "Visible",
-                missingText = "Oculto"
-            ))
+                "Cifra dentro del ring, con el color del nivel — solo si lo activas",
+                { RingSettings.showBatteryPct(this) }
+            ) { on ->
+                RingSettings.setShowBatteryPct(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshPreview()
+            })
             // F31: adaptar los colores del ring al fondo (claro/oscuro)
-            card.addView(permRow(
+            card.addView(toggleRow(
                 "Adaptar al fondo",
                 "Si el fondo tras el ring es claro (apps blancas), el ring oscurece sus colores para verse bien. Solo mide el brillo, sin guardar capturas",
-                { RingSettings.adaptiveBackground(this) },
-                {
-                    RingSettings.setAdaptiveBackground(this, !RingSettings.adaptiveBackground(this))
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
-            card.addView(permRow(
+                { RingSettings.adaptiveBackground(this) }
+            ) { on ->
+                RingSettings.setAdaptiveBackground(this, on)
+            })
+            card.addView(toggleRow(
                 "Feedback háptico",
                 "Vibración corta al usar el ring y cambiar ajustes",
-                { RingSettings.hapticsEnabled(this) },
-                {
-                    RingSettings.setHapticsEnabled(this, !RingSettings.hapticsEnabled(this))
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
-        })
+                { RingSettings.hapticsEnabled(this) }
+            ) { on ->
+                RingSettings.setHapticsEnabled(this, on)
+            })
 
-        // SECCIÓN: Animaciones (F15)
-        content.addView(section("Animaciones") { card ->
+            // F36: animación dentro de Personalizar
+            card.addView(dividerLabel("Animación"))
             val animLabel = TextView(this).apply {
                 textSize = 13f
                 setTextColor(RingTheme.TEXT_SECONDARY)
@@ -299,15 +382,12 @@ class MainActivity : Activity() {
                 card.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     for ((id, name) in row) {
-                        addView(Button(this@MainActivity).apply {
-                            text = name
-                            textSize = 12f
-                            setOnClickListener {
+                        addView(chipButton(name, { RingSettings.animStyle(this@MainActivity) == id }) {
                                 RingSettings.setAnimStyle(this@MainActivity, id)
                                 RingEvents.onSettingsChanged?.invoke()
                                 refreshStates()
-                            }
-                        }, LinearLayout.LayoutParams(
+                                refreshPreview(replay = true)
+                            }, LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                         ))
                     }
@@ -321,15 +401,12 @@ class MainActivity : Activity() {
                     RingSettings.SPEED_NORMAL to "Normal",
                     RingSettings.SPEED_SLOW to "Lenta",
                 )) {
-                    addView(Button(this@MainActivity).apply {
-                        text = name
-                        textSize = 12f
-                        setOnClickListener {
+                    addView(chipButton(name, { RingSettings.animSpeed(this@MainActivity) == id }) {
                             RingSettings.setAnimSpeed(this@MainActivity, id)
                             RingEvents.onSettingsChanged?.invoke()
                             refreshStates()
-                        }
-                    }, LinearLayout.LayoutParams(
+                            refreshPreview(replay = true)
+                        }, LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                     ))
                 }
@@ -338,12 +415,12 @@ class MainActivity : Activity() {
                 text = getString(R.string.btn_preview_anim)
                 setOnClickListener {
                     RingEvents.onPreviewAnimation?.invoke()
+                    refreshPreview(replay = true)
                 }
             })
-        })
 
-        // SECCIÓN: Escenas (F16 — presets con nombre)
-        content.addView(section("Escenas") { card ->
+            // F36: escenas dentro de Personalizar
+            card.addView(dividerLabel("Escenas"))
             card.addView(body(
                 "Guarda tu combinación actual (tema, tamaños, animación, posición y " +
                     "porcentaje) con un nombre. También sirve para guardar tus " +
@@ -417,63 +494,43 @@ class MainActivity : Activity() {
             }
         })
 
-        // SECCIÓN: Comportamiento (F11/F12)
-        content.addView(section(getString(R.string.section_behavior)) { card ->
+        // SECCIÓN: Comportamiento (F11/F12) — F36: switches
+        content.addView(section(getString(R.string.section_behavior), "⚙️") { card ->
             card.addView(body(getString(R.string.auto_hide_desc)))
             // F17: visibilidad manual del ring (también desde el tile de ajustes rápidos)
-            card.addView(permRow(
+            card.addView(toggleRow(
                 "Mostrar el ring",
                 "Ocúltalo del todo cuando quieras. También puedes usar el tile de ajustes rápidos",
-                { !RingSettings.userHidden(this) },
-                {
-                    RingSettings.setUserHidden(this, !RingSettings.userHidden(this))
-                    RingEvents.onSettingsChanged?.invoke()
-                    refreshStates()
-                },
-                actionLabel = "Mostrar / Ocultar",
-                grantedText = "Visible",
-                missingText = "Oculto"
-            ))
-            // F16c: gestos opcionales en el ring
-            // F23: ocultar la vista (ring o isla) en modo horizontal
-            card.addView(permRow(
+                { !RingSettings.userHidden(this) }
+            ) { on ->
+                RingSettings.setUserHidden(this, !on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
+            // F23: ocultar la vista en modo horizontal
+            card.addView(toggleRow(
                 "Ocultar en horizontal",
-                "El ring (o la isla) se esconde solo cuando giras el teléfono a horizontal — ideal para vídeos y juegos",
-                { RingSettings.hideInLandscape(this) },
-                {
-                    RingSettings.setHideInLandscape(this, !RingSettings.hideInLandscape(this))
-                    RingEvents.onSettingsChanged?.invoke()
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Oculto en horizontal",
-                missingText = "Visible siempre"
-            ))
-            card.addView(permRow(
+                "El ring se esconde solo cuando giras el teléfono a horizontal — ideal para vídeos y juegos",
+                { RingSettings.hideInLandscape(this) }
+            ) { on ->
+                RingSettings.setHideInLandscape(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
+            card.addView(toggleRow(
                 "Gestos en el ring",
                 "Tocar abre la configuración; mantener = acciones rápidas. " +
                     "Desactivado: el ring es solo decorativo y los toques pasan a la app",
-                { RingSettings.touchEnabled(this) },
-                {
-                    RingSettings.setTouchEnabled(this, !RingSettings.touchEnabled(this))
-                    RingEvents.onSettingsChanged?.invoke()
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activados",
-                missingText = "Decorativo"
-            ))
-            card.addView(permRow(
+                { RingSettings.touchEnabled(this) }
+            ) { on ->
+                RingSettings.setTouchEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
+            card.addView(toggleRow(
                 getString(R.string.auto_hide),
                 getString(R.string.picker_hint),
-                { RingSettings.autoHideEnabled(this) },
-                {
-                    RingSettings.setAutoHideEnabled(this, !RingSettings.autoHideEnabled(this))
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
+                { RingSettings.autoHideEnabled(this) }
+            ) { on ->
+                RingSettings.setAutoHideEnabled(this, on)
+            })
             val countView = TextView(this).apply {
                 textSize = 12f
                 setTextColor(RingTheme.TEXT_SECONDARY)
@@ -488,42 +545,25 @@ class MainActivity : Activity() {
                     startActivity(Intent(this@MainActivity, AppPickerActivity::class.java))
                 }
             })
-            card.addView(permRow(
-                getString(R.string.accessibility_label),
-                getString(R.string.accessibility_desc),
-                { accessibilityEnabled() },
-                { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                actionLabel = "Abrir ajustes",
-                grantedText = "Activado",
-                missingText = "⚠ Desactivado — el ocultado automático NO funcionará"
-            ))
+            // F36: la detección de apps (accesibilidad) y la cámara viven ahora en Permisos
             // F13: arranque automático configurable
-            card.addView(permRow(
+            card.addView(toggleRow(
                 getString(R.string.auto_start),
                 getString(R.string.auto_start_desc),
-                { RingSettings.autoStartEnabled(this) },
-                {
-                    RingSettings.setAutoStartEnabled(this, !RingSettings.autoStartEnabled(this))
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
+                { RingSettings.autoStartEnabled(this) }
+            ) { on ->
+                RingSettings.setAutoStartEnabled(this, on)
+            })
 
             // F16: modo "No molestar" por horario
-            card.addView(permRow(
+            card.addView(toggleRow(
                 "Ocultar por horario (No molestar)",
                 "El ring se esconde solo en el rango indicado (p. ej. de noche)",
-                { RingSettings.dndEnabled(this) },
-                {
-                    RingSettings.setDndEnabled(this, !RingSettings.dndEnabled(this))
-                    RingEvents.onSettingsChanged?.invoke()
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
+                { RingSettings.dndEnabled(this) }
+            ) { on ->
+                RingSettings.setDndEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
             val dndLabel = TextView(this).apply {
                 textSize = 13f
                 setTextColor(RingTheme.TEXT_SECONDARY)
@@ -562,35 +602,20 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             })
 
-            // F16: permiso de cámara para la linterna de acciones rápidas
-            card.addView(permRow(
-                "Cámara (linterna)",
-                "Para el atajo de linterna al mantener el ring",
-                { ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED },
-                {
-                    ActivityCompat.requestPermissions(
-                        this, arrayOf(android.Manifest.permission.CAMERA), 2
-                    )
-                }
-            ))
+            // F36: la cámara vive ahora en Permisos
         })
 
         // SECCIÓN: Posición
         // SECCIÓN: De un vistazo (F30) — destellos breves en el centro del ring
-        content.addView(section("De un vistazo") { card ->
+        content.addView(section("De un vistazo", "👀") { card ->
             card.addView(body("Destellos de 2-3 segundos con información útil, sin abrir la app. El centro vuelve solo a su icono habitual."))
-            card.addView(permRow(
+            card.addView(toggleRow(
                 "Hora y alarma",
                 "Cada cierto tiempo, el centro muestra la hora o tu próxima alarma",
-                { RingSettings.glanceClock(this) },
-                {
-                    RingSettings.setGlanceClock(this, !RingSettings.glanceClock(this))
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
+                { RingSettings.glanceClock(this) }
+            ) { on ->
+                RingSettings.setGlanceClock(this, on)
+            })
             card.addView(label("Cada cuánto"))
             val intervalOptions = listOf(15 to "15 min", 30 to "30 min", 60 to "1 hora", 120 to "2 horas")
             val intervalButtons = mutableListOf<Button>()
@@ -598,7 +623,7 @@ class MainActivity : Activity() {
                 val sel = RingSettings.glanceIntervalMin(this@MainActivity)
                 intervalButtons.forEachIndexed { idx, btn ->
                     val on = sel == intervalOptions[idx].first
-                    btn.setBackgroundColor(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                    btn.background = roundedBg(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
                     btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
                 }
             }
@@ -618,42 +643,31 @@ class MainActivity : Activity() {
             })
             refreshIntervalButtons()
 
-            card.addView(permRow(
+            card.addView(toggleRow(
                 "Clima",
                 "Una nube con la temperatura cada 1-2 h (Open-Meteo, gratis y sin clave). Necesita Internet y ubicación — solo si lo activas; el resto de la app sigue sin Internet",
-                { RingSettings.glanceWeather(this) },
-                {
-                    val turningOn = !RingSettings.glanceWeather(this)
-                    RingSettings.setGlanceWeather(this, turningOn)
-                    if (turningOn && !WeatherNow.hasLocationPermission(this)) {
-                        ActivityCompat.requestPermissions(
-                            this,
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            ),
-                            9
-                        )
-                    }
-                    RingEvents.onSettingsChanged?.invoke()
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
-            card.addView(permRow(
+                { RingSettings.glanceWeather(this) }
+            ) { on ->
+                RingSettings.setGlanceWeather(this, on)
+                if (on && !WeatherNow.hasLocationPermission(this)) {
+                    ActivityCompat.requestPermissions(
+                        this,
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        ),
+                        9
+                    )
+                }
+                RingEvents.onSettingsChanged?.invoke()
+            })
+            card.addView(toggleRow(
                 "Momentos especiales",
                 "Destellos al conectar el cargador, al llegar al 100% y con la batería baja (20%)",
-                { RingSettings.glanceMoments(this) },
-                {
-                    RingSettings.setGlanceMoments(this, !RingSettings.glanceMoments(this))
-                    refreshStates()
-                },
-                actionLabel = "Activar / Desactivar",
-                grantedText = "Activado",
-                missingText = "Desactivado"
-            ))
+                { RingSettings.glanceMoments(this) }
+            ) { on ->
+                RingSettings.setGlanceMoments(this, on)
+            })
 
             card.addView(label("Temporizador"))
             card.addView(body("La cuenta atrás se ve en el centro del ring. Iníciala aquí o manteniendo pulsado el ring (botón ⏱)."))
@@ -663,7 +677,7 @@ class MainActivity : Activity() {
                 durButtons.forEachIndexed { idx, btn ->
                     val mins = listOf(1, 5, 10, 15)[idx]
                     val on = sel == mins
-                    btn.setBackgroundColor(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                    btn.background = roundedBg(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
                     btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
                 }
             }
@@ -691,17 +705,73 @@ class MainActivity : Activity() {
             })
         })
 
-        content.addView(section(getString(R.string.section_position)) { card ->
+        // SECCIÓN: Permisos (F36: incluye detección de apps y cámara, antes en Comportamiento)
+        content.addView(section(getString(R.string.section_permissions), "🔐") { card ->
+            card.addView(body(getString(R.string.onboarding_hint)))
+            card.addView(permRow(
+                getString(R.string.perm_overlay),
+                getString(R.string.perm_overlay_desc),
+                { Settings.canDrawOverlays(this) },
+                {
+                    startActivity(Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    ))
+                }
+            ))
+            card.addView(permRow(
+                getString(R.string.perm_notif),
+                getString(R.string.perm_notif_desc),
+                { notificationPermissionGranted() },
+                { requestRuntimePermissions() }
+            ))
+            card.addView(permRow(
+                getString(R.string.perm_phone),
+                getString(R.string.perm_phone_desc),
+                { phonePermissionGranted() },
+                { requestRuntimePermissions() }
+            ))
+            card.addView(permRow(
+                getString(R.string.perm_listener),
+                getString(R.string.perm_listener_desc),
+                { listenerEnabled() },
+                { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            ))
+            card.addView(permRow(
+                getString(R.string.accessibility_label),
+                getString(R.string.accessibility_desc),
+                { accessibilityEnabled() },
+                { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                actionLabel = "Abrir ajustes",
+                grantedText = "Activado",
+                missingText = "⚠ Desactivado — el ocultado automático NO funcionará"
+            ))
+            card.addView(permRow(
+                "Cámara (linterna)",
+                "Para el atajo de linterna al mantener el ring",
+                { ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED },
+                {
+                    ActivityCompat.requestPermissions(
+                        this, arrayOf(android.Manifest.permission.CAMERA), 2
+                    )
+                }
+            ))
+            card.addView(body(getString(R.string.miui_hint)).apply {
+                textSize = 11f
+                alpha = 0.55f
+                setPadding(0, dp(10), 0, 0)
+            })
+        })
+
+        // SECCIÓN: Posición y control (F36: posición + control en una tarjeta)
+        content.addView(section("Posición y control", "📍") { card ->
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_reubicar)
                 setOnClickListener {
                     startActivity(Intent(this@MainActivity, ReubicarActivity::class.java))
                 }
             })
-        })
-
-        // SECCIÓN: Control del ring
-        content.addView(section(getString(R.string.section_ring)) { card ->
+            card.addView(dividerLabel("Control del ring"))
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_start_ring)
                 setOnClickListener {
@@ -735,9 +805,9 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Información (F16)
-        content.addView(section("Información") { card ->
+        content.addView(section("Información", "ℹ️") { card ->
             card.addView(body(
-                "Aurora Notification · v" + versionName() + " · " +
+                getString(R.string.app_name) + " · v" + versionName() + " · " +
                     getString(R.string.version_codename)
             ))
             card.addView(Button(this).apply {
@@ -759,13 +829,46 @@ class MainActivity : Activity() {
             })
         })
 
+        // F36: índice del buscador + preview inicial
+        buildSearchIndex()
+        refreshPreview()
+
+        // F36: cabecera pegajosa mini — la cabecera grande va DENTRO del scroll
+        // (se va al bajar) y la mini-barra aparece arriba solo tras bajar.
+        val stickyBar = TextView(this).apply {
+            text = "✦ " + getString(R.string.app_name) + "  ·  v" + versionName()
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(RingTheme.current.accent)
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(10, 14, 20))
+            // Aire bajo la barra de estado (la app dibuja a pantalla completa)
+            setPadding(dp(12), dp(34), dp(12), dp(10))
+            visibility = View.GONE
+        }
         root.addView(content)
-        setContentView(ScrollView(this).apply { addView(root) })
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(root)
+            setOnScrollChangeListener { _, _, scrollY, _, _ ->
+                stickyBar.visibility = if (scrollY > dp(320)) View.VISIBLE else View.GONE
+            }
+        }
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+            addView(stickyBar)
+            addView(scroll, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ))
+        }
+        setContentView(outer)
     }
 
     override fun onResume() {
         super.onResume()
         refreshStates()
+        refreshPreview()   // F36: la vista previa sigue al estado actual
         // F13: arranque automático si el ring no está activo
         if (RingSettings.autoStartEnabled(this) &&
             !RingOverlayService.isRunning &&
@@ -780,31 +883,249 @@ class MainActivity : Activity() {
 
     // ---------- UI Aurora ----------
 
-    /** Sección con título de acento y tarjeta oscura de esquinas redondeadas. */
-    private fun section(title: String, build: (LinearLayout) -> Unit): LinearLayout {
+    /**
+     * F36: sección con icono, título de acento y tarjeta con degradado
+     * vertical sutil + borde del color del tema (alfa bajo). Se registra
+     * para el buscador de ajustes.
+     */
+    private fun section(title: String, icon: String, build: (LinearLayout) -> Unit): LinearLayout {
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(18), 0, 0)
         }
         wrap.addView(TextView(this).apply {
-            text = title
-            textSize = 14f
+            text = "$icon  $title"
+            textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(RingTheme.current.accent)
-            letterSpacing = 0.08f
+            letterSpacing = 0.05f
             setPadding(dp(4), 0, 0, dp(8))
         })
+        val accent = RingTheme.current.accent
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(18, 24, 32))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(21, 27, 37), Color.rgb(13, 17, 23))
+            ).apply {
                 cornerRadius = dp(20).toFloat()
+                setStroke(
+                    dp(1),
+                    Color.argb(70, Color.red(accent), Color.green(accent), Color.blue(accent))
+                )
             }
             setPadding(dp(18), dp(16), dp(18), dp(16))
         }
         build(card)
         wrap.addView(card)
+        sectionRegs.add(SectionReg(wrap, card, title))
         return wrap
+    }
+
+    /** F36: subtítulo divisor dentro de una tarjeta fusionada (Personalizar, Posición y control). */
+    private fun dividerLabel(text: String) = TextView(this).apply {
+        this.text = text.uppercase()
+        textSize = 11f
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(RingTheme.current.accent)
+        letterSpacing = 0.12f
+        setPadding(0, dp(18), 0, dp(6))
+    }
+
+    private fun roundedBg(color: Int, radiusDp: Int = 12): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+
+    /** F36: tiñe un chip/botón según esté seleccionado (acento) o no (oscuro). */
+    private fun styleChip(btn: Button, selected: Boolean) {
+        val accent = RingTheme.current.accent
+        btn.background = roundedBg(if (selected) accent else Color.rgb(38, 48, 62))
+        btn.setTextColor(if (selected) Color.BLACK else Color.WHITE)
+        btn.setPadding(dp(8), dp(4), dp(8), dp(4))
+    }
+
+    /** F36: botón-chip con estado seleccionado que se refresca en [refreshStates]. */
+    private fun chipButton(text: String, selected: () -> Boolean, onClick: () -> Unit): Button {
+        val btn = Button(this).apply {
+            this.text = text
+            textSize = 12f
+            minHeight = 0
+            minimumHeight = 0
+            setOnClickListener { onClick() }
+        }
+        styleChip(btn, selected())
+        chipProviders.add(btn to selected)
+        return btn
+    }
+
+    /** F36: slider teñido con el acento del tema (antes salía rosa por defecto). */
+    private fun tintSeekBar(sb: SeekBar) {
+        val tint = ColorStateList.valueOf(RingTheme.current.accent)
+        sb.progressTintList = tint
+        sb.thumbTintList = tint
+    }
+
+    /**
+     * F36: estilo del switch con drawables propios (pill del acento con alfa
+     * completa al estar ON; el tinte de framework quedaba lavado por el alfa
+     * del track del tema).
+     */
+    private fun applySwitchStyle(sw: Switch, on: Boolean) {
+        val accent = RingTheme.current.accent
+        sw.trackDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(16).toFloat()
+            setColor(if (on) accent else Color.rgb(52, 62, 78))
+            setSize(dp(52), dp(32))
+        }
+        sw.thumbDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (on) Color.WHITE else Color.rgb(190, 198, 210))
+            setSize(dp(26), dp(26))
+        }
+        sw.setPadding(0, 0, 0, 0)
+    }
+
+    /**
+     * F36: fila con switch moderno (toda la fila es tocable). Sustituye a los
+     * botones «Activar/Desactivar» en ajustes booleanos de la propia app.
+     * Los permisos del sistema conservan [permRow] con su botón.
+     */
+    private fun toggleRow(
+        name: String,
+        desc: String,
+        isOn: () -> Boolean,
+        onToggle: (Boolean) -> Unit
+    ): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(10))
+        }
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        texts.addView(TextView(this).apply {
+            text = name
+            textSize = 14f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(RingTheme.TEXT_PRIMARY)
+        })
+        texts.addView(TextView(this).apply {
+            text = desc
+            textSize = 11f
+            setTextColor(RingTheme.TEXT_SECONDARY)
+        })
+        row.addView(texts)
+        val sw = Switch(this).apply {
+            isChecked = isOn()
+            applySwitchStyle(this, isChecked)
+            setOnCheckedChangeListener { _, checked ->
+                if (syncingSwitches) return@setOnCheckedChangeListener
+                applySwitchStyle(this, checked)
+                onToggle(checked)
+                refreshStates()
+            }
+        }
+        row.addView(sw, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginStart = dp(12) })
+        row.setOnClickListener { sw.isChecked = !sw.isChecked }
+        switchProviders.add(sw to isOn)
+        return row
+    }
+
+    /** F36: aplica tema/tamaño/%/animación actuales a la vista previa y la deja visible. */
+    private fun refreshPreview(replay: Boolean = false) {
+        val ring = previewRing ?: return
+        val density = resources.displayMetrics.density
+        // Ampliada ×1.9 para que se aprecie el cambio de tamaño elegido.
+        ring.ringSizePx = RingSettings.sizeDp(this) * 1.9f * density
+        ring.glyphScaleFactor = RingSettings.glyphScale(this)
+        ring.showBatteryPct = RingSettings.showBatteryPct(this)
+        ring.animStyleId = RingSettings.animStyle(this)
+        ring.animDurationMs = RingSettings.animDurationMs(this)
+        val pct = when (previewMode) {
+            1 -> 68
+            2 -> 18
+            else -> 68
+        }
+        val status = RingStatus(
+            batteryPct = pct,
+            charging = previewMode == 1,
+            onWifi = previewMode != 2,
+            networkLabel = if (previewMode == 2) "4G" else "•",
+            signalLevel = if (previewMode == 2) 2 else 3,
+        )
+        previewSimButtons.forEachIndexed { i, b -> styleChip(b, i == previewMode) }
+        previewLabel?.text = when (previewMode) {
+            1 -> "Simulación: cargando · ${RingTheme.current.name}"
+            2 -> "Simulación: batería baja · ${RingTheme.current.name}"
+            else -> "Tema: ${RingTheme.current.name} · ${pct}%"
+        }
+        if (replay) {
+            ring.setRingVisible(false, true) { ring.setRingVisible(true, true) }
+            ring.update(status)
+        } else {
+            ring.setRingVisible(true, false)
+            ring.update(status)
+        }
+    }
+
+    /** F36: recoge los textos de una vista (visitando el árbol) para indexar el buscador. */
+    private fun collectTexts(v: View, sb: StringBuilder) {
+        when (v) {
+            is TextView -> sb.append(v.text).append(' ')
+            is EditText -> sb.append(v.hint).append(' ')
+        }
+        if (v is ViewGroup) for (i in 0 until v.childCount) collectTexts(v.getChildAt(i), sb)
+    }
+
+    /**
+     * F36: indexa cada hijo directo de cada tarjeta con los textos visibles en
+     * él (y el título de su sección). Los controles sin texto (sliders)
+     * heredan las palabras del hermano anterior (su etiqueta).
+     */
+    private fun buildSearchIndex() {
+        searchUnits.clear()
+        for (sec in sectionRegs) {
+            var lastWords = ""
+            for (i in 0 until sec.card.childCount) {
+                val child = sec.card.getChildAt(i)
+                val sb = StringBuilder()
+                collectTexts(child, sb)
+                var words = sb.toString().trim()
+                if (words.isEmpty()) words = lastWords else lastWords = words
+                val keywords = normalize(sec.title + " " + words)
+                searchUnits.add(Triple(child, keywords, sec.wrap))
+            }
+        }
+    }
+
+    /** F36: filtra secciones/filas por texto (sin acentos ni mayúsculas). */
+    private fun applySearch(raw: String) {
+        val q = normalize(raw.trim())
+        if (q.isEmpty()) {
+            for ((view, _, _) in searchUnits) view.visibility = View.VISIBLE
+            for (sec in sectionRegs) sec.wrap.visibility = View.VISIBLE
+            noResultsView?.visibility = View.GONE
+            return
+        }
+        val visibleSections = mutableSetOf<LinearLayout>()
+        for ((view, keywords, wrap) in searchUnits) {
+            val show = q.split(Regex("\\s+")).all { keywords.contains(it) }
+            view.visibility = if (show) View.VISIBLE else View.GONE
+            if (show) visibleSections.add(wrap)
+        }
+        for (sec in sectionRegs) {
+            sec.wrap.visibility =
+                if (visibleSections.contains(sec.wrap)) View.VISIBLE else View.GONE
+        }
+        noResultsView?.visibility =
+            if (visibleSections.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun label(text: String) = TextView(this).apply {
@@ -900,6 +1221,16 @@ class MainActivity : Activity() {
         for ((view, provider) in stateProviders) {
             view.text = provider()
         }
+        // F36: switches y chips siguen a la fuente de verdad (RingSettings)
+        syncingSwitches = true
+        for ((sw, provider) in switchProviders) {
+            val on = provider()
+            if (sw.isChecked != on) sw.isChecked = on
+            applySwitchStyle(sw, on)
+        }
+        syncingSwitches = false
+        for ((btn, provider) in chipProviders) styleChip(btn, provider())
+        headerVersionView?.setTextColor(RingTheme.current.accent)
     }
 
     // ---------- Permisos ----------
