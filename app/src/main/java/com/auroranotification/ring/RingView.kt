@@ -223,6 +223,24 @@ class RingView(context: Context) : View(context) {
     private var glanceUntil = 0L
     private val glanceRevertRunnable = Runnable { setCenterContent(contentFor(status)) }
 
+    // F50: destello sutil en el arco al recibir una notificación (700 ms)
+    private var notifPulseUntil = 0L
+    private val notifPulseRunnable = object : Runnable {
+        override fun run() {
+            if (SystemClock.uptimeMillis() < notifPulseUntil) {
+                invalidate()
+                postDelayed(this, 50)
+            }
+        }
+    }
+
+    /** Llamado por el servicio cuando llega una notificación nueva. */
+    fun pulseNotification(durationMs: Long = 700) {
+        notifPulseUntil = SystemClock.uptimeMillis() + durationMs
+        removeCallbacks(notifPulseRunnable)
+        post(notifPulseRunnable)
+    }
+
     fun isGlanceActive(): Boolean = SystemClock.uptimeMillis() < glanceUntil
 
     /** Muestra un destello del modo vistazo durante [durationMs] y vuelve. */
@@ -434,6 +452,16 @@ class RingView(context: Context) : View(context) {
             canvas.drawArc(rect, arcStart + travel, 20f, false, glowPaint)
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
+
+        // F50: destello de notificación — halo del color del tema que se desvanece
+        val pulseLeft = notifPulseUntil - SystemClock.uptimeMillis()
+        if (pulseLeft > 0) {
+            val pf = (pulseLeft / 700f).coerceIn(0f, 1f)
+            glowPaint.strokeCap = Paint.Cap.ROUND
+            glowPaint.color = withAlpha(adaptColor(t.dotOn), 0.55f * pf * pf * ringAlpha)
+            glowPaint.strokeWidth = stroke + dp(3f)
+            canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, glowPaint)
+        }
 
         // 3. Puntos de señal — en "Folding" aparecen uno a uno
         val dotR = ringSizePx * 0.04375f

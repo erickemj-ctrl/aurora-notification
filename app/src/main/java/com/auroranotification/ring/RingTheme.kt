@@ -165,6 +165,74 @@ object RingTheme {
         }
     }
 
+    /** F50: fija un tema resuelto fuera (p. ej. Material You dinámico). */
+    fun useTheme(data: RingThemeData) {
+        current = data
+    }
+
+    /**
+     * F50 — Tema Material You: acento tomado del color primario del wallpaper
+     * del sistema (WallpaperColors, API 27+; el fallback es null y quien
+     * llama usa Aurora). Se re-resuelve al abrir Ajustes por si cambia el fondo.
+     */
+    fun materialTheme(context: android.content.Context): RingThemeData? = runCatching {
+        if (android.os.Build.VERSION.SDK_INT < 31) return@runCatching null
+        val wm = android.app.WallpaperManager.getInstance(context)
+        val colors = wm.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
+            ?: return@runCatching null
+        val primary = colors.primaryColor.toArgb()
+        val secondary = colors.secondaryColor?.toArgb() ?: primary
+        // Glifo: versión casi blanca del primario (misma idea que randomCustom)
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(primary, hsv)
+        RingThemeData(
+            id = "material", name = "Material",
+            glyph = android.graphics.Color.HSVToColor(
+                floatArrayOf(hsv[0], hsv[1] * 0.25f, 1f)
+            ),
+            dotOn = primary,
+            dotOff = android.graphics.Color.argb(
+                50, android.graphics.Color.red(primary),
+                android.graphics.Color.green(primary), android.graphics.Color.blue(primary)
+            ),
+            batteryTrack = android.graphics.Color.argb(
+                50, android.graphics.Color.red(primary),
+                android.graphics.Color.green(primary), android.graphics.Color.blue(primary)
+            ),
+            glow = android.graphics.Color.argb(
+                55, android.graphics.Color.red(secondary),
+                android.graphics.Color.green(secondary), android.graphics.Color.blue(secondary)
+            ),
+            accent = primary,
+        )
+    }.getOrNull()
+
+    /** F50: tema creado por el usuario desde el creador (mismas reglas que randomCustom). */
+    fun customFromHues(hueA: Float, hueG: Float, sat: Float): RingThemeData {
+        val dotOn = android.graphics.Color.HSVToColor(floatArrayOf(hueA, sat, 0.95f))
+        val glowC = android.graphics.Color.HSVToColor(floatArrayOf(hueG, sat * 0.97f, 0.95f))
+        return RingThemeData(
+            id = "custom", name = "Personalizado",
+            glyph = android.graphics.Color.HSVToColor(
+                floatArrayOf(hueA, sat * 0.25f, 1f)
+            ),
+            dotOn = dotOn,
+            dotOff = android.graphics.Color.argb(
+                50, android.graphics.Color.red(dotOn),
+                android.graphics.Color.green(dotOn), android.graphics.Color.blue(dotOn)
+            ),
+            batteryTrack = android.graphics.Color.argb(
+                50, android.graphics.Color.red(dotOn),
+                android.graphics.Color.green(dotOn), android.graphics.Color.blue(dotOn)
+            ),
+            glow = android.graphics.Color.argb(
+                55, android.graphics.Color.red(glowC),
+                android.graphics.Color.green(glowC), android.graphics.Color.blue(glowC)
+            ),
+            accent = dotOn,
+        )
+    }
+
     /**
      * F8: combinación aleatoria de colores (misma semántica de batería).
      * Dos tonos relacionados: uno para puntos/acento, otro para el glow.

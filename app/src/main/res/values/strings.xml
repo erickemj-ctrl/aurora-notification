@@ -198,6 +198,13 @@
     <string name="glance_done">¡Listo!</string>
     <string name="overlay_missing_notif">Falta el permiso de overlay</string>
     <string name="torch_no_perm_toast">Linterna: concede el permiso de cámara en la app</string>
+    <!-- F50: creador de temas -->
+    <string name="btn_create_theme">🎨 Crear tema</string>
+    <string name="creator_title">Crear tema</string>
+    <string name="creator_preview">Así se verá tu ring</string>
+    <string name="creator_accent">Color de acento (puntos)</string>
+    <string name="creator_glow">Color de luz (brillo al cargar)</string>
+    <string name="creator_sat">Saturación</string>
     <!-- F40: animaciones nuevas, súper lenta, interruptores e idioma -->
     <string name="anim_name_spin">Giro</string>
     <string name="anim_name_slide">Desliza</string>

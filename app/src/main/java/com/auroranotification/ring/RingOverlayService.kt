@@ -687,6 +687,7 @@ class RingOverlayService : Service() {
             packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
         }.getOrNull() ?: return
         notifIcon = icon
+        ringView?.pulseNotification()   // F50: destello sutil en el arco
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.postDelayed(clearNotifRunnable, 4000)
         publish()

@@ -323,7 +323,10 @@ class MainActivity : Activity() {
             stateProviders[themeLabel] = { getString(R.string.theme_current, RingTheme.current.name) }
             card.addView(label(getString(R.string.theme_title)).apply { setPadding(0, dp(14), 0, 0) })
             card.addView(themeLabel)
-            for (row in RingTheme.ALL.chunked(4)) {
+            // F50: el chip Material (WallpaperColors) solo aparece si hay fondo
+            val materialTheme = RingTheme.materialTheme(this)
+            val themeList = RingTheme.ALL + listOfNotNull(materialTheme)
+            for (row in themeList.chunked(4)) {
                 card.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     for ((idx, th) in row.withIndex()) {
@@ -347,6 +350,11 @@ class MainActivity : Activity() {
                     refreshStates()
                     refreshPreview()
                 }
+            })
+            // F50: creador de temas (acentos elegidos por el usuario)
+            card.addView(Button(this).apply {
+                text = getString(R.string.btn_create_theme)
+                setOnClickListener { showThemeCreator() }
             })
 
             // F16: porcentaje de batería y háptica · F36: switches modernos
@@ -965,6 +973,14 @@ class MainActivity : Activity() {
         super.onResume()
         refreshStates()
         refreshPreview()   // F36: la vista previa sigue al estado actual
+        // F50: si Material You está activo, re-resolver por si cambió el wallpaper
+        if (RingSettings.themeId(this) == "material") {
+            RingTheme.materialTheme(this)?.let {
+                RingTheme.useTheme(it)
+                runCatching { WidgetCommon.updateAll(this) }
+                refreshPreview()
+            }
+        }
         // F13: arranque automático si el ring no está activo
         if (RingSettings.autoStartEnabled(this) &&
             !RingOverlayService.isRunning &&
@@ -1131,7 +1147,9 @@ class MainActivity : Activity() {
         styleThemeChip(pill, nameView, th, RingTheme.current.id == th.id)
         themeChipProviders.add(Triple(pill, nameView, th))
         pill.setOnClickListener {
-            RingTheme.select(th.id)
+            // F50: useTheme en vez de select: "material" no está en ALL y se
+            // resuelve fuera (WallpaperColors); select() caería a Aurora.
+            RingTheme.useTheme(th)
             RingSettings.setThemeId(this, th.id)
             RingEvents.onSettingsChanged?.invoke()
             hapticIfEnabled()
@@ -1470,6 +1488,95 @@ class MainActivity : Activity() {
         if (needed.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, needed.toTypedArray(), 1)
         }
+    }
+
+    /** F50: creador de temas — dos tonos (acento y luz) + saturación, con vista previa. */
+    private fun showThemeCreator() {        var hueA = 160f
+        var hueG = 260f
+        var sat = 72f
+
+        val dotA = View(this)
+        val dotG = View(this)
+        fun dot(color: Int) = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+            setSize(dp(26), dp(26))
+        }
+        fun refreshDots() {
+            val t = RingTheme.customFromHues(hueA, hueG, sat / 100f)
+            dotA.background = dot(t.accent)
+            dotG.background = dot(
+                Color.rgb(Color.red(t.glow), Color.green(t.glow), Color.blue(t.glow))
+            )
+        }
+
+        fun slider(label: String, max: Int, value: Int, onChange: (Int) -> Unit): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(8), 0, 0)
+                addView(TextView(this@MainActivity).apply {
+                    text = label
+                    textSize = 12f
+                    setTextColor(RingTheme.TEXT_SECONDARY)
+                })
+                addView(SeekBar(this@MainActivity).apply {
+                    tintSeekBar(this)
+                    this.max = max
+                    progress = value
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                            if (!fromUser) return
+                            onChange(p)
+                            refreshDots()
+                        }
+                        override fun onStartTrackingTouch(sb: SeekBar?) {}
+                        override fun onStopTrackingTouch(sb: SeekBar?) {}
+                    })
+                })
+            }
+
+        refreshDots()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                // F50: tamaño fijo explícito (sin él, la View crece sin control)
+                addView(dotA, LinearLayout.LayoutParams(dp(30), dp(30)))
+                addView(dotG, LinearLayout.LayoutParams(dp(30), dp(30)).apply {
+                    marginStart = dp(8)
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = getString(R.string.creator_preview)
+                    textSize = 12f
+                    setTextColor(RingTheme.TEXT_SECONDARY)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = dp(12) }
+                })
+            })
+            addView(slider(getString(R.string.creator_accent), 359, hueA.toInt()) { hueA = it.toFloat() })
+            addView(slider(getString(R.string.creator_glow), 359, hueG.toInt()) { hueG = it.toFloat() })
+            addView(slider(getString(R.string.creator_sat), 100, sat.toInt()) { sat = it.toFloat() })
+        }
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.creator_title))
+            .setView(content)
+            .setPositiveButton(android.R.string.ok) {
+                _, _ ->
+                val t = RingTheme.customFromHues(hueA, hueG, sat / 100f)
+                RingTheme.setCustom(t)
+                RingSettings.saveCustomTheme(this, t)
+                RingSettings.setThemeId(this, "custom")
+                RingEvents.onSettingsChanged?.invoke()
+                hapticIfEnabled()
+                refreshStates()
+                refreshPreview()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()

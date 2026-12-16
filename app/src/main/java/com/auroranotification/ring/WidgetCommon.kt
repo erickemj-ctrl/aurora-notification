@@ -26,10 +26,11 @@ object WidgetCommon {
     /** Tema actual resuelto SIN mutar el global (evita recursión con applyTheme). */
     fun themeData(context: Context): RingThemeData {
         val id = RingSettings.themeId(context)
-        return if (id == "custom") {
-            RingSettings.loadCustomTheme(context) ?: RingTheme.AURORA
-        } else {
-            RingTheme.ALL.firstOrNull { it.id == id } ?: RingTheme.AURORA
+        return when (id) {
+            "custom" -> RingSettings.loadCustomTheme(context) ?: RingTheme.AURORA
+            // F50: Material You desde el wallpaper
+            "material" -> RingTheme.materialTheme(context) ?: RingTheme.AURORA
+            else -> RingTheme.ALL.firstOrNull { it.id == id } ?: RingTheme.AURORA
         }
     }
 

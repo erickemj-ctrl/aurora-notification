@@ -187,6 +187,12 @@
     <string name="glance_done">Done!</string>
     <string name="overlay_missing_notif">Missing overlay permission</string>
     <string name="torch_no_perm_toast">Torch: grant the camera permission in the app</string>
+    <string name="btn_create_theme">🎨 Create theme</string>
+    <string name="creator_title">Create theme</string>
+    <string name="creator_preview">Your ring will look like this</string>
+    <string name="creator_accent">Accent color (dots)</string>
+    <string name="creator_glow">Glow color (charging light)</string>
+    <string name="creator_sat">Saturation</string>
     <string name="anim_name_spin">Spin</string>
     <string name="anim_name_slide">Slide</string>
     <string name="anim_name_wave">Wave</string>

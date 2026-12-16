@@ -98,11 +98,13 @@ object RingSettings {
     /** Aplica el tema persistido (incluido el personalizado) al arrancar. */
     fun applyTheme(context: Context) {
         val id = themeId(context)
-        if (id == "custom") {
-            loadCustomTheme(context)?.let { RingTheme.setCustom(it) }
+        when (id) {
+            "custom" -> loadCustomTheme(context)?.let { RingTheme.setCustom(it) }
                 ?: RingTheme.select(RingTheme.AURORA.id)
-        } else {
-            RingTheme.select(id)
+            // F50: Material You se re-resuelve del wallpaper en cada arranque
+            "material" -> RingTheme.materialTheme(context)?.let { RingTheme.useTheme(it) }
+                ?: RingTheme.select(RingTheme.AURORA.id)
+            else -> RingTheme.select(id)
         }
         // F17/F18: los widgets del escritorio reflejan el tema actual.
         runCatching { WidgetCommon.updateAll(context) }

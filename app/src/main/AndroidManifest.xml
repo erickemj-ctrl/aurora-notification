@@ -138,7 +138,8 @@
         <!-- F17/F18: widgets de pantalla de inicio -->
         <receiver
             android:name=".AuroraWidget"
-            android:exported="true">
+            android:exported="true"
+            android:previewImage="@drawable/widget_preview_ring">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.auroranotification.ring.WIDGET_RANDOM" />
@@ -151,7 +152,8 @@
         <!-- F18: interruptor mostrar/ocultar el ring -->
         <receiver
             android:name=".AuroraToggleWidget"
-            android:exported="true">
+            android:exported="true"
+            android:previewImage="@drawable/widget_preview_toggle">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.auroranotification.ring.WIDGET_TOGGLE" />
@@ -163,7 +165,8 @@
         <!-- F18: acciones rápidas (media + linterna) -->
         <receiver
             android:name=".AuroraActionsWidget"
-            android:exported="true">
+            android:exported="true"
+            android:previewImage="@drawable/widget_preview_actions">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.auroranotification.ring.WIDGET_MEDIA" />
