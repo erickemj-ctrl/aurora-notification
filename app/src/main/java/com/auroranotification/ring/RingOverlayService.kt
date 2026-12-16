@@ -48,7 +48,26 @@ class RingOverlayService : Service() {
     private lateinit var telephonyManager: TelephonyManager
     private var ringView: RingView? = null
     private var ringParams: WindowManager.LayoutParams? = null
+    // F22: vista alternativa "Dynamic Island"
+    private var islandView: IslandView? = null
+    private var islandParams: WindowManager.LayoutParams? = null
+    private var currentMode: String = RingSettings.MODE_RING
     private var windowAttached = false
+
+    /** F22: vista/params según el modo vigente. */
+    private fun activeView(): View? =
+        if (currentMode == RingSettings.MODE_ISLAND) islandView else ringView
+
+    private fun activeParams(): WindowManager.LayoutParams? =
+        if (currentMode == RingSettings.MODE_ISLAND) islandParams else ringParams
+
+    private fun setActiveVisible(show: Boolean, animated: Boolean, onEnd: (() -> Unit)? = null) {
+        when (val v = activeView()) {
+            is RingView -> v.setRingVisible(show, animated, onEnd)
+            is IslandView -> v.setRingVisible(show, animated, onEnd)
+            else -> onEnd?.invoke()
+        }
+    }
 
     private var batteryReceiver: BroadcastReceiver? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -88,17 +107,17 @@ class RingOverlayService : Service() {
         }
         // F4: ocultar/mostrar el ring durante la reubicación.
         RingEvents.onRingVisibility = { visible ->
-            ringView?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+            activeView()?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
         }
         // F11: ocultado animado al entrar en apps protegidas/elegidas.
         RingEvents.onForegroundApp = { pkg -> mainHandler.post { applyForeground(pkg) } }
         // F15: previsualizar la animación desde la configuración.
         RingEvents.onPreviewAnimation = {
             mainHandler.post {
-                val view = ringView ?: return@post
+                activeView() ?: return@post
                 ensureWindowAttached()
-                view.setRingVisible(false, animated = false)
-                view.setRingVisible(true, animated = true)
+                setActiveVisible(false, animated = false)
+                setActiveVisible(true, animated = true)
             }
         }
         // F15: asegurar visibilidad (p. ej. al abrir la app tras un ocultado).
@@ -107,7 +126,7 @@ class RingOverlayService : Service() {
             mainHandler.post {
                 if (RingSettings.userHidden(this)) return@post
                 ensureWindowAttached()
-                ringView?.setRingVisible(true, animated = true)
+                setActiveVisible(true, animated = true)
             }
         }
         // F18: acciones rápidas invocadas desde el widget del escritorio.
@@ -144,8 +163,10 @@ class RingOverlayService : Service() {
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(scheduleTick)
         hideQuickActions()
-        ringView?.let { windowManager.removeView(it) }
+        ringView?.let { runCatching { windowManager.removeView(it) } }
         ringView = null
+        islandView?.let { runCatching { windowManager.removeView(it) } }
+        islandView = null
         isRunning = false
         super.onDestroy()
     }
@@ -155,7 +176,13 @@ class RingOverlayService : Service() {
     // ---------- Ring como overlay ----------
 
     private fun attachRing() {
-        if (ringView != null) return
+        // F22: el modo vigente manda (ring clásico o Dynamic Island)
+        currentMode = RingSettings.displayMode(this)
+        if (currentMode == RingSettings.MODE_ISLAND) {
+            attachIsland()
+            return
+        }
+        if (ringView != null) { ensureWindowAttached(); return }
         val view = RingView(this)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -205,6 +232,79 @@ class RingOverlayService : Service() {
         mainHandler.post(scheduleTick)
     }
 
+    /** F22: adjunta la vista Dynamic Island (píldora superior centrada). */
+    private fun attachIsland() {
+        if (islandView != null) { ensureWindowAttached(); return }
+        val view = IslandView(this)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                (if (RingSettings.touchEnabled(this)) {
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                } else {
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                }),
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = dp(10)
+        }
+        view.showBatteryPct = RingSettings.showBatteryPct(this)
+        view.onTap = {
+            haptic()
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        }
+        // Al mantener: la propia isla se expande/colapsa (lo gestiona IslandView);
+        // los botones de la tarjeta llaman a las acciones del servicio.
+        view.onMediaAction = { haptic(); toggleMedia() }
+        view.onTorchAction = { haptic(); toggleTorch() }
+        windowManager.addView(view, params)
+        islandView = view
+        islandParams = params
+        windowAttached = true
+        applyIslandPosition()
+        view.update(buildStatus())
+        view.setRingVisible(false, animated = false)
+        view.setRingVisible(true, animated = true)
+        mainHandler.removeCallbacks(scheduleTick)
+        mainHandler.post(scheduleTick)
+    }
+
+    /** F22: recoloca la isla centrada arriba, bajo la barra de estado/cámara. */
+    private fun applyIslandPosition() {
+        val view = islandView ?: return
+        val params = islandParams ?: return
+        val topInset = runCatching {
+            windowManager.currentWindowMetrics.windowInsets
+                .getInsets(
+                    android.view.WindowInsets.Type.systemBars() or
+                        android.view.WindowInsets.Type.displayCutout()
+                ).top
+        }.getOrDefault(0)
+        params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        params.x = 0
+        params.y = maxOf(dp(6), topInset + dp(2))
+        runCatching { windowManager.updateViewLayout(view, params) }
+    }
+
+    /** F22: cambia entre ring e isla en vivo (desde los ajustes). */
+    private fun switchDisplayMode(newMode: String) {
+        val old = activeView()
+        if (old != null && windowAttached) {
+            runCatching { windowManager.removeView(old) }
+        }
+        windowAttached = false
+        currentMode = newMode
+        if (newMode == RingSettings.MODE_ISLAND) attachIsland() else attachRing()
+        mainHandler.post { applyForeground(currentForegroundPkg) }
+    }
+
     /**
      * F15 (fix apps bancarias): al ocultar el ring se RETIRA LA VENTANA del
      * overlay (no solo deja de dibujarse). Muchas apps bancarias detectan la
@@ -212,15 +312,15 @@ class RingOverlayService : Service() {
      * hay nada que detectar. Al volver, se re-adjunta y se anima la entrada.
      */
     private fun ensureWindowAttached() {
-        val view = ringView ?: return
+        val view = activeView() ?: return
         if (windowAttached) return
-        runCatching { windowManager.addView(view, ringParams ?: return) }
+        runCatching { windowManager.addView(view, activeParams() ?: return) }
         windowAttached = true
-        applyRingPosition()
+        if (currentMode == RingSettings.MODE_ISLAND) applyIslandPosition() else applyRingPosition()
     }
 
     private fun detachWindow() {
-        val view = ringView ?: return
+        val view = activeView() ?: return
         if (!windowAttached) return
         runCatching { windowManager.removeView(view) }
         windowAttached = false
@@ -228,6 +328,18 @@ class RingOverlayService : Service() {
 
     /** F15: aplica en vivo tamaño, escala y animación configurados. */
     private fun applyRingSize() {
+        // F22: si cambió el modo (ring ⇄ isla), se recrea la vista en vivo
+        val mode = RingSettings.displayMode(this)
+        if (mode != currentMode) {
+            switchDisplayMode(mode)
+            return
+        }
+        if (mode == RingSettings.MODE_ISLAND) {
+            islandView?.showBatteryPct = RingSettings.showBatteryPct(this)
+            applyTouchMode()
+            applyIslandPosition()
+            return
+        }
         val view = ringView ?: return
         view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
         view.glyphScaleFactor = RingSettings.glyphScale(this)
@@ -243,6 +355,7 @@ class RingOverlayService : Service() {
      * sin solaparse con la barra de estado ni el hueco de la cámara.
      */
     private fun applyRingPosition() {
+        if (currentMode == RingSettings.MODE_ISLAND) { applyIslandPosition(); return }
         val view = ringView ?: return
         val params = ringParams ?: return
         val ringPx = view.ringSizePx.toInt()
@@ -274,8 +387,8 @@ class RingOverlayService : Service() {
 
     /** F16c: activa/desactiva la recepción de toques del ring. */
     private fun applyTouchMode() {
-        val view = ringView ?: return
-        val params = ringParams ?: return
+        val view = activeView() ?: return
+        val params = activeParams() ?: return
         if (RingSettings.touchEnabled(this)) {
             params.flags = (params.flags and
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()) or
@@ -478,13 +591,13 @@ class RingOverlayService : Service() {
             RingSettings.inDndWindow(this) ||
             (RingSettings.autoHideEnabled(this) && RingSettings.hiddenApps(this).contains(pkg))
         if (hide) {
-            ringView?.setRingVisible(false, animated = true) {
+            setActiveVisible(false, animated = true) {
                 detachWindow()
             }
         } else {
-            val view = ringView ?: return
+            activeView() ?: return
             ensureWindowAttached()
-            view.setRingVisible(true, animated = true)
+            setActiveVisible(true, animated = true)
         }
     }
 
@@ -498,11 +611,11 @@ class RingOverlayService : Service() {
                 RingSettings.hiddenApps(this@RingOverlayService).contains(currentForegroundPkg)
             if (hideForUser || hideForDnd || hideForApp) {
                 if (windowAttached) {
-                    ringView?.setRingVisible(false, animated = true) { detachWindow() }
+                    setActiveVisible(false, animated = true) { detachWindow() }
                 }
             } else if (!windowAttached) {
                 ensureWindowAttached()
-                ringView?.setRingVisible(true, animated = true)
+                setActiveVisible(true, animated = true)
             }
         }
     }
@@ -612,7 +725,10 @@ class RingOverlayService : Service() {
 
     private fun publish() {
         val status = buildStatus()
-        ringView?.let { it.post { it.update(status) } }
+        when (val v = activeView()) {
+            is RingView -> v.post { v.update(status) }
+            is IslandView -> v.post { v.update(status) }
+        }
     }
 
     // ---------- Notificación del servicio en primer plano ----------

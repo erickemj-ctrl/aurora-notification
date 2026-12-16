@@ -258,6 +258,18 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
     }
 
+    // ---- F22: modo de visualización (ring clásico / Dynamic Island) ----
+    private const val KEY_DISPLAY_MODE = "ring_display_mode"
+    const val MODE_RING = "ring"
+    const val MODE_ISLAND = "island"
+
+    fun displayMode(context: Context): String =
+        prefs(context).getString(KEY_DISPLAY_MODE, MODE_RING) ?: MODE_RING
+
+    fun setDisplayMode(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_DISPLAY_MODE, value).apply()
+    }
+
     // ---- F16: escenas (presets) ----
 
     /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */

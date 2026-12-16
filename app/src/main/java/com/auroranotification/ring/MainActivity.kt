@@ -131,6 +131,39 @@ class MainActivity : Activity() {
 
         // SECCIÓN: Apariencia
         content.addView(section(getString(R.string.section_appearance)) { card ->
+            // F22: modo de visualización (ring clásico o Dynamic Island)
+            card.addView(label("Modo de visualización"))
+            card.addView(body("Elige cómo se ve Aurora en tu pantalla. La isla se expande al mantenerla pulsada y se colapsa al volver a mantener."))
+            val btnRingMode = Button(this).apply { text = "Ring" }
+            val btnIslandMode = Button(this).apply { text = "Dynamic Island" }
+            fun refreshModeButtons() {
+                val island = RingSettings.displayMode(this@MainActivity) == RingSettings.MODE_ISLAND
+                btnRingMode.setBackgroundColor(if (!island) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                btnIslandMode.setBackgroundColor(if (island) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                btnRingMode.setTextColor(if (!island) Color.BLACK else Color.WHITE)
+                btnIslandMode.setTextColor(if (island) Color.BLACK else Color.WHITE)
+            }
+            btnRingMode.setOnClickListener {
+                RingSettings.setDisplayMode(this@MainActivity, RingSettings.MODE_RING)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshModeButtons()
+            }
+            btnIslandMode.setOnClickListener {
+                RingSettings.setDisplayMode(this@MainActivity, RingSettings.MODE_ISLAND)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshModeButtons()
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(btnRingMode, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ))
+                addView(btnIslandMode, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { marginStart = dp(10) })
+            })
+            refreshModeButtons()
+
             // Tamaño del ring
             val sizeLabel = TextView(this).apply { textSize = 13f }
             fun refreshSizeLabel(v: Float) {

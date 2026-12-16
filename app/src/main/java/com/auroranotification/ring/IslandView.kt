@@ -1,0 +1,443 @@
+package com.auroranotification.ring
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * F22 — Vista "Dynamic Island" (modo alternativo al ring, seleccionable).
+ *
+ * Píldora superior centrada que se comporta como la isla de Apple:
+ *  - Compacta: arco de batería a la izquierda, cámara en el centro y
+ *    música/red a la derecha de la lente.
+ *  - Minimal: si hay icono de notificación, aparece una burbuja separada.
+ *  - Expandida (mantener pulsado): tarjeta con detalle + botones
+ *    (reproducir/pausar y linterna).
+ *  - Alerta transitoria: al conectar el cargador la píldora se expande
+ *    brevemente con el rayo y el porcentaje, y vuelve sola.
+ * Las transiciones usan muelle (Overshoot) al expandir, como en iOS.
+ */
+class IslandView(context: Context) : View(context) {
+
+    var status: RingStatus = RingStatus()
+        private set
+
+    var showBatteryPct: Boolean = false
+        set(value) { field = value; invalidate() }
+
+    var onTap: (() -> Unit)? = null
+    var onLongPress: (() -> Unit)? = null
+    var onMediaAction: (() -> Unit)? = null
+    var onTorchAction: (() -> Unit)? = null
+
+    private var expanded = false
+    private var expandFrac = 0f
+    private var alertFrac = 0f
+    private var alertHideRunnable: Runnable? = null
+    private var prevCharging = false
+    private var eqRunning = false
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val eqRunnable = object : Runnable {
+        override fun run() {
+            if (status.musicPlaying) {
+                invalidate()
+                handler.postDelayed(this, 80)
+            } else {
+                eqRunning = false
+            }
+        }
+    }
+
+    private val density = resources.displayMetrics.density
+    private fun dp(v: Float): Float = v * density
+
+    // Pinceles reutilizables
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.BOLD) }
+    private val textPaintNormal = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val mediaRect = RectF()
+    private val torchRect = RectF()
+    // F22: zonas tocables reales (píldora y burbuja) para dejar pasar el
+    // resto de toques a la app de debajo (la ventana es mucho mayor que la píldora)
+    private val pillRect = RectF()
+    private val bubbleRect = RectF()
+
+    init {
+        // La píldora (negro) proyecta una sombra suave sobre lo que haya debajo.
+        fillPaint.setShadowLayer(dp(10f), 0f, dp(4f), Color.argb(110, 0, 0, 0))
+    }
+
+    fun update(s: RingStatus) {
+        val wasCharging = prevCharging
+        status = s
+        prevCharging = s.charging
+        if (s.charging && !wasCharging) triggerChargingAlert()
+        if (s.musicPlaying && !eqRunning) {
+            eqRunning = true
+            handler.post(eqRunnable)
+        }
+        invalidate()
+    }
+
+    fun toggleExpanded() {
+        expanded = !expanded
+        animateFrac(expandFrac, if (expanded) 1f else 0f, 560) { expandFrac = it }
+    }
+
+    private fun triggerChargingAlert() {
+        if (expanded) return
+        alertHideRunnable?.let { handler.removeCallbacks(it) }
+        animateFrac(alertFrac, 1f, 380) { alertFrac = it }
+        val hide = Runnable { animateFrac(alertFrac, 0f, 380) { alertFrac = it } }
+        alertHideRunnable = hide
+        handler.postDelayed(hide, 2300)
+    }
+
+    private fun animateFrac(from: Float, to: Float, durationMs: Long, apply: (Float) -> Unit) {
+        val animator = ValueAnimator.ofFloat(from, to).apply {
+            duration = durationMs
+            interpolator = OvershootInterpolator(0.9f)
+            addUpdateListener {
+                apply(it.animatedValue as Float)
+                invalidate()
+            }
+        }
+        animator.start()
+    }
+
+    /** Misma firma que RingView para reutilizar la lógica del servicio. */
+    fun setRingVisible(show: Boolean, animated: Boolean, onEnd: (() -> Unit)? = null) {
+        if (!animated) {
+            alpha = if (show) 1f else 0f
+            scaleX = 1f; scaleY = 1f
+            visibility = if (show) View.VISIBLE else View.INVISIBLE
+            onEnd?.invoke()
+            return
+        }
+        val from = alpha
+        val to = if (show) 1f else 0f
+        visibility = View.VISIBLE
+        ValueAnimator.ofFloat(from, to).apply {
+            duration = 300
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                val v = it.animatedValue as Float
+                alpha = v
+                val s = 0.9f + 0.1f * v
+                scaleX = s; scaleY = s
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (!show) visibility = View.INVISIBLE
+                    onEnd?.invoke()
+                }
+            })
+            start()
+        }
+    }
+
+    // ---------- Medida: ventana de trabajo (la píldora se dibuja dentro) ----------
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        val desiredW = minOf(dp(400f), resources.displayMetrics.widthPixels - dp(16f)).toInt()
+        val desiredH = dp(196f).toInt()
+        setMeasuredDimension(
+            resolveSize(desiredW, widthSpec),
+            resolveSize(desiredH, heightSpec)
+        )
+    }
+
+    // ---------- Dibujo ----------
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val t = RingTheme.current
+        val w = measuredWidth.toFloat()
+        val e = expandFrac.coerceIn(0f, 1.15f)
+        val a = alertFrac.coerceIn(0f, 1f)
+
+        val compactW = dp(172f) + if (showBatteryPct) dp(36f) else 0f
+        val compactH = dp(38f)
+        val expandedW = w * 0.94f
+        val expandedH = dp(132f)
+        val alertW = dp(236f)
+
+        var pw = compactW + (expandedW - compactW) * e
+        var ph = compactH + (expandedH - compactH) * e
+        if (a > 0f && e < 0.05f) {
+            pw += (alertW - pw) * a
+            ph += (dp(40f) - ph) * a
+        }
+        val left = (w - pw) / 2f
+        val top = dp(6f)
+        val rect = RectF(left, top, left + pw, top + ph)
+        pillRect.set(rect)
+        bubbleRect.setEmpty()
+        val radius = minOf(ph / 2f, dp(19f) + (dp(34f) - dp(19f)) * e)
+
+        // Píldora negra con keyline del acento
+        fillPaint.color = Color.BLACK
+        fillPaint.alpha = 255
+        canvas.drawRoundRect(rect, radius, radius, fillPaint)
+        strokePaint.color = t.accent
+        strokePaint.alpha = (0.35f * 255).toInt()
+        strokePaint.strokeWidth = dp(1f)
+        canvas.drawRoundRect(rect, radius, radius, strokePaint)
+
+        val cy = rect.centerY()
+        if (e < 0.6f) {
+            drawCamera(canvas, rect.centerX(), cy, (1f - e).coerceIn(0f, 1f))
+            drawCompact(canvas, rect, (1f - e).coerceIn(0f, 1f))
+        }
+        if (a > 0.02f && e < 0.05f) drawAlert(canvas, rect, a)
+        if (e > 0.02f) drawExpanded(canvas, rect, e.coerceIn(0f, 1f), t)
+
+        // Minimal: burbuja separada con el icono de la app que notificó
+        val icon = status.notificationIcon
+        if (icon != null && e < 0.5f) {
+            val br = dp(19f)
+            val bcx = rect.right + br + dp(8f)
+            if (bcx + br <= w) {
+                val brect = RectF(bcx - br, cy - br, bcx + br, cy + br)
+            bubbleRect.set(brect)
+                fillPaint.color = Color.BLACK
+                fillPaint.alpha = ((1f - e) * 255).toInt()
+                canvas.drawOval(brect, fillPaint)
+                strokePaint.alpha = (0.35f * (1f - e) * 255).toInt()
+                canvas.drawOval(brect, strokePaint)
+                canvas.save()
+                val clip = android.graphics.Path().apply { addCircle(bcx, cy, br - dp(2f), Path.Direction.CW) }
+                canvas.clipPath(clip)
+                val src = android.graphics.Rect(0, 0, icon.width, icon.height)
+                canvas.drawBitmap(icon, src, RectF(bcx - br, cy - br, bcx + br, cy + br), fillPaint.apply { alpha = ((1f - e) * 255).toInt() })
+                canvas.restore()
+            }
+        }
+    }
+
+    private fun withAlpha(color: Int, frac: Float): Int =
+        Color.argb((Color.alpha(color) * frac).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+
+    /** Lente de cámara central (el hardware que la isla abraza). */
+    private fun drawCamera(canvas: Canvas, cx: Float, cy: Float, alphaF: Float) {
+        fillPaint.color = withAlpha(Color.rgb(13, 18, 24), alphaF)
+        canvas.drawCircle(cx, cy, dp(6f), fillPaint)
+        strokePaint.color = withAlpha(Color.rgb(38, 49, 61), alphaF)
+        strokePaint.strokeWidth = dp(1f)
+        strokePaint.alpha = (255 * alphaF).toInt()
+        canvas.drawCircle(cx, cy, dp(6f), strokePaint)
+        fillPaint.color = withAlpha(Color.WHITE, 0.55f * alphaF)
+        canvas.drawCircle(cx - dp(1.8f), cy - dp(1.8f), dp(1.4f), fillPaint)
+    }
+
+    /** Leading: mini arco de batería (± %); Trailing: música / Wi‑Fi / red. */
+    private fun drawCompact(canvas: Canvas, rect: RectF, alphaF: Float) {
+        val t = RingTheme.current
+        val cy = rect.centerY()
+        val centerX = rect.centerX()
+
+        // Leading: mini arco de batería
+        val arcCx = rect.left + dp(21f)
+        val arcR = dp(9.5f)
+        strokePaint.color = withAlpha(t.batteryTrack, alphaF)
+        strokePaint.strokeWidth = dp(3.2f)
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        canvas.drawArc(RectF(arcCx - arcR, cy - arcR, arcCx + arcR, cy + arcR), -90f, 360f, false, strokePaint)
+        if (status.batteryPct > 0) {
+            strokePaint.color = withAlpha(RingTheme.batteryColorFor(status.batteryPct), alphaF)
+            canvas.drawArc(RectF(arcCx - arcR, cy - arcR, arcCx + arcR, cy + arcR), -90f, 360f * status.batteryPct / 100f, false, strokePaint)
+        }
+        var leadEnd = arcCx + arcR
+        if (showBatteryPct) {
+            textPaint.textSize = dp(11f)
+            textPaint.color = withAlpha(Color.WHITE, alphaF)
+            val label = "${status.batteryPct}%"
+            canvas.drawText(label, arcCx + arcR + dp(5f), cy - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
+            leadEnd += dp(34f)
+        }
+        // (leadEnd solo informativo; el trailing se ancla a la derecha)
+
+        // Trailing: música (nota) o Wi‑Fi o etiqueta de red
+        val trailCx = (centerX + dp(16f) + rect.right - dp(14f)) / 2f
+        if (status.musicPlaying) {
+            drawNoteGlyph(canvas, trailCx, cy, dp(0.95f), withAlpha(Color.WHITE, alphaF))
+        } else if (status.onWifi) {
+            drawWifiGlyph(canvas, trailCx, cy, dp(0.62f), withAlpha(Color.WHITE, alphaF))
+        } else {
+            textPaint.textSize = dp(12f)
+            textPaint.color = withAlpha(Color.WHITE, alphaF)
+            textPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText(status.networkLabel, trailCx, cy - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
+            textPaint.textAlign = Paint.Align.LEFT
+        }
+    }
+
+    private fun drawAlert(canvas: Canvas, rect: RectF, a: Float) {
+        val cy = rect.centerY()
+        // Rayo de carga
+        val bolt = Path().apply {
+            moveTo(rect.left + dp(20f), cy - dp(10f))
+            lineTo(rect.left + dp(11f), cy + dp(1f))
+            lineTo(rect.left + dp(16.5f), cy + dp(1f))
+            lineTo(rect.left + dp(13f), cy + dp(11f))
+            lineTo(rect.left + dp(23f), cy - dp(2f))
+            lineTo(rect.left + dp(17.5f), cy - dp(2f))
+            close()
+        }
+        fillPaint.color = withAlpha(Color.rgb(255, 213, 74), a)
+        canvas.drawPath(bolt, fillPaint)
+        textPaint.textSize = dp(13f)
+        textPaint.color = withAlpha(Color.WHITE, a)
+        val txt = "Cargando · ${status.batteryPct}%"
+        canvas.drawText(txt, rect.left + dp(34f), cy - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
+    }
+
+    private fun drawExpanded(canvas: Canvas, rect: RectF, e: Float, theme: RingThemeData) {
+        val t = theme
+        val cy = rect.top + dp(46f)
+
+        // Mini aro grande a la izquierda
+        val ringCx = rect.left + dp(48f)
+        val ringR = dp(25f)
+        strokePaint.color = withAlpha(t.batteryTrack, e)
+        strokePaint.strokeWidth = dp(6.5f)
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        canvas.drawArc(RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR), -90f, 360f, false, strokePaint)
+        strokePaint.color = withAlpha(RingTheme.batteryColorFor(status.batteryPct), e)
+        canvas.drawArc(RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR), -90f, 360f * status.batteryPct / 100f, false, strokePaint)
+
+        // Textos centrales
+        val tx = ringCx + ringR + dp(16f)
+        textPaint.textSize = dp(15f)
+        textPaint.color = withAlpha(Color.WHITE, e)
+        canvas.drawText("Batería · ${status.batteryPct}%", tx, cy - dp(4f), textPaint)
+        textPaintNormal.textSize = dp(12f)
+        textPaintNormal.color = withAlpha(Color.rgb(159, 176, 196), e)
+        val net = if (status.onWifi) "Wi‑Fi" else "Red ${status.networkLabel}"
+        canvas.drawText(net, tx, cy + dp(16f), textPaintNormal)
+
+        // Música arriba a la derecha
+        if (status.musicPlaying) {
+            drawNoteGlyph(canvas, rect.right - dp(34f), cy - dp(6f), dp(1.15f), withAlpha(Color.WHITE, e))
+        }
+
+        // Botones inferiores
+        val btnTop = rect.bottom - dp(44f)
+        val btnBottom = rect.bottom - dp(10f)
+        mediaRect.set(rect.left + dp(16f), btnTop, rect.centerX() - dp(6f), btnBottom)
+        torchRect.set(rect.centerX() + dp(6f), btnTop, rect.right - dp(16f), btnBottom)
+        drawButton(canvas, mediaRect, if (status.musicPlaying) "⏸ Pausar" else "▶ Reproducir", e, t)
+        drawButton(canvas, torchRect, "Linterna", e, t)
+    }
+
+    private fun drawButton(canvas: Canvas, r: RectF, label: String, alphaF: Float, theme: RingThemeData) {
+        val radius = (r.height() / 2f)
+        fillPaint.color = withAlpha(theme.accent, 0.18f * alphaF)
+        canvas.drawRoundRect(r, radius, radius, fillPaint)
+        strokePaint.color = withAlpha(theme.accent, 0.85f * alphaF)
+        strokePaint.strokeWidth = dp(1f)
+        canvas.drawRoundRect(r, radius, radius, strokePaint)
+        textPaint.textSize = dp(13f)
+        textPaint.color = withAlpha(Color.WHITE, alphaF)
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(label, r.centerX(), r.centerY() - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2, textPaint)
+        textPaint.textAlign = Paint.Align.LEFT
+    }
+
+    private fun drawWifiGlyph(canvas: Canvas, cx: Float, cy: Float, u: Float, color: Int) {
+        val baseY = cy + 5f * u
+        strokePaint.color = color
+        strokePaint.strokeWidth = 2.2f * u
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        for (r in floatArrayOf(4.2f, 7.8f, 11.4f)) {
+            val rr = r * u
+            canvas.drawArc(RectF(cx - rr, baseY - rr, cx + rr, baseY + rr), -135f, 90f, false, strokePaint)
+        }
+        fillPaint.color = color
+        canvas.drawCircle(cx, baseY, 1.7f * u, fillPaint)
+    }
+
+    private fun drawNoteGlyph(canvas: Canvas, cx: Float, cy: Float, u: Float, color: Int) {
+        val headR = 3.6f * u
+        val headCx = cx - 3.2f * u
+        val headCy = cy + 6f * u
+        canvas.save()
+        canvas.translate(headCx, headCy)
+        canvas.rotate(-20f)
+        canvas.scale(1f, 0.72f)
+        fillPaint.color = color
+        canvas.drawCircle(0f, 0f, headR, fillPaint)
+        canvas.restore()
+        val stemX = headCx + headR * 0.92f
+        strokePaint.color = color
+        strokePaint.strokeWidth = 2f * u
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        canvas.drawLine(stemX, headCy - 1f * u, stemX, cy - 9f * u, strokePaint)
+        val flag = Path().apply {
+            moveTo(stemX, cy - 9f * u)
+            cubicTo(stemX + 5.5f * u, cy - 7f * u, stemX + 5.5f * u, cy - 3.5f * u, stemX + 2f * u, cy - 1.5f * u)
+        }
+        canvas.drawPath(flag, strokePaint)
+    }
+
+    // ---------- Toque (misma pauta que RingView) ----------
+
+    private var longPressFired = false
+    private val longPressRunnable = Runnable {
+        longPressFired = true
+        performHaptic()
+        if (expanded) toggleExpanded() else onLongPress?.invoke()
+    }
+
+    private fun performHaptic() {
+        if (!RingSettings.hapticsEnabled(context)) return
+        runCatching {
+            val vm = context.getSystemService(android.os.VibratorManager::class.java)
+            vm.defaultVibrator.vibrate(android.os.VibrationEffect.createOneShot(18, 90))
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                // Fuera de la píldora/burbuja: no consumir (pasa a la app de debajo)
+                if (!pillRect.contains(event.x, event.y) && !bubbleRect.contains(event.x, event.y)) {
+                    return false
+                }
+                longPressFired = false
+                postDelayed(longPressRunnable, 480)
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPressRunnable)
+                val x = event.x; val y = event.y
+                if (expanded && expandFrac > 0.6f && (mediaRect.contains(x, y) || torchRect.contains(x, y))) {
+                    performHaptic()
+                    if (mediaRect.contains(x, y)) onMediaAction?.invoke() else onTorchAction?.invoke()
+                    return true
+                }
+                if (!longPressFired) onTap?.invoke()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> removeCallbacks(longPressRunnable)
+        }
+        return super.onTouchEvent(event)
+    }
+}
