@@ -203,6 +203,14 @@ A petición del usuario tras ver la vista previa: añadir una sección con todo 
 - **Ring en vivo con estado «⚡ Cargando»**: nuevo sexto estado en `live-ring.js` fiel a la app — arco azul eléctrico con glow pulsante, segmento viajero blanco de 20° recorriendo el círculo y estela que enciende los 4 puntos con sus colores (mezcla por intensidad con caída de 85°, como en `RingView`), más el rayo central con su pulso. Botón nuevo en la sección y caption localizada; entra también en el ciclo automático.
 - **Verificado en el navegador** (local, sin publicar): sección completa en inglés y español (conmutación ES/EN correcta), estado de carga activo con el botón resaltado y el rayo visible, sin errores de consola. Sigue sin subirse nada: la publicación espera la aprobación del usuario tras ver la página.
 
+## Adenda F45 — Publicación de la 0.3.0-beta (release + web) y textos de anuncio preparados
+
+Con la aprobación del usuario («Publicala»), se publicó la segunda release. Nada de esto toca el `main` local (que sigue divergente por diseño): la web se subió desde un worktree temporal sobre `origin/main`, copiando solo `docs/` (raíz e `img/`), `beta/*.md` y el `README.md` raíz (reescrito: estaba desfasado desde la F2).
+
+- **Release publicada**: https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.0-beta — título «Aurora Ring v0.3.0-beta — First light over the horizon», asset `aurora-ring-0.3.0-beta.apk` (firmado, verificado v2 en F43), notas desde el CHANGELOG de la versión. Publicada como release completa (no borrador ni prerelease, como la 0.2.0) para que siga siendo la «Latest». Verificada en vivo (HTTP 200).
+- **Web publicada**: push `f9a2fa3..afba5a7` a `main` del remoto solo con los cambios de F43/F44 (index/i18n/styles/ring/live-ring, imágenes nuevas y borrado de las capturas viejas, beta/*.md y README). GitHub Pages sirvió la versión nueva a la segunda comprobación (`Aurora Ring` + «First light over the horizon» en el HTML en vivo). El `main` local **no** se empujó.
+- **Textos de anuncio preparados** (sin publicar): `beta/anuncio-0.3.0.md` con el hilo de X/Twitter (6 tuits), la publicación de Threads y el mensaje de Telegram, listos para copiar/pegar con los enlaces definitivos. Se avisa en el propio archivo de no usar el `poster-aurora.gif` antiguo (lleva el nombre anterior).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
