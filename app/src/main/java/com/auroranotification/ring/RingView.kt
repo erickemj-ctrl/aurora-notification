@@ -166,7 +166,9 @@ class RingView(context: Context) : View(context) {
 
     fun setRingVisible(show: Boolean, animated: Boolean, onEnd: (() -> Unit)? = null) {
         val target = if (show) 1f else 0f
-        if (!animated) {
+        // F40: interruptor maestro de animaciones (Ajustes) — desactivado = instantáneo
+        val useAnimated = animated && RingSettings.animEnabled(context)
+        if (!useAnimated) {
             appearAnimator.cancel()
             appear = target
             invalidate()
@@ -199,9 +201,12 @@ class RingView(context: Context) : View(context) {
     // F29: control del destello suave al completar cada vuelta
     private var lastChargeLap = -1
     private var lapFlashStart = 0L
+    // F40: interruptor de animación de carga (cacheado; se refresca en update())
+    private var chargeAnimOn = true
+
     private val chargingAnimRunnable = object : Runnable {
         override fun run() {
-            if (status.charging) {
+            if (status.charging && chargeAnimOn) {
                 invalidate()
                 postDelayed(this, 50)
             } else {
@@ -247,10 +252,11 @@ class RingView(context: Context) : View(context) {
 
     fun update(newStatus: RingStatus) {
         status = newStatus
+        chargeAnimOn = RingSettings.chargingAnimEnabled(context)   // F40
         // F30: durante un destello no se pisa el centro (la reversión lo recoloca)
         if (!isGlanceActive()) setCenterContent(contentFor(newStatus))
         if (!newStatus.charging) lastChargeLap = -1
-        if (newStatus.charging && !chargingAnimRunning) {
+        if (newStatus.charging && chargeAnimOn && !chargingAnimRunning) {
             chargingAnimRunning = true
             post(chargingAnimRunnable)
         }
@@ -308,6 +314,8 @@ class RingView(context: Context) : View(context) {
         var scale = 1f
         var gapClose = 0f         // cierre del hueco (estilo "circle")
         var seedPoint = false     // "nace de un punto"
+        var rotation = 0f         // F40: estilo "spin"
+        var transY = 0f           // F40: estilo "slide"
 
         when (animStyleId) {
             RingSettings.ANIM_SOFT -> {
@@ -330,6 +338,34 @@ class RingView(context: Context) : View(context) {
                 dotsAlpha = appear
                 iconAlpha = ((appear - 0.5f) / 0.5f).coerceIn(0f, 1f)
             }
+            // F40: estilos nuevos
+            RingSettings.ANIM_SPIN -> {   // el ring gira hasta encajar
+                rotation = (1f - appear) * -150f
+                sweepIn = (appear / 0.75f).coerceIn(0f, 1f)
+                scale = 0.85f + 0.15f * sweepIn
+                ringAlpha = min(1f, appear * 1.5f)
+                dotsAlpha = ((sweepIn - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                iconAlpha = ((appear - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            }
+            RingSettings.ANIM_SLIDE -> {   // se desliza desde arriba
+                transY = -(1f - appear) * dp(54f)
+                ringAlpha = min(1f, appear * 1.5f)
+                dotsAlpha = ((appear - 0.35f) / 0.5f).coerceIn(0f, 1f)
+                iconAlpha = ((appear - 0.45f) / 0.55f).coerceIn(0f, 1f)
+            }
+            RingSettings.ANIM_WAVE -> {   // onda suave + puntos en cascada (abajo)
+                scale = 1f + sin(appear * PI * 2).toFloat() * (1f - appear) * 0.06f
+                ringAlpha = min(1f, appear * 2f)
+                iconAlpha = ((appear - 0.3f) / 0.7f).coerceIn(0f, 1f)
+            }
+            RingSettings.ANIM_POP -> {   // aparece de golpe con overshoot
+                val bounce = sin(appear * PI).toFloat()
+                scale = 0.55f + 0.45f * appear + bounce * 0.16f
+                sweepIn = (appear / 0.35f).coerceIn(0f, 1f)
+                ringAlpha = min(1f, appear * 2.5f)
+                dotsAlpha = ((appear - 0.2f) / 0.5f).coerceIn(0f, 1f)
+                iconAlpha = ((appear - 0.25f) / 0.4f).coerceIn(0f, 1f)
+            }
             else -> {   // ANIM_UNFOLD
                 sweepIn = (appear / 0.7f).coerceIn(0f, 1f)
                 scale = 0.85f + 0.15f * sweepIn
@@ -342,6 +378,8 @@ class RingView(context: Context) : View(context) {
         canvas.save()
         canvas.translate(c, c)
         canvas.scale(scale, scale)
+        if (rotation != 0f) canvas.rotate(rotation)          // F40 spin
+        if (transY != 0f) canvas.translate(0f, transY)       // F40 slide
         canvas.translate(-c, -c)
 
         // Semilla del punto de partida (estilo "unfold")
@@ -367,7 +405,7 @@ class RingView(context: Context) : View(context) {
         batteryPaint.strokeWidth = stroke
         // F22b: mientras carga el arco cambia a ámbar (si no, color semántico)
         batteryPaint.color = withAlpha(adaptColor(batteryColor()), ringAlpha)
-        if (status.charging) {
+        if (status.charging && chargeAnimOn) {   // F40: interruptor de animación de carga
             // F29: glow sutil (antes exagerado) + destello suave al completar la vuelta
             val now = SystemClock.uptimeMillis()
             val pulse = 0.16f + 0.10f * sin(now / 620.0).toFloat()
@@ -408,13 +446,16 @@ class RingView(context: Context) : View(context) {
             val dotAlpha = if (animStyleId == RingSettings.ANIM_UNFOLD) {
                 // F15b: uno a uno (y al salir, al revés)
                 ((sweepIn - (0.5f + i * 0.12f)) / 0.12f).coerceIn(0f, 1f)
+            } else if (animStyleId == RingSettings.ANIM_WAVE) {
+                // F40: cascada de onda (al salir, al revés)
+                ((appear - (0.25f + i * 0.11f)) / 0.14f).coerceIn(0f, 1f)
             } else {
                 dotsAlpha
             }
             // F24: mientras carga, el segmento viajero enciende cada punto
             // de su color al pasar (estela ancha de 85° con curva fuerte).
             var dotAlphaFinal = dotAlpha
-            val dotColor = if (status.charging) {
+            val dotColor = if (status.charging && chargeAnimOn) {   // F40
                 val nowC = SystemClock.uptimeMillis()
                 val head = ((arcStart + (nowC / 9f) % 360f) % 360f + 360f) % 360f
                 val behind = ((head - angleDeg) % 360f + 360f) % 360f

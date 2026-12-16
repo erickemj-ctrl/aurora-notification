@@ -187,4 +187,18 @@
     <string name="glance_done">Done!</string>
     <string name="overlay_missing_notif">Missing overlay permission</string>
     <string name="torch_no_perm_toast">Torch: grant the camera permission in the app</string>
+    <string name="anim_name_spin">Spin</string>
+    <string name="anim_name_slide">Slide</string>
+    <string name="anim_name_wave">Wave</string>
+    <string name="anim_name_pop">Pop</string>
+    <string name="speed_super_slow">Super slow</string>
+    <string name="anim_enabled_name">Animations</string>
+    <string name="anim_enabled_desc">Animated ring entrance and exit. Off: it appears and disappears instantly</string>
+    <string name="charge_anim_name">Charging animation</string>
+    <string name="charge_anim_desc">Pulse and traveling segment while charging. Off: steady blue arc (saves battery)</string>
+    <string name="lang_label">Language</string>
+    <string name="lang_system">System</string>
+    <string name="lang_spanish">Español</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hint">Language applies instantly and is remembered on this phone.</string>
 </resources>

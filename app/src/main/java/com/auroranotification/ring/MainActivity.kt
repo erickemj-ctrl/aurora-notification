@@ -44,6 +44,11 @@ import androidx.core.content.ContextCompat
  */
 class MainActivity : Activity() {
 
+    // F40: idioma elegido en la app (ES/EN), aplicado desde el arranque
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     private val stateProviders = mutableMapOf<TextView, () -> String>()
 
     // ---- F36: rediseño de ajustes (preview, switches, buscador, chips) ----
@@ -372,6 +377,25 @@ class MainActivity : Activity() {
 
             // F36: animación dentro de Personalizar
             card.addView(dividerLabel(getString(R.string.divider_animation)))
+            // F40: interruptores de animación (maestro + carga)
+            card.addView(toggleRow(
+                getString(R.string.anim_enabled_name),
+                getString(R.string.anim_enabled_desc),
+                { RingSettings.animEnabled(this) }
+            ) { on ->
+                RingSettings.setAnimEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshPreview(replay = true)
+            })
+            card.addView(toggleRow(
+                getString(R.string.charge_anim_name),
+                getString(R.string.charge_anim_desc),
+                { RingSettings.chargingAnimEnabled(this) }
+            ) { on ->
+                RingSettings.setChargingAnimEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshPreview()
+            })
             val animLabel = TextView(this).apply {
                 textSize = 13f
                 setTextColor(RingTheme.TEXT_SECONDARY)
@@ -381,6 +405,10 @@ class MainActivity : Activity() {
                 RingSettings.ANIM_SOFT to getString(R.string.anim_name_soft),
                 RingSettings.ANIM_CIRCLE to getString(R.string.anim_name_circle),
                 RingSettings.ANIM_SPRING to getString(R.string.anim_name_spring),
+                RingSettings.ANIM_SPIN to getString(R.string.anim_name_spin),
+                RingSettings.ANIM_SLIDE to getString(R.string.anim_name_slide),
+                RingSettings.ANIM_WAVE to getString(R.string.anim_name_wave),
+                RingSettings.ANIM_POP to getString(R.string.anim_name_pop),
             )
             stateProviders[animLabel] = {
                 getString(
@@ -389,6 +417,7 @@ class MainActivity : Activity() {
                     when (RingSettings.animSpeed(this)) {
                         RingSettings.SPEED_FAST -> getString(R.string.speed_fast)
                         RingSettings.SPEED_SLOW -> getString(R.string.speed_slow)
+                        RingSettings.SPEED_SUPER_SLOW -> getString(R.string.speed_super_slow)
                         else -> getString(R.string.speed_normal)
                     }
                 )
@@ -411,23 +440,28 @@ class MainActivity : Activity() {
                 })
             }
             card.addView(label(getString(R.string.speed_label)).apply { setPadding(0, dp(14), 0, 0) })
-            card.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                for ((id, name) in listOf(
-                    RingSettings.SPEED_FAST to getString(R.string.speed_fast),
-                    RingSettings.SPEED_NORMAL to getString(R.string.speed_normal),
-                    RingSettings.SPEED_SLOW to getString(R.string.speed_slow),
-                )) {
-                    addView(chipButton(name, { RingSettings.animSpeed(this@MainActivity) == id }) {
-                            RingSettings.setAnimSpeed(this@MainActivity, id)
-                            RingEvents.onSettingsChanged?.invoke()
-                            refreshStates()
-                            refreshPreview(replay = true)
-                        }, LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                    ))
-                }
-            })
+            // F40: 4 velocidades (con la súper lenta) en rejilla de 2
+            for (row in listOf(
+                RingSettings.SPEED_FAST to getString(R.string.speed_fast),
+                RingSettings.SPEED_NORMAL to getString(R.string.speed_normal),
+                RingSettings.SPEED_SLOW to getString(R.string.speed_slow),
+                RingSettings.SPEED_SUPER_SLOW to getString(R.string.speed_super_slow),
+            ).chunked(2)) {
+                card.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    for ((idx, pair) in row.withIndex()) {
+                        val (id, name) = pair
+                        addView(chipButton(name, { RingSettings.animSpeed(this@MainActivity) == id }) {
+                                RingSettings.setAnimSpeed(this@MainActivity, id)
+                                RingEvents.onSettingsChanged?.invoke()
+                                refreshStates()
+                                refreshPreview(replay = true)
+                            }, LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        ).apply { if (idx > 0) marginStart = dp(8); bottomMargin = dp(6) })
+                    }
+                })
+            }
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_preview_anim)
                 setOnClickListener {
@@ -826,6 +860,32 @@ class MainActivity : Activity() {
                 getString(R.string.app_name) + " · v" + versionName() + " · " +
                     getString(R.string.version_codename)
             ))
+            // F40: selector de idioma (Sistema/Español/English) — aplica al instante
+            card.addView(label(getString(R.string.lang_label)).apply { setPadding(0, dp(14), 0, dp(2)) })
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                val langOptions = listOf(
+                    RingSettings.LANG_SYSTEM to getString(R.string.lang_system),
+                    RingSettings.LANG_ES to getString(R.string.lang_spanish),
+                    RingSettings.LANG_EN to getString(R.string.lang_english),
+                )
+                for ((idx, pair) in langOptions.withIndex()) {
+                    val (value, name) = pair
+                    addView(chipButton(name, { RingSettings.appLang(this@MainActivity) == value }) {
+                            RingSettings.setAppLang(this@MainActivity, value)
+                            AppLocale.refresh(this@MainActivity)
+                            hapticIfEnabled()
+                            recreate()
+                        }, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(8) })
+                }
+            })
+            card.addView(body(getString(R.string.lang_hint)).apply {
+                textSize = 11f
+                alpha = 0.8f
+                setPadding(0, dp(6), 0, 0)
+            })
             card.addView(Button(this).apply {
                 text = getString(R.string.about_title)
                 setOnClickListener {

@@ -31,6 +31,10 @@ import androidx.core.content.ContextCompat
  */
 class OnboardingActivity : Activity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     private val stateProviders = mutableMapOf<TextView, () -> String>()
     private var pages = listOf<View>()
     private var dots = listOf<TextView>()

@@ -29,6 +29,10 @@ import kotlin.math.hypot
  */
 class ReubicarActivity : Activity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     private lateinit var mapView: ReubicarMapView
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -198,4 +198,19 @@
     <string name="glance_done">¡Listo!</string>
     <string name="overlay_missing_notif">Falta el permiso de overlay</string>
     <string name="torch_no_perm_toast">Linterna: concede el permiso de cámara en la app</string>
+    <!-- F40: animaciones nuevas, súper lenta, interruptores e idioma -->
+    <string name="anim_name_spin">Giro</string>
+    <string name="anim_name_slide">Desliza</string>
+    <string name="anim_name_wave">Onda</string>
+    <string name="anim_name_pop">Pop</string>
+    <string name="speed_super_slow">Súper lenta</string>
+    <string name="anim_enabled_name">Animaciones</string>
+    <string name="anim_enabled_desc">Despliegue y salida animados del ring. Desactivado: aparece y desaparece al instante</string>
+    <string name="charge_anim_name">Animación de carga</string>
+    <string name="charge_anim_desc">Pulso y segmento viajero mientras carga. Desactivado: arco azul fijo (ahorra batería)</string>
+    <string name="lang_label">Idioma</string>
+    <string name="lang_system">Sistema</string>
+    <string name="lang_spanish">Español</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hint">El idioma se aplica al instante y se recuerda en este teléfono.</string>
 </resources>

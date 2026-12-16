@@ -28,6 +28,10 @@ import android.widget.TextView
  */
 class AppPickerActivity : Activity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     private data class AppRow(
         val label: String,
         val pkg: String,

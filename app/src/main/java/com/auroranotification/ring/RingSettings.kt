@@ -160,10 +160,16 @@ object RingSettings {
     const val ANIM_SOFT = "soft"
     const val ANIM_CIRCLE = "circle"
     const val ANIM_SPRING = "spring"
+    // F40: estilos nuevos
+    const val ANIM_SPIN = "spin"
+    const val ANIM_SLIDE = "slide"
+    const val ANIM_WAVE = "wave"
+    const val ANIM_POP = "pop"
 
     const val SPEED_FAST = "fast"
     const val SPEED_NORMAL = "normal"
     const val SPEED_SLOW = "slow"
+    const val SPEED_SUPER_SLOW = "superSlow"
 
     fun animStyle(context: Context): String =
         prefs(context).getString(KEY_ANIM_STYLE, ANIM_UNFOLD) ?: ANIM_UNFOLD
@@ -182,7 +188,49 @@ object RingSettings {
     fun animDurationMs(context: Context): Int = when (animSpeed(context)) {
         SPEED_FAST -> 550
         SPEED_SLOW -> 1500
+        SPEED_SUPER_SLOW -> 2600   // F40: velocidad súper lenta
         else -> 950
+    }
+
+    // ---- F40: interruptores de animación en Ajustes ----
+    private const val KEY_ANIM_ENABLED = "ring_anim_enabled"
+    private const val KEY_CHARGE_ANIM = "ring_charge_anim_enabled"
+
+    /** Animaciones de entrada/salida del ring (desactivado = instantáneo). */
+    fun animEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ANIM_ENABLED, true)
+
+    fun setAnimEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ANIM_ENABLED, value).apply()
+    }
+
+    /** Pulso + segmento viajero mientras carga (desactivado = arco azul fijo, menos gasto). */
+    fun chargingAnimEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CHARGE_ANIM, true)
+
+    fun setChargingAnimEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CHARGE_ANIM, value).apply()
+    }
+
+    // ---- F40: idioma elegido en la app (sistema/es/en) ----
+    private const val KEY_APP_LANG = "ring_app_lang"
+
+    const val LANG_SYSTEM = "system"
+    const val LANG_ES = "es"
+    const val LANG_EN = "en"
+
+    fun appLang(context: Context): String =
+        prefs(context).getString(KEY_APP_LANG, LANG_SYSTEM) ?: LANG_SYSTEM
+
+    fun setAppLang(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_APP_LANG, value).apply()
+    }
+
+    /** Tag BCP47 a aplicar, o null si sigue al sistema. */
+    fun localeTag(context: Context): String? = when (appLang(context)) {
+        LANG_ES -> "es"
+        LANG_EN -> "en"
+        else -> null
     }
 
     // ---- F16: porcentaje de batería, horario, háptica ----
