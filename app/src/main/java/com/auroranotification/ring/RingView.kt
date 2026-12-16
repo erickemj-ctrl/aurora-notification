@@ -123,6 +123,10 @@ class RingView(context: Context) : View(context) {
     }
 
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        // F37: sin callbacks (p. ej. la vista previa en Ajustes) no se consumen
+        // los toques — así el scroll de la pantalla nunca se queda agarrotado
+        // al empezarlo sobre el ring de preview.
+        if (onTap == null && onLongPress == null) return super.onTouchEvent(event)
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 longPressFired = false

@@ -25,6 +25,7 @@ import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -48,6 +49,8 @@ class MainActivity : Activity() {
     // ---- F36: rediseño de ajustes (preview, switches, buscador, chips) ----
     private val switchProviders = mutableListOf<Pair<Switch, () -> Boolean>>()
     private val chipProviders = mutableListOf<Pair<Button, () -> Boolean>>()
+    // F37: píldoras de tema (contenedor, texto, tema del que muestra los colores)
+    private val themeChipProviders = mutableListOf<Triple<LinearLayout, TextView, RingThemeData>>()
     private var syncingSwitches = false
     private var previewRing: RingView? = null
     private var previewLabel: TextView? = null
@@ -55,6 +58,10 @@ class MainActivity : Activity() {
     private var previewMode = 0 // 0 normal · 1 cargando · 2 batería baja
     private var headerVersionView: TextView? = null
     private var noResultsView: TextView? = null
+    // F37: mini-barra y sliders siguen al tema en directo (como los chips)
+    private var stickyBarView: TextView? = null
+    private val seekBars = mutableListOf<SeekBar>()
+    private val accentTextViews = mutableListOf<TextView>() // F37: títulos de sección/divisores
 
     private data class SectionReg(val wrap: LinearLayout, val card: LinearLayout, val title: String)
     private val sectionRegs = mutableListOf<SectionReg>()
@@ -304,16 +311,13 @@ class MainActivity : Activity() {
             for (row in RingTheme.ALL.chunked(4)) {
                 card.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    for (th in row) {
-                        addView(chipButton(th.name, { RingTheme.current.id == th.id }) {
-                                RingTheme.select(th.id)
-                                RingSettings.setThemeId(this@MainActivity, th.id)
-                                RingEvents.onSettingsChanged?.invoke()
-                                refreshStates()
-                                refreshPreview()
-                            }, LinearLayout.LayoutParams(
+                    for ((idx, th) in row.withIndex()) {
+                        addView(themeChip(th), LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                        ))
+                        ).apply {
+                            if (idx > 0) marginStart = dp(6)
+                            bottomMargin = dp(6)
+                        })
                     }
                 })
             }
@@ -836,6 +840,7 @@ class MainActivity : Activity() {
         // F36: cabecera pegajosa mini — la cabecera grande va DENTRO del scroll
         // (se va al bajar) y la mini-barra aparece arriba solo tras bajar.
         val stickyBar = TextView(this).apply {
+            stickyBarView = this
             text = "✦ " + getString(R.string.app_name) + "  ·  v" + versionName()
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -847,19 +852,38 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         root.addView(content)
+        var stickyShown = false
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.BLACK)
             addView(root)
             setOnScrollChangeListener { _, _, scrollY, _, _ ->
-                stickyBar.visibility = if (scrollY > dp(320)) View.VISIBLE else View.GONE
+                // F37 (fix scroll): la mini-barra es OVERLAY sobre el scroll
+                // (FrameLayout), nunca cambia el tamaño del ScrollView — con
+                // el LinearLayout anterior, al aparecer la barra el viewport
+                // cambiaba de altura y el scroll saltaba al principio.
+                val show = scrollY > dp(320)
+                if (show != stickyShown) {
+                    stickyShown = show
+                    if (show) {
+                        stickyBar.visibility = View.VISIBLE
+                        stickyBar.alpha = 0f
+                        stickyBar.animate().alpha(1f).setDuration(160).start()
+                    } else {
+                        stickyBar.animate().alpha(0f).setDuration(120)
+                            .withEndAction { stickyBar.visibility = View.GONE }
+                            .start()
+                    }
+                }
             }
         }
-        val outer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val outer = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
-            addView(stickyBar)
-            addView(scroll, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            addView(scroll, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            addView(stickyBar, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP
             ))
         }
         setContentView(outer)
@@ -893,14 +917,16 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(18), 0, 0)
         }
-        wrap.addView(TextView(this).apply {
+        val titleView = TextView(this).apply {
             text = "$icon  $title"
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(RingTheme.current.accent)
             letterSpacing = 0.05f
             setPadding(dp(4), 0, 0, dp(8))
-        })
+        }
+        accentTextViews.add(titleView)
+        wrap.addView(titleView)
         val accent = RingTheme.current.accent
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -930,7 +956,7 @@ class MainActivity : Activity() {
         setTextColor(RingTheme.current.accent)
         letterSpacing = 0.12f
         setPadding(0, dp(18), 0, dp(6))
-    }
+    }.also { accentTextViews.add(it) }
 
     private fun roundedBg(color: Int, radiusDp: Int = 12): GradientDrawable =
         GradientDrawable().apply {
@@ -960,11 +986,91 @@ class MainActivity : Activity() {
         return btn
     }
 
+    /** F37: oscurece/clara un color multiplicando sus canales (para degradados). */
+    private fun shadeColor(color: Int, factor: Float): Int = Color.rgb(
+        (Color.red(color) * factor).toInt().coerceIn(0, 255),
+        (Color.green(color) * factor).toInt().coerceIn(0, 255),
+        (Color.blue(color) * factor).toInt().coerceIn(0, 255)
+    )
+
+    /** F37: bolita ovalada de muestra de color para las píldoras de tema. */
+    private fun colorDot(color: Int, sizeDp: Int = 11): View = View(this).apply {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+            setSize(dp(sizeDp), dp(sizeDp))
+        }
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+    }
+
+    /** F37: pinta una píldora de tema según esté seleccionada o no. */
+    private fun styleThemeChip(pill: LinearLayout, nameView: TextView, th: RingThemeData, selected: Boolean) {
+        val accent = th.accent
+        pill.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(20).toFloat()
+            if (selected) {
+                setColor(Color.argb(52, Color.red(accent), Color.green(accent), Color.blue(accent)))
+                setStroke(dp(2), accent)
+            } else {
+                setColor(Color.rgb(29, 39, 53))
+                setStroke(dp(1), Color.argb(46, 255, 255, 255))
+            }
+        }
+        nameView.setTextColor(if (selected) Color.WHITE else Color.rgb(203, 213, 225))
+        nameView.setTypeface(
+            nameView.typeface,
+            if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
+        )
+    }
+
+    /**
+     * F37: píldora de tema — dos bolitas con los colores propios del tema
+     * (acento + puntos) y su nombre. La seleccionada lleva borde grueso de
+     * su color y fondo teñido; el resto, tarjeta oscura con borde fino.
+     * Tocar aplica al instante y actualiza la vista previa.
+     */
+    private fun themeChip(th: RingThemeData): LinearLayout {
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.CENTER_HORIZONTAL
+            setPadding(dp(7), dp(8), dp(7), dp(8))
+            isClickable = true
+            isFocusable = true
+        }
+        pill.addView(colorDot(th.accent))
+        pill.addView(colorDot(th.dotOn).apply {
+            layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { marginStart = -dp(4) }
+        })
+        val nameView = TextView(this).apply {
+            text = th.name
+            textSize = 10.5f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = dp(5) }
+        }
+        pill.addView(nameView)
+        styleThemeChip(pill, nameView, th, RingTheme.current.id == th.id)
+        themeChipProviders.add(Triple(pill, nameView, th))
+        pill.setOnClickListener {
+            RingTheme.select(th.id)
+            RingSettings.setThemeId(this, th.id)
+            RingEvents.onSettingsChanged?.invoke()
+            hapticIfEnabled()
+            refreshStates()
+            refreshPreview()
+        }
+        return pill
+    }
+
     /** F36: slider teñido con el acento del tema (antes salía rosa por defecto). */
     private fun tintSeekBar(sb: SeekBar) {
         val tint = ColorStateList.valueOf(RingTheme.current.accent)
         sb.progressTintList = tint
         sb.thumbTintList = tint
+        if (!seekBars.contains(sb)) seekBars.add(sb)
     }
 
     /**
@@ -974,18 +1080,32 @@ class MainActivity : Activity() {
      */
     private fun applySwitchStyle(sw: Switch, on: Boolean) {
         val accent = RingTheme.current.accent
-        sw.trackDrawable = GradientDrawable().apply {
+        // F37: píldora más fina (48×28) con degradado vertical y thumb
+        // inset de 22 dp con borde sutil — más ligero y pulido que en F36.
+        sw.trackDrawable = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            if (on) intArrayOf(accent, shadeColor(accent, 0.72f))
+            else intArrayOf(Color.rgb(62, 73, 90), Color.rgb(40, 49, 63))
+        ).apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(16).toFloat()
-            setColor(if (on) accent else Color.rgb(52, 62, 78))
-            setSize(dp(52), dp(32))
+            cornerRadius = dp(14).toFloat()
+            setSize(dp(48), dp(28))
         }
-        sw.thumbDrawable = GradientDrawable().apply {
+        sw.thumbDrawable = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            if (on) intArrayOf(Color.WHITE, Color.rgb(219, 228, 238))
+            else intArrayOf(Color.rgb(203, 213, 225), Color.rgb(148, 163, 184))
+        ).apply {
             shape = GradientDrawable.OVAL
-            setColor(if (on) Color.WHITE else Color.rgb(190, 198, 210))
-            setSize(dp(26), dp(26))
+            setStroke(
+                dp(1),
+                if (on) shadeColor(accent, 0.8f) else Color.rgb(100, 112, 128)
+            )
+            setSize(dp(22), dp(22))
         }
         sw.setPadding(0, 0, 0, 0)
+        sw.minWidth = dp(48)
+        sw.minimumHeight = dp(28)
     }
 
     /**
@@ -1031,7 +1151,7 @@ class MainActivity : Activity() {
             }
         }
         row.addView(sw, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            dp(50), dp(30)
         ).apply { marginStart = dp(12) })
         row.setOnClickListener { sw.isChecked = !sw.isChecked }
         switchProviders.add(sw to isOn)
@@ -1230,7 +1350,13 @@ class MainActivity : Activity() {
         }
         syncingSwitches = false
         for ((btn, provider) in chipProviders) styleChip(btn, provider())
+        for ((pill, nameView, th) in themeChipProviders) {
+            styleThemeChip(pill, nameView, th, RingTheme.current.id == th.id)
+        }
         headerVersionView?.setTextColor(RingTheme.current.accent)
+        stickyBarView?.setTextColor(RingTheme.current.accent)
+        for (v in accentTextViews) v.setTextColor(RingTheme.current.accent)
+        for (sb in seekBars) tintSeekBar(sb)
     }
 
     // ---------- Permisos ----------

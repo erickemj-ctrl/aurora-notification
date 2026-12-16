@@ -135,6 +135,17 @@ A petición del usuario (las 5 mejoras propuestas, en una sola fase). Todo en `M
 - **Buscador de ajustes**: campo arriba del todo que filtra filas/secciones por texto (insensible a acentos/mayúsculas; el índice se construye de los textos visibles de cada tarjeta). Sin resultados muestra un aviso.
 - **Verificado en el Pixel** (`evidencias/F36_20261216/`): preview con tema Hielo→Aurora (puntos/etiqueta/chip cambian al instante), simulación de carga (arco azul + rayo), toggle de % reflejado también en el ring real («96» esquina superior), switches ON del acento, mini-cabecera al hacer scroll, orden nuevo con Permisos tras De un vistazo, y buscador «clima» dejando solo su fila. Sin entradas nuevas en el buffer de crash. Tras las pruebas se restauró el tema Hielo y el % oculto en el dispositivo; la accesibilidad se reactivó **después** del force-stop (si se activa antes, el force-stop la limpia de la lista del sistema).
 
+## Adenda F37 — Fix de scroll + píldoras de tema y switches pulidos
+
+Feedback del usuario tras F36: «no puedo dar scroll, me devuelve al principio» y petición de mejorar estéticamente botones de temas y switches.
+
+- **Causa del salto de scroll**: la mini-cabecera pegajosa de F36 era un hijo más del `LinearLayout` exterior: al aparecer cambiaba la altura del viewport del `ScrollView` en mitad del gesto y el scroll se reiniciaba al principio (los flings rápidos de adb no lo reproducían; el arrastre lento sí).
+- **Fix**: la mini-barra pasa a ser **overlay** en un `FrameLayout` (el `ScrollView` siempre ocupa toda la pantalla, nunca cambia de tamaño), con aparición por fundido de alfa. Además, `RingView` ya no consume toques cuando no tiene callbacks (`onTouchEvent` devuelve por defecto), para que ni siquiera la preview pueda agarrar un gesto de scroll. Verificado con tres arrastres lentos (900 ms) cruzando el umbral: la posición se mantiene y se llega hasta Comportamiento sin saltos.
+- **Píldoras de tema nuevas**: cada tema es una píldora con las dos bolitas de **sus** colores (acento+puntos solapadas) junto a su nombre; la seleccionada lleva borde grueso de su color, fondo teñido de su color y nombre en negrita blanco. Tocar aplica al instante (preview incluida).
+- **Switches pulidos**: píldora más fina (48×28 dp) con **degradado vertical** (acento→acento oscurecido al estar ON; gris azulado en OFF) y thumb de 22 dp con degradado y borde sutil, con tamaño fijo de layout (50×30 dp) para que nada baile al repintar.
+- **Todo sigue al tema en directo**: mini-cabecera, sliders y títulos de sección/divisores se registran y se re-tiñen en `refreshStates()` al cambiar de tema (antes conservaban el acento de arranque). Verificado en el Pixel con Violeta y Sol (`evidencias/F37_20261216/`).
+- **Dispositivo**: tras las pruebas se restauró el tema **Personalizado** que el usuario tenía activo (preferencia `ring_theme_id=custom` reescrita con la app parada y verificada por lectura; primer intento machacado por el proceso resucitado — incidente I-016 —, segundo con verificación de persistencia correcto), y la accesibilidad quedó reactivada sin force-stop posterior. Sin crashes nuevos en el buffer.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
