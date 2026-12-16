@@ -227,6 +227,17 @@ Petición: otra imagen donde se vea el ring y alguna de sus características.
 - **Iteraciones**: la primera pasada cortaba el título y varias viñetas en el borde derecho (fuentes fijas demasiado grandes para la columna) — resuelto con `Fit-Font()`, que reduce el cuerpo de la fuente hasta que el texto mide dentro del ancho disponible; y la píldora «⚡ Carga en vivo» se solapaba con el borde inferior del mini-ring (bajada a y=766). Las dos salidas con error de sintaxis/polígono en el rayo se corrigieron con coordenadas en dos arrays separados (PowerShell anidaba los arrays tupla y `FillPolygon` recibía `Object[]`).
 - El archivo de anuncio ahora sugiere ambos banners. Nada de redes publicado por el asistente (el usuario lanza los textos + imágenes cuando quiera).
 
+## Adenda F49 — Estreno del verso de la 0.3.1: «Colors painting the morning»
+
+El usuario publicó por su cuenta los anuncios de la 0.3.0 (X/Threads/Telegram) y, tras elegir nombre, confirmó que el nuevo verso estrena en la 4.ª versión: **`0.3.1-beta` (versionCode 4)**. Decisión de alcance de la fase: aplicar solo el nombre ahora; el corte de la release esperará al feedback de testers.
+
+- **`version_codename`** pasa de *First light over the horizon* a **Colors painting the morning** (valores ES/EN).
+- **Serie de versiones** en *Acerca de* (ES y EN): v0.3.0 queda como publicada y se añade `v0.3.1-beta — Colors painting the morning (próxima versión)`.
+- **Versión**: `build.gradle.kts` → `versionCode 4`, `versionName 0.3.1-beta`. Verificado con `aapt`: paquete `com.auroranotification.ring` (intacto), etiqueta «Aurora Ring».
+- **Sin otros hardcodes**: grep de `0.3.0|0.2.0|0.3.1` en `app/src` solo pega en la serie de versiones; el resto de pantallas usan `versionName()`/recursos.
+- **Compila** debug + release sin errores. **NO publicado** (ni release ni web): el codename nuevo se verá en la cabecera de ajustes y en *Acerca de* al instalar esta build.
+- **⚠ Sin verificar en dispositivo**: no había ningún teléfono conectado (`adb devices` vacío tras reiniciar el daemon) — queda pendiente instalar en el Pixel y, sobre todo, la verificación de los **3 widgets en el launcher de MIUI** en el Xiaomi (el objetivo de esta fase) hasta que el usuario conecte un equipo.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

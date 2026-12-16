@@ -31,7 +31,7 @@
     <string name="icon_size_value">Icono: %1$d%%</string>
     <string name="btn_random_theme">Combinación aleatoria</string>
     <!-- F10: experiencia Aurora -->
-    <string name="version_codename">First light over the horizon</string>
+    <string name="version_codename">Colors painting the morning</string>
     <!-- F38: frase de identidad bajo la versión (cabecera y Acerca de) -->
     <string name="app_tagline">Inspired by iPhone · Designed for Android</string>
     <string name="section_permissions">Permisos</string>
@@ -163,7 +163,7 @@
     <string name="state_enabled">Activado</string>
     <!-- F39: Acerca de -->
     <string name="about_series_title">La serie de versiones</string>
-    <string name="about_series_body">Cada versión de %1$s lleva su verso.\n\nv0.1.0 — Lights dancing in the sky\nv0.2.0-beta — Lights dancing in the sky (beta)\nv0.3.0-beta — First light over the horizon (próxima versión)</string>
+    <string name="about_series_body">Cada versión de %1$s lleva su verso.\n\nv0.1.0 — Lights dancing in the sky\nv0.2.0-beta — Lights dancing in the sky (beta)\nv0.3.0-beta — First light over the horizon\nv0.3.1-beta — Colors painting the morning (próxima versión)</string>
     <string name="about_credits_title">Créditos</string>
     <string name="about_credits_body">· Icono de la app y diseños \"Ícono Aurora con anillo de actividad neón\" y \"Aurora Noti\": autor del proyecto.\n· Banner Aurora: arte del autor del proyecto.\n· Mockups de dispositivos: creados para este proyecto (30 modelos).\n· Referencia visual: el indicador circular presentado por Apple para el iPhone Duo (2026). Implementación, glifos y animaciones son propios; no se usan assets de Apple.</string>
     <string name="about_privacy_title">Privacidad</string>
