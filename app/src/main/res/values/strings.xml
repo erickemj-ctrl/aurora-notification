@@ -135,6 +135,8 @@
     <string name="dnd_range">Desde %1$s hasta %2$s</string>
     <string name="dnd_start_btn">Cambiar hora de inicio</string>
     <string name="dnd_end_btn">Cambiar hora final</string>
+    <string name="compass_duration_label">Duración de la brújula</string>
+    <string name="compass_duration_desc">Cuánto tiempo permanece en pantalla al abrirla desde las acciones rápidas</string>
     <string name="section_glance">De un vistazo</string>
     <string name="glance_intro">Destellos de 2-3 segundos con información útil, sin abrir la app. El centro vuelve solo a su icono habitual.</string>
     <string name="glance_clock_name">Hora y alarma</string>

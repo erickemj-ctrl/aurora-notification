@@ -379,6 +379,8 @@ object RingSettings {
     private const val KEY_GLANCE_MOMENTS = "ring_glance_moments"
     private const val KEY_GLANCE_INTERVAL = "ring_glance_interval_min"
     private const val KEY_COUNTDOWN_MIN = "ring_countdown_minutes"
+    // F61b: duración de la brújula en pantalla (segundos)
+    private const val KEY_COMPASS_DUR_S = "ring_compass_duration_s"
     private const val KEY_W_TEMP = "ring_weather_temp"
     private const val KEY_W_CODE = "ring_weather_code"
     private const val KEY_W_AT = "ring_weather_at"
@@ -416,6 +418,14 @@ object RingSettings {
 
     fun setCountdownMinutes(context: Context, value: Int) {
         prefs(context).edit().putInt(KEY_COUNTDOWN_MIN, value).apply()
+    }
+
+    /** F61b: cuánto dura la brújula en pantalla (por defecto 8 s — antes 6 fijos). */
+    fun compassDurationMs(context: Context): Long =
+        prefs(context).getInt(KEY_COMPASS_DUR_S, 8).coerceIn(3, 60) * 1000L
+
+    fun setCompassDurationS(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_COMPASS_DUR_S, value).apply()
     }
 
     fun weatherTemp(context: Context): Float =

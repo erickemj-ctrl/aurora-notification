@@ -475,12 +475,14 @@ class RingView(context: Context) : View(context) {
     // glifos ⏱ (temporizador) y 🧭 (brújula) — mismo despliegue "folding" que
     // la música (F51) y la brújula (F58). Se pliegan a los 6 s.
     private var qaActive = false
-    private var qaDrop = 0f        // 0..1 recorrido de los dos puntos
-    private var qaAppear = 0f      // 0..1 despliegue de las burbujas
+    private val qaDrop = FloatArray(2)   // 0..1 recorrido de cada punto (F61b: por burbuja)
+    private val qaAppear = FloatArray(2) // 0..1 despliegue de cada burbuja
     private var qaPointOut = false // los puntos 1 y 3 están fuera del ring
     private var qaAnimator: ValueAnimator? = null
     private var qaUntil = 0L
     private var pendingQa = 0      // burbuja bajo el dedo (1=⏱, 2=🧭)
+    private var qaCascade = false  // F61b: cascada de elección en curso
+    private var qaPendingCompass = false // F61b: abrir la brújula al terminar la cascada
     var onQuickCountdown: (() -> Unit)? = null
     var onQuickCompass: (() -> Unit)? = null
 
@@ -488,7 +490,7 @@ class RingView(context: Context) : View(context) {
         override fun run() {
             if (SystemClock.uptimeMillis() < qaUntil) {
                 postDelayed(this, 250)
-            } else if (qaActive) {
+            } else if (qaActive && !qaCascade) {
                 hideQuickActionsDots(animated = true)   // auto-cierre a los 6 s
             }
         }
@@ -496,21 +498,44 @@ class RingView(context: Context) : View(context) {
 
     fun quickActionsShowing(): Boolean = qaActive
 
+    private fun qaReset() {
+        qaActive = false
+        qaAppear[0] = 0f; qaAppear[1] = 0f
+        qaDrop[0] = 0f; qaDrop[1] = 0f
+        qaPointOut = false
+        qaCascade = false
+        qaPendingCompass = false
+    }
+
+    /** F61b: estado de pliegue de UNA burbuja (misma curva del pliegue original):
+     *  u 0..1 → (aparece, caída). Fase 1 (0-55%) se enrolla; fase 2 el punto vuela. */
+    private fun qaFoldState(u: Float): Pair<Float, Float> =
+        if (u < 0.55f) {
+            val p = u / 0.55f
+            Pair(1f - p * p, 1f)
+        } else {
+            val p = (u - 0.55f) / 0.45f
+            val s = p * p * (3f - 2f * p)   // smoothstep de vuelta
+            Pair(0f, 1f - s)
+        }
+
     /** F61: bajan los dos puntos y ahí se despliegan las burbujas (840 ms). */
     fun showQuickActionsDots(animated: Boolean = true) {
         qaUntil = SystemClock.uptimeMillis() + 6000L
         removeCallbacks(qaTicker)
         post(qaTicker)
-        if (qaActive && qaAppear >= 1f) {
+        if (qaActive && qaAppear[0] >= 1f && qaAppear[1] >= 1f) {
             invalidate()
             return
         }
         qaActive = true
+        qaCascade = false
+        qaPendingCompass = false
         requestLayout()   // la ventana crece hacia abajo
         qaAnimator?.cancel()
         if (!animated) {
-            qaDrop = 1f
-            qaAppear = 1f
+            qaDrop[0] = 1f; qaDrop[1] = 1f
+            qaAppear[0] = 1f; qaAppear[1] = 1f
             qaPointOut = true
             invalidate()
             return
@@ -522,20 +547,22 @@ class RingView(context: Context) : View(context) {
                 val t = it.animatedValue as Float
                 if (t < 0.45f) {
                     val u = t / 0.45f
-                    qaDrop = u * u          // caída con gravedad
-                    qaAppear = 0f
+                    val d = u * u          // caída con gravedad
+                    qaDrop[0] = d; qaDrop[1] = d
+                    qaAppear[0] = 0f; qaAppear[1] = 0f
                 } else {
-                    qaDrop = 1f
+                    qaDrop[0] = 1f; qaDrop[1] = 1f
                     val u = (t - 0.45f) / 0.55f
-                    qaAppear = 1f - (1f - u) * (1f - u)   // despliegue "folding"
+                    val a = 1f - (1f - u) * (1f - u)   // despliegue "folding"
+                    qaAppear[0] = a; qaAppear[1] = a
                 }
                 qaPointOut = true
                 invalidate()
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
-                    qaDrop = 1f
-                    qaAppear = 1f
+                    qaDrop[0] = 1f; qaDrop[1] = 1f
+                    qaAppear[0] = 1f; qaAppear[1] = 1f
                     invalidate()
                 }
             })
@@ -543,16 +570,13 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** F61: las burbujas se pliegan y los puntos vuelven volando a sus huecos. */
+    /** F61: las burbujas se pliegan a la vez (auto-cierre, toggle, ocultar el ring). */
     fun hideQuickActionsDots(animated: Boolean = true) {
         if (!qaActive) return
         removeCallbacks(qaTicker)
         qaAnimator?.cancel()
         if (!animated) {
-            qaActive = false
-            qaAppear = 0f
-            qaDrop = 0f
-            qaPointOut = false
+            qaReset()
             requestLayout()
             invalidate()
             return
@@ -564,23 +588,64 @@ class RingView(context: Context) : View(context) {
                 val t = it.animatedValue as Float
                 if (t < 0.55f) {
                     val u = t / 0.55f
-                    qaAppear = 1f - u * u
+                    val a = 1f - u * u
+                    qaAppear[0] = a; qaAppear[1] = a
                 } else {
-                    qaAppear = 0f
+                    qaAppear[0] = 0f; qaAppear[1] = 0f
                     val u = (t - 0.55f) / 0.45f
                     val s = u * u * (3f - 2f * u)   // smoothstep de vuelta
-                    qaDrop = 1f - s
+                    val d = 1f - s
+                    qaDrop[0] = d; qaDrop[1] = d
                 }
                 invalidate()
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
-                    qaActive = false
-                    qaAppear = 0f
-                    qaDrop = 0f
-                    qaPointOut = false
+                    qaReset()
                     requestLayout()
                     invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    /** F61b — Al elegir una burbuja: la OTRA se enrolla primero (900 ms, el mismo
+     *  pliegue algo más lento) y la elegida la sigue 300 ms después. Si la elegida
+     *  es 🧭, la brújula viva (F58) se abre al terminar la cascada. */
+    private fun cascadeHide(chosen: Int) {   // chosen: 0 = ⏱ · 1 = 🧭
+        if (!qaActive || qaCascade) return
+        qaCascade = true
+        removeCallbacks(qaTicker)
+        qaAnimator?.cancel()
+        val other = 1 - chosen
+        if (chosen == 1) qaPendingCompass = true
+        qaAnimator = ValueAnimator.ofFloat(0f, 1200f).apply {
+            duration = 1200
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                val (aO, dO) = qaFoldState((t / 900f).coerceIn(0f, 1f))
+                qaAppear[other] = aO
+                qaDrop[other] = dO
+                val (aC, dC) = qaFoldState(((t - 300f) / 900f).coerceIn(0f, 1f))
+                qaAppear[chosen] = aC
+                qaDrop[chosen] = dC
+                qaPointOut = true
+                invalidate()
+            }
+            var canceled = false
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: android.animation.Animator) {
+                    canceled = true
+                }
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (canceled) return
+                    val openCompass = qaPendingCompass
+                    qaReset()
+                    requestLayout()
+                    invalidate()
+                    if (openCompass) onQuickCompass?.invoke()
                 }
             })
             start()
@@ -683,31 +748,29 @@ class RingView(context: Context) : View(context) {
         val sources = doubleArrayOf(80.0, 120.0)
         val targets = arrayOf(p1, p2)
         val rsz = ringSizePx
+        val stroke = rsz * strokeRatio
+        val arcR = rsz / 2f - stroke / 2f
 
-        // Gota en tránsito (solo durante la caída; luego "se convierte" en burbuja)
-        if (qaPointOut && qaDrop < 1f && qaAppear <= 0.01f) {
-            val stroke = rsz * strokeRatio
-            val arcR = rsz / 2f - stroke / 2f
-            for (k in 0..1) {
+        for (k in 0..1) {
+            val appear = qaAppear[k]
+            val drop = qaDrop[k]
+            // Gota en tránsito (caída inicial o retorno al hueco en la cascada)
+            if (qaPointOut && drop < 1f && appear <= 0.01f) {
                 val rad = Math.toRadians(sources[k])
                 val sx = rsz / 2f + (arcR * cos(rad)).toFloat()
                 val sy = rsz / 2f + (arcR * sin(rad)).toFloat()
-                val x = sx + (targets[k].first - sx) * qaDrop
-                val y = sy + (targets[k].second - sy) * qaDrop
+                val x = sx + (targets[k].first - sx) * drop
+                val y = sy + (targets[k].second - sy) * drop
                 dotPaint.color = adaptColor(t.dotOn)
                 canvas.drawCircle(x, y, rsz * 0.04375f, dotPaint)
             }
-        }
 
-        if (qaAppear > 0.01f) {
-            val ma = qaAppear
-            val sweepIn = min(1f, ma / 0.75f)
-            val scale = 0.85f + 0.15f * sweepIn
-            val ringAlpha = min(1f, ma * 1.5f)
-            val glyphAlpha = ((ma - 0.55f) / 0.45f).coerceIn(0f, 1f)
-            val stroke = rsz * strokeRatio
-            val r = rsz / 2f - stroke / 2f
-            for (k in 0..1) {
+            if (appear > 0.01f) {
+                val sweepIn = min(1f, appear / 0.75f)
+                val scale = 0.85f + 0.15f * sweepIn
+                val ringAlpha = min(1f, appear * 1.5f)
+                val glyphAlpha = ((appear - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                val r = rsz / 2f - stroke / 2f
                 val cx = targets[k].first
                 val cy = targets[k].second
                 val rect = RectF(cx - r, cy - r, cx + r, cy + r)
@@ -833,6 +896,7 @@ class RingView(context: Context) : View(context) {
             if (qaActive) {
                 when (event.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
+                        if (qaCascade) return true   // F61b: toques ignorados en la cascada
                         val q = qaHitTest(event.x, event.y)
                         if (q != 0) {
                             pendingQa = q
@@ -845,9 +909,10 @@ class RingView(context: Context) : View(context) {
                             pendingQa = 0
                             if (qaHitTest(event.x, event.y) == q) {
                                 performHaptic()
+                                // F61b: ⏱ actúa al instante; 🧭 abre la brújula al
+                                // terminar de enrollarse la cascada
                                 if (q == 1) onQuickCountdown?.invoke()
-                                else onQuickCompass?.invoke()
-                                hideQuickActionsDots()
+                                cascadeHide(q - 1)
                             }
                             return true
                         }

@@ -126,6 +126,8 @@
     <string name="dnd_range">From %1$s to %2$s</string>
     <string name="dnd_start_btn">Change start time</string>
     <string name="dnd_end_btn">Change end time</string>
+    <string name="compass_duration_label">Compass duration</string>
+    <string name="compass_duration_desc">How long it stays on screen when opened from quick actions</string>
     <string name="section_glance">At a glance</string>
     <string name="glance_intro">2–3 second flashes with useful info, without opening the app. The center returns to its usual icon by itself.</string>
     <string name="glance_clock_name">Clock &amp; alarm</string>

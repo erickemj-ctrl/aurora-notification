@@ -800,13 +800,15 @@ class RingOverlayService : Service() {
 
     private val compassSensorStop = Runnable { stopCompassSensor() }
 
-    /** Muestra la brújula dentro del ring (6 s) y escucha el sensor solo ese rato. */
+    /** Muestra la brújula en pantalla (duración configurable, 8 s por defecto)
+     *  y escucha el sensor solo ese rato. */
     private fun showCompass() {
         val view = ringView ?: return
-        view.showCompass(6000L)
+        val dur = RingSettings.compassDurationMs(this)
+        view.showCompass(dur)
         startCompassSensor()
         mainHandler.removeCallbacks(compassSensorStop)
-        mainHandler.postDelayed(compassSensorStop, 6500L)
+        mainHandler.postDelayed(compassSensorStop, dur + 500L)
     }
 
     private fun startCompassSensor() {

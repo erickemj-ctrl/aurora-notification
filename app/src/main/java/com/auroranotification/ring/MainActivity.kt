@@ -717,6 +717,35 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             })
 
+            // F61b: duración de la brújula en pantalla (antes fija en 6 s)
+            card.addView(label(getString(R.string.compass_duration_label)))
+            card.addView(body(getString(R.string.compass_duration_desc)))
+            val compassDurButtons = mutableListOf<Button>()
+            fun refreshCompassDur() {
+                val sel = RingSettings.compassDurationMs(this@MainActivity) / 1000L
+                compassDurButtons.forEachIndexed { idx, btn ->
+                    val secs = listOf(6, 8, 10, 15)[idx]
+                    val on = sel == secs.toLong()
+                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                listOf(6, 8, 10, 15).forEachIndexed { idx, secs ->
+                    val btn = Button(this@MainActivity).apply { text = "${secs} s" }
+                    btn.setOnClickListener {
+                        RingSettings.setCompassDurationS(this@MainActivity, secs)
+                        refreshCompassDur()
+                    }
+                    compassDurButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(8) })
+                }
+            })
+            refreshCompassDur()
+
             // F36: la cámara vive ahora en Permisos
         })
 
