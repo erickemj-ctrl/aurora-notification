@@ -113,7 +113,9 @@
     <string name="divider_animation">Animación</string>
     <string name="divider_scenes">Escenas</string>
     <string name="pct_name">Mostrar porcentaje de batería</string>
-    <string name="pct_desc">Cifra dentro del ring, con el color del nivel — solo si lo activas</string>
+    <string name="pct_desc">Cifra dentro del ring, con el color del nivel - solo si lo activas</string>
+    <string name="batt_dots_name">Puntos = nivel de batería</string>
+    <string name="batt_dots_desc">Mientras carga, los cuatro puntos del ring marcan la carga (uno por cada 25%). El rayo central y la animación de carga no cambian. Desactivado: los puntos se encienden en secuencia como hasta ahora.</string>
     <string name="adaptive_name">Adaptar al fondo</string>
     <string name="adaptive_desc">Si el fondo tras el ring es claro (apps blancas), el ring oscurece sus colores para verse bien. Solo mide el brillo, sin guardar capturas</string>
     <string name="haptics_name">Feedback háptico</string>

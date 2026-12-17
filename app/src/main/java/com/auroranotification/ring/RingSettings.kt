@@ -420,6 +420,16 @@ object RingSettings {
         prefs(context).edit().putInt(KEY_COUNTDOWN_MIN, value).apply()
     }
 
+    // ---- F64: puntos = nivel de batería mientras carga (opcional) ----
+    private const val KEY_BATT_DOTS = "dots_battery_level"
+
+    fun batteryDotsLevel(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_BATT_DOTS, false)
+
+    fun setBatteryDotsLevel(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_BATT_DOTS, value).apply()
+    }
+
     /** F61b: cuánto dura la brújula en pantalla (por defecto 8 s — antes 6 fijos). */
     fun compassDurationMs(context: Context): Long =
         prefs(context).getInt(KEY_COMPASS_DUR_S, 8).coerceIn(3, 60) * 1000L

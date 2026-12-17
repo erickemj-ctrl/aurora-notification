@@ -95,6 +95,8 @@ class RingView(context: Context) : View(context) {
 
     /** F16: mostrar el porcentaje de batería dentro del ring. */
     var showBatteryPct: Boolean = false
+    /** F64: mientras carga, los puntos indican el nivel (opción elegible). */
+    var batteryDotsLevel: Boolean = false
         set(value) {
             field = value
             invalidate()
@@ -1637,16 +1639,25 @@ class RingView(context: Context) : View(context) {
             // F24: mientras carga, el segmento viajero enciende cada punto
             // de su color al pasar (estela ancha de 85° con curva fuerte).
             var dotAlphaFinal = dotAlpha
-            val dotColor = if (status.charging && chargeAnimOn) {   // F40
-                val nowC = SystemClock.uptimeMillis()
-                val head = ((arcStart + (nowC / 9f) % 360f) % 360f + 360f) % 360f
-                val behind = ((head - angleDeg) % 360f + 360f) % 360f
-                val inten = if (behind < 85f) Math.pow((1f - behind / 85f).toDouble(), 0.7).toFloat() else 0f
-                if (inten > 0f) {
-                    dotAlphaFinal = maxOf(dotAlpha, inten)
-                    blendColor(base, chargeDotColors[i], inten)
-                } else base
-            } else base
+            val dotColor = when {
+                // F64 (opción): los puntos = nivel de batería — uno por cada 25 %.
+                // El rayo central y la animación de carga no cambian.
+                status.charging && batteryDotsLevel -> {
+                    val lit = ((status.batteryPct + 24) / 25).coerceIn(0, 4)   // techo(pct/25)
+                    if (i < lit) batteryColor() else t.dotOff
+                }
+                status.charging && chargeAnimOn -> {   // F40
+                    val nowC = SystemClock.uptimeMillis()
+                    val head = ((arcStart + (nowC / 9f) % 360f) % 360f + 360f) % 360f
+                    val behind = ((head - angleDeg) % 360f + 360f) % 360f
+                    val inten = if (behind < 85f) Math.pow((1f - behind / 85f).toDouble(), 0.7).toFloat() else 0f
+                    if (inten > 0f) {
+                        dotAlphaFinal = maxOf(dotAlpha, inten)
+                        blendColor(base, chargeDotColors[i], inten)
+                    } else base
+                }
+                else -> base
+            }
             dotPaint.color = withAlpha(adaptColor(dotColor), dotAlphaFinal)
             canvas.drawCircle(x, y, dotR, dotPaint)
         }

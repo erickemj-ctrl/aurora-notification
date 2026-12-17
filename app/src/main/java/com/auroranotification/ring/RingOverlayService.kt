@@ -293,6 +293,7 @@ class RingOverlayService : Service() {
         view.update(buildStatus())
         // F16: gestos y opciones
         view.showBatteryPct = RingSettings.showBatteryPct(this)
+        view.batteryDotsLevel = RingSettings.batteryDotsLevel(this)   // F64
         view.onTap = {
             haptic()
             view.hideQuickActionsDots(animated = true)   // F61
@@ -390,6 +391,7 @@ class RingOverlayService : Service() {
         view.animStyleId = RingSettings.animStyle(this)
         view.animDurationMs = RingSettings.animDurationMs(this)
         view.showBatteryPct = RingSettings.showBatteryPct(this)
+        view.batteryDotsLevel = RingSettings.batteryDotsLevel(this)   // F64
         applyTouchMode()
         applyRingPosition()
     }

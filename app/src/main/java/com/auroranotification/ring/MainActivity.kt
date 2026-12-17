@@ -478,6 +478,16 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
                 refreshPreview()
             })
+            // F64: mientras carga, los puntos = nivel de batería (opción)
+            card.addView(toggleRow(
+                getString(R.string.batt_dots_name),
+                getString(R.string.batt_dots_desc),
+                { RingSettings.batteryDotsLevel(this) }
+            ) { on ->
+                RingSettings.setBatteryDotsLevel(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshPreview()
+            })
             // F31: adaptar los colores del ring al fondo (claro/oscuro)
             card.addView(toggleRow(
                 getString(R.string.adaptive_name),
@@ -1684,6 +1694,7 @@ class MainActivity : Activity() {
         ring.ringSizePx = RingSettings.sizeDp(this) * 1.9f * density
         ring.glyphScaleFactor = RingSettings.glyphScale(this)
         ring.showBatteryPct = RingSettings.showBatteryPct(this)
+        ring.batteryDotsLevel = RingSettings.batteryDotsLevel(this)   // F64
         ring.animStyleId = RingSettings.animStyle(this)
         ring.animDurationMs = RingSettings.animDurationMs(this)
         val pct = when (previewMode) {
