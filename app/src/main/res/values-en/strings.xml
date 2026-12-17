@@ -193,6 +193,11 @@
     <string name="creator_accent">Accent color (dots)</string>
     <string name="creator_glow">Glow color (charging light)</string>
     <string name="creator_sat">Saturation</string>
+    <string name="ui_material_name">Material You accent</string>
+    <string name="ui_material_desc">The app wears your wallpaper color without changing the ring theme</string>
+    <string name="scene_schedule_title">Run this scene every day at</string>
+    <string name="scene_schedule_clear">Clear schedule</string>
+    <string name="scene_scheduled_toast">Scene “%1$s” scheduled at %2$s</string>
     <string name="anim_name_spin">Spin</string>
     <string name="anim_name_slide">Slide</string>
     <string name="anim_name_wave">Wave</string>

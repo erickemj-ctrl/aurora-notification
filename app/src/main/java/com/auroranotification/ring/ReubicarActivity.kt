@@ -64,7 +64,7 @@ class ReubicarActivity : Activity() {
             text = getString(R.string.reubicar_title)
             textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(RingTheme.current.accent)   // F6/F7: acento del tema
+            setTextColor(UiAccent.get(this))   // F6/F7: acento del tema
         })
         root.addView(TextView(this).apply {
             text = if (mockup != null && !mockup.exact) {
@@ -232,7 +232,7 @@ class ReubicarActivity : Activity() {
             }
 
             // 3. Punto arrastrable dentro de la pantalla del mockup
-            dotPaint.color = RingTheme.current.accent
+            dotPaint.color = UiAccent.get(this)
             val cx = screenRect.left + posX * screenRect.width()
             val cy = screenRect.top + posY * screenRect.height()
             canvas.drawCircle(cx, cy, dp(13f), dotPaint)

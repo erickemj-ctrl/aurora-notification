@@ -30,7 +30,7 @@ class QuickActionsView(
     }
     private val btnPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = RingTheme.current.accent
+        color = UiAccent.get(this)
     }
     private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -66,7 +66,7 @@ class QuickActionsView(
         val c2x = w * 0.70f   // brújula
         val cy = h / 2f
         val r = dp(21f)
-        btnPaint.color = RingTheme.current.accent
+        btnPaint.color = UiAccent.get(this)
         canvas.drawCircle(c1x, cy, r, btnPaint)
         canvas.drawCircle(c2x, cy, r, btnPaint)
 

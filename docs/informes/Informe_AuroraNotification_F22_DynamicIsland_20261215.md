@@ -357,6 +357,18 @@ Feedback del usuario: cuando pidió «25 % más grande» en los controladores de
 - **Re-verificación del salto** con el hit-test nuevo: tap en ⏭ (947,377) → la pista avanzó (posición 230 → 74 con cambio de item). ✅
 - Sin crashes, música pausada, accesibilidad enlazada. Capturas en `evidencias/F59_20261216/`. Xiaomi sigue sin probar en la rama de multimedia.
 
+## Adenda F60 — Acento Material You, escenas automáticas, flash de canción y portada del álbum
+
+Cuatro piezas nuevas (backup `_SNAPSHOT_PRE_F60_20261216_2314`):
+
+- **Acento Material You** (`UiAccent.kt` + pref `ring_ui_material_accent`): interruptor «Acento Material You» en Personalizar que recolorea **toda la UI de ajustes** con los colores del wallpaper **sin tocar el tema del ring** — 28 reemplazos de `RingTheme.current.accent` por `UiAccent.get(ref)` (acepta Context/View con respaldo). `recreate()` al alternar. Verificado: UI en verde Material You mientras el ring seguía en Aurora (captura `09`); restaurado a OFF.
+- **Escenas automáticas con hora diaria** (⏰): `RingSettings.sceneSchedule/setSceneSchedule/dueScene` (JSON `ring_scene_schedules` + marcador `ring_scene_schedules_done` por fecha) y botón ⏰ en cada fila de escena que abre `TimePickerDialog` con opción «Quitar programación» (reloj radial de 24 h). El hook está en el `scheduleTick` de 60 s: si la hora coincide y no se aplicó hoy → `applyPreset` + widgets + háptica. **Verificado en vivo**: escena «F60» (Violeta) programada a 07:59 → **07:59:04** el tema pasó de `aurora` a `violeta` solo, con `schedules_done=2026-12-17:F60` (el primer intento a las 01:05 falló por milisegundos: el tick corrió antes de guardar — se reprogramó con margen). Escena y programación de prueba eliminadas después; tema restaurado a Aurora.
+- **Flash de canción** (`onMetadataChanged` → `updateSongGlance`): al cambiar de pista el centro muestra «título · artista» en **dos líneas truncadas** durante 4 s (`drawGlance` con caso `"song"`), sin pisar la prioridad de notificación. Verificado al saltar de pista (item 107 → 108): «STAY …» / «The Kid …» legibles dentro del ring (captura `05`).
+- **Portada del álbum en la burbuja**: `setAlbumArt()` en `RingView` y rama de portada en `drawMediaLayer` — clip oval (`Path.addOval` + `Direction.CW`; `clipOval` no existe en la API usada) + `drawBitmap` + velo oscuro 105 para que el icono se lea sobre cualquier carátula. Verificado en la burbuja de música y en la pila de skip (capturas `02`/`08`).
+- **Icono monochrome Material You**: `ic_launcher_fg_mono.png` generado por umbral de luminancia + `<monochrome>` en `ic_launcher.xml` y `ic_launcher_round.xml` — **verificado en el APK con aapt2** (`E: monochrome`). El render en el launcher depende de los «iconos tematizados» del Pixel, que en este build de Android 17 no están expuestos en Ajustes (pendiente de verificar cuando el usuario los active).
+- **Incidencias resueltas en la sesión**: `addOval` exige `Path.Direction` (build roto → arreglado); el interruptor «Gestos en el ring» apareció apagado (toque accidental sobre la zona de ajustes) y se reactivó — queda **ON** a propósito; el botón «Guardar escena actual» cae bajo la barra de gestos (y≥2285) y no recibe toques inyectados, se usó navegación por teclado (Tab + Enter) para guardarlo.
+- Sin crashes; estado restaurado (tema Aurora, escenas de prueba borradas, Material You OFF, música pausada, accesibilidad enlazada). Capturas en `evidencias/F60_20261216/`. Xiaomi sigue sin probar en la rama.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

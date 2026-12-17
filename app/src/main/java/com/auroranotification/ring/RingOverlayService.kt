@@ -544,6 +544,14 @@ class RingOverlayService : Service() {
     private fun trackControllers(controllers: List<MediaController>?) {
         val cb = mediaCallback ?: object : MediaController.Callback() {
             override fun onPlaybackStateChanged(state: PlaybackState?) = updateMusicState()
+
+            // F60: título/artista y portada cambian con la pista
+            override fun onMetadataChanged(metadata: android.media.MediaMetadata?) {
+                updateSongGlance(metadata)
+                ringView?.setAlbumArt(
+                    metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
+                )
+            }
         }.also { mediaCallback = it }
         trackedControllers.forEach { c -> runCatching { c.unregisterCallback(cb) } }
         trackedControllers.clear()
@@ -551,7 +559,26 @@ class RingOverlayService : Service() {
             runCatching { c.registerCallback(cb) }
             trackedControllers.add(c)
         }
+        // F60: portada inicial si la sesión ya tiene metadatos
+        controllers?.firstOrNull()?.metadata?.let { md ->
+            ringView?.setAlbumArt(
+                md.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
+            )
+        }
         updateMusicState()
+    }
+
+    // F60: flash «título · artista» en el centro del ring al cambiar de pista
+    private var lastSongTitle: String? = null
+
+    private fun updateSongGlance(md: android.media.MediaMetadata?) {
+        val title = md?.getText(android.media.MediaMetadata.METADATA_KEY_TITLE)?.toString()
+        if (title.isNullOrEmpty() || title == lastSongTitle) return
+        lastSongTitle = title
+        if (!musicPlaying) return
+        val artist = md?.getText(android.media.MediaMetadata.METADATA_KEY_ARTIST)?.toString()
+        val text = if (artist.isNullOrBlank()) title else "$title · $artist"
+        ringView?.showGlance("song", text, 4000)
     }
 
     private fun updateMusicState() {
@@ -694,6 +721,15 @@ class RingOverlayService : Service() {
         override fun run() {
             mainHandler.postDelayed(this, 60_000L)
             maybeTriggerScheduledGlance()
+            // F60: escenas automáticas (hora diaria programada por escena)
+            RingSettings.dueScene(this@RingOverlayService)?.let { name ->
+                RingSettings.getPreset(this@RingOverlayService, name)?.let { preset ->
+                    RingSettings.applyPreset(this@RingOverlayService, preset)
+                    WidgetCommon.updateAll(this@RingOverlayService)
+                    RingEvents.onSettingsChanged?.invoke()
+                    haptic()
+                }
+            }
             val hideForUser = RingSettings.userHidden(this@RingOverlayService) ||
                 (RingSettings.hideInLandscape(this@RingOverlayService) && isLandscape)
             val hideForDnd = RingSettings.inDndWindow(this@RingOverlayService)

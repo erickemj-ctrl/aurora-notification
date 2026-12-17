@@ -235,6 +235,61 @@ object RingSettings {
         else -> null
     }
 
+    // ---- F60: acento Material You para la UI (independiente del tema del ring) ----
+    private const val KEY_UI_MATERIAL = "ring_ui_material_accent"
+
+    fun uiMaterialAccent(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_UI_MATERIAL, false)
+
+    fun setUiMaterialAccent(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_UI_MATERIAL, value).apply()
+    }
+
+    // ---- F60: escenas automáticas (hora de activación diaria por escena) ----
+    private const val KEY_SCENE_SCHED = "ring_scene_schedules"
+    private const val KEY_SCENE_SCHED_DONE = "ring_scene_schedules_done"
+
+    /** Programación diaria de una escena ("HH:MM") o null. */
+    fun sceneSchedule(context: Context, name: String): String? =
+        runCatching {
+            val all = org.json.JSONObject(prefs(context).getString(KEY_SCENE_SCHED, "{}") ?: "{}")
+            all.optString(name).takeIf { it.isNotEmpty() }
+        }.getOrNull()
+
+    fun setSceneSchedule(context: Context, name: String, hhmm: String?) {
+        val all = org.json.JSONObject(prefs(context).getString(KEY_SCENE_SCHED, "{}") ?: "{}")
+        if (hhmm == null) all.remove(name) else all.put(name, hhmm)
+        prefs(context).edit().putString(KEY_SCENE_SCHED, all.toString()).apply()
+    }
+
+    /**
+     * F60 — Escena que debe aplicarse AHORA (llamado desde el tick de 60 s):
+     * si una escena programada coincide con el minuto actual y no se aplicó
+     * hoy, devuelve su nombre (y lo marca como aplicada).
+     */
+    fun dueScene(context: Context): String? = runCatching {
+        val sched = org.json.JSONObject(prefs(context).getString(KEY_SCENE_SCHED, "{}") ?: "{}")
+        if (sched.length() == 0) return null
+        val now = java.util.Calendar.getInstance()
+        val hh = "%02d".format(now.get(java.util.Calendar.HOUR_OF_DAY))
+        val mm = "%02d".format(now.get(java.util.Calendar.MINUTE))
+        val today = "%04d-%02d-%02d".format(
+            now.get(java.util.Calendar.YEAR),
+            now.get(java.util.Calendar.MONTH) + 1,
+            now.get(java.util.Calendar.DAY_OF_MONTH)
+        )
+        val done = prefs(context).getString(KEY_SCENE_SCHED_DONE, "") ?: ""
+        for (key in sched.keys()) {
+            if (sched.optString(key) == "$hh:$mm" && !done.contains("$today:$key")) {
+                prefs(context).edit()
+                    .putString(KEY_SCENE_SCHED_DONE, "$today:$key")
+                    .apply()
+                return key
+            }
+        }
+        null
+    }.getOrNull()
+
     // ---- F16: porcentaje de batería, horario, háptica ----
     private const val KEY_SHOW_PCT = "ring_show_pct"
     private const val KEY_DND_ENABLED = "ring_dnd_enabled"

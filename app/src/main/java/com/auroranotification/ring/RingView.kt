@@ -243,6 +243,15 @@ class RingView(context: Context) : View(context) {
     /** F56: progreso de la canción (0..1) — el arco del ring de media se "consume". */
     private var mediaProgress = -1f
 
+    /** F60: portada del álbum mostrada dentro de la burbuja de música. */
+    private var albumArt: Bitmap? = null
+
+    fun setAlbumArt(bmp: Bitmap?) {
+        if (bmp === albumArt) return
+        albumArt = bmp
+        if (mediaActive) invalidate()
+    }
+
     fun setMediaProgress(p: Float) {
         if (p == mediaProgress) return
         mediaProgress = p
@@ -586,7 +595,7 @@ class RingView(context: Context) : View(context) {
             if (!mediaActive) return true   // F58: solo brújula abajo → no tocar
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
-                    val ctrl = skipHitTest(event.x, event.y)
+                        val ctrl = skipHitTest(event.x, event.y)
                     pendingSkipControl = ctrl
                     mediaLongPressFired = false
                     if (ctrl == 0) postDelayed(mediaLongPressRunnable, 480)
@@ -1064,10 +1073,27 @@ class RingView(context: Context) : View(context) {
             canvas.translate(mcx, mcy)
             canvas.scale(scale, scale)
             canvas.translate(-mcx, -mcy)
-            // Pista (círculo completo: es un control, no un indicador de nivel)
-            trackPaint.strokeWidth = stroke
-            trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
-            canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
+            // Pista o portada del álbum (F60): el disco llena el interior
+            val art = albumArt
+            if (art != null) {
+                canvas.save()
+                val oval = Path()
+                oval.addOval(
+                    RectF(mcx - mr, mcy - mr, mcx + mr, mcy + mr),
+                    Path.Direction.CW
+                )
+                canvas.clipPath(oval)
+                val artPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+                canvas.drawBitmap(art, null, RectF(mcx - mr, mcy - mr, mcx + mr, mcy + mr), artPaint)
+                // Velo sutil para que el icono se lea sobre cualquier carátula
+                fillPaint.color = Color.argb(105, 0, 0, 0)
+                canvas.drawCircle(mcx, mcy, mr, fillPaint)
+                canvas.restore()
+            } else {
+                trackPaint.strokeWidth = stroke
+                trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
+                canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
+            }
             // Arco de acento completo — F56: se va consumiendo con la canción
             batteryPaint.strokeWidth = stroke
             batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
@@ -1387,6 +1413,27 @@ class RingView(context: Context) : View(context) {
                 iconPaint.strokeJoin = Paint.Join.ROUND
                 canvas.drawPath(check, iconPaint)
                 centeredText(text, dp(9f), 11f, Color.WHITE)
+            }
+            "song" -> {
+                // F60: «título · artista» en dos líneas, truncado al ancho del ring
+                val pieces = text.split(" · ", limit = 2)
+                fun line(s: String, sp: Float, color: Int, yOff: Float) {
+                    textPaint.textSize = dp(sp)
+                    textPaint.textAlign = Paint.Align.CENTER
+                    textPaint.color = withAlpha(color, a)
+                    var t = s
+                    val maxW = ringSizePx * 0.84f
+                    while (t.length > 3 && textPaint.measureText("$t…") > maxW) t = t.dropLast(1)
+                    if (t != s) t += "…"
+                    val fm = textPaint.fontMetrics
+                    canvas.drawText(t, cx, cy + yOff - (fm.ascent + fm.descent) / 2f, textPaint)
+                }
+                if (pieces.size == 2) {
+                    line(pieces[0], 10f, Color.WHITE, -dp(5f))
+                    line(pieces[1], 8f, Color.rgb(185, 195, 210), dp(7f))
+                } else {
+                    line(text, 10f, Color.WHITE, 0f)
+                }
             }
             else -> {
                 // Clima: nube (sol tras ella si despejado) + precipitación + temperatura

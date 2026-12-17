@@ -49,7 +49,7 @@ class AboutActivity : Activity() {
         root.addView(TextView(this).apply {
             text = "v" + versionName() + " · " + getString(R.string.version_codename)
             textSize = 12f
-            setTextColor(RingTheme.current.accent)
+            setTextColor(UiAccent.get(this))
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(2))
         })
@@ -111,7 +111,7 @@ class AboutActivity : Activity() {
             text = title
             textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(RingTheme.current.accent)
+            setTextColor(UiAccent.get(this))
             letterSpacing = 0.08f
             setPadding(dp(4), 0, 0, dp(8))
         })

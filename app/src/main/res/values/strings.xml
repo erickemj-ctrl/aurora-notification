@@ -205,6 +205,12 @@
     <string name="creator_accent">Color de acento (puntos)</string>
     <string name="creator_glow">Color de luz (brillo al cargar)</string>
     <string name="creator_sat">Saturación</string>
+    <!-- F60: acento Material You + escenas automáticas -->
+    <string name="ui_material_name">Acento Material You</string>
+    <string name="ui_material_desc">La app viste el color de tu fondo de pantalla sin cambiar el tema del ring</string>
+    <string name="scene_schedule_title">Activar escena cada día a las</string>
+    <string name="scene_schedule_clear">Quitar programación</string>
+    <string name="scene_scheduled_toast">Escena «%1$s» programada a las %2$s</string>
     <!-- F40: animaciones nuevas, súper lenta, interruptores e idioma -->
     <string name="anim_name_spin">Giro</string>
     <string name="anim_name_slide">Desliza</string>

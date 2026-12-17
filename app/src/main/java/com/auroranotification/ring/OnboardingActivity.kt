@@ -249,7 +249,7 @@ class OnboardingActivity : Activity() {
         this.text = text
         textSize = 15f
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(RingTheme.current.accent)
+        setTextColor(UiAccent.get(this))
         setPadding(0, dp(14), 0, dp(4))
     }
 

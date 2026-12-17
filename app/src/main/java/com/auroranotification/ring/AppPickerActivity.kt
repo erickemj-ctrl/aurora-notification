@@ -62,7 +62,7 @@ class AppPickerActivity : Activity() {
             text = getString(R.string.picker_title)
             textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(RingTheme.current.accent)
+            setTextColor(UiAccent.get(this))
         })
         root.addView(TextView(this).apply {
             text = getString(R.string.picker_hint)

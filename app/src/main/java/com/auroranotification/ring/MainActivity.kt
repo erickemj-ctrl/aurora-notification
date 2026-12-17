@@ -110,7 +110,7 @@ class MainActivity : Activity() {
             headerVersionView = this
             text = "v" + versionName() + " · " + getString(R.string.version_codename)
             textSize = 12f
-            setTextColor(RingTheme.current.accent)
+            setTextColor(UiAccent.get(this))
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(2))
         })
@@ -147,7 +147,7 @@ class MainActivity : Activity() {
             background = GradientDrawable().apply {
                 setColor(Color.rgb(18, 24, 32))
                 cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), Color.argb(70, Color.red(RingTheme.current.accent), Color.green(RingTheme.current.accent), Color.blue(RingTheme.current.accent)))
+                setStroke(dp(1), Color.argb(70, Color.red(UiAccent.get(this@MainActivity)), Color.green(UiAccent.get(this@MainActivity)), Color.blue(UiAccent.get(this@MainActivity))))
             }
             setPadding(dp(16), dp(10), dp(16), dp(10))
             addTextChangedListener(object : android.text.TextWatcher {
@@ -181,7 +181,7 @@ class MainActivity : Activity() {
                     intArrayOf(Color.rgb(22, 30, 42), Color.rgb(12, 16, 22))
                 ).apply {
                     cornerRadius = dp(20).toFloat()
-                    setStroke(dp(1), Color.argb(90, Color.red(RingTheme.current.accent), Color.green(RingTheme.current.accent), Color.blue(RingTheme.current.accent)))
+                    setStroke(dp(1), Color.argb(90, Color.red(UiAccent.get(this)), Color.green(UiAccent.get(this)), Color.blue(UiAccent.get(this))))
                 }
                 setPadding(dp(18), dp(14), dp(18), dp(14))
             }
@@ -189,7 +189,7 @@ class MainActivity : Activity() {
                 text = getString(R.string.preview_title)
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(RingTheme.current.accent)
+                setTextColor(UiAccent.get(this))
                 letterSpacing = 0.06f
             })
             previewRing = RingView(this).apply {
@@ -382,6 +382,15 @@ class MainActivity : Activity() {
             ) { on ->
                 RingSettings.setHapticsEnabled(this, on)
             })
+            // F60: acento Material You para toda la UI (recreate repinta los colores)
+            card.addView(toggleRow(
+                getString(R.string.ui_material_name),
+                getString(R.string.ui_material_desc),
+                { RingSettings.uiMaterialAccent(this) }
+            ) { on ->
+                RingSettings.setUiMaterialAccent(this, on)
+                recreate()
+            })
 
             // F36: animación dentro de Personalizar
             card.addView(dividerLabel(getString(R.string.divider_animation)))
@@ -516,6 +525,7 @@ class MainActivity : Activity() {
                 card.addView(body(getString(R.string.scene_none)))
             } else {
                 for (n in names) {
+                    val sched = RingSettings.sceneSchedule(this, n)
                     card.addView(LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
@@ -523,7 +533,55 @@ class MainActivity : Activity() {
                             text = n
                             textSize = 14f
                             setTextColor(RingTheme.TEXT_PRIMARY)
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
                             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        })
+                        // F60: horario diario de la escena (⏰)
+                        val schedLabel = TextView(this@MainActivity).apply {
+                            textSize = 11f
+                            setTextColor(UiAccent.get(this@MainActivity))
+                            visibility = if (sched != null) View.VISIBLE else View.GONE
+                            text = "⏰ $sched"
+                            layoutParams = LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            ).apply { marginEnd = dp(6) }
+                        }
+                        addView(schedLabel)
+                        addView(Button(this@MainActivity).apply {
+                            text = "⏰"
+                            textSize = 12f
+                            minHeight = 0
+                            minimumHeight = 0
+                            setOnClickListener {
+                                val parts = (sched ?: "20:00").split(":")
+                                val ph = parts.getOrNull(0)?.toIntOrNull() ?: 20
+                                val pm = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                                val dlg = android.app.TimePickerDialog(
+                                    this@MainActivity,
+                                    { _, h, m ->
+                                        val hhmm = "%02d:%02d".format(h, m)
+                                        RingSettings.setSceneSchedule(this@MainActivity, n, hhmm)
+                                        hapticIfEnabled()
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            getString(R.string.scene_scheduled_toast, n, hhmm),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        recreate()
+                                    },
+                                    ph, pm, true
+                                )
+                                dlg.setButton(
+                                    android.app.Dialog.BUTTON_NEUTRAL,
+                                    getString(R.string.scene_schedule_clear)
+                                ) { _, _ ->
+                                    RingSettings.setSceneSchedule(this@MainActivity, n, null)
+                                    recreate()
+                                }
+                                dlg.show()
+                            }
                         })
                         addView(Button(this@MainActivity).apply {
                             text = getString(R.string.scene_apply)
@@ -680,7 +738,7 @@ class MainActivity : Activity() {
                 val sel = RingSettings.glanceIntervalMin(this@MainActivity)
                 intervalButtons.forEachIndexed { idx, btn ->
                     val on = sel == intervalOptions[idx].first
-                    btn.background = roundedBg(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
                     btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
                 }
             }
@@ -734,7 +792,7 @@ class MainActivity : Activity() {
                 durButtons.forEachIndexed { idx, btn ->
                     val mins = listOf(1, 5, 10, 15)[idx]
                     val on = sel == mins
-                    btn.background = roundedBg(if (on) RingTheme.current.accent else Color.rgb(45, 55, 70))
+                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
                     btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
                 }
             }
@@ -924,7 +982,7 @@ class MainActivity : Activity() {
             text = "✦ " + getString(R.string.app_name) + "  ·  v" + versionName()
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(RingTheme.current.accent)
+            setTextColor(UiAccent.get(this))
             gravity = Gravity.CENTER
             setBackgroundColor(Color.rgb(10, 14, 20))
             // Aire bajo la barra de estado (la app dibuja a pantalla completa)
@@ -1013,13 +1071,13 @@ class MainActivity : Activity() {
             text = "$icon  $title"
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(RingTheme.current.accent)
+            setTextColor(UiAccent.get(this))
             letterSpacing = 0.05f
             setPadding(dp(4), 0, 0, dp(8))
         }
         accentTextViews.add(titleView)
         wrap.addView(titleView)
-        val accent = RingTheme.current.accent
+        val accent = UiAccent.get(this)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(
@@ -1045,7 +1103,7 @@ class MainActivity : Activity() {
         this.text = text.uppercase()
         textSize = 11f
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(RingTheme.current.accent)
+        setTextColor(UiAccent.get(this))
         letterSpacing = 0.12f
         setPadding(0, dp(18), 0, dp(6))
     }.also { accentTextViews.add(it) }
@@ -1058,7 +1116,7 @@ class MainActivity : Activity() {
 
     /** F36: tiñe un chip/botón según esté seleccionado (acento) o no (oscuro). */
     private fun styleChip(btn: Button, selected: Boolean) {
-        val accent = RingTheme.current.accent
+        val accent = UiAccent.get(this)
         btn.background = roundedBg(if (selected) accent else Color.rgb(38, 48, 62))
         btn.setTextColor(if (selected) Color.BLACK else Color.WHITE)
         btn.setPadding(dp(8), dp(4), dp(8), dp(4))
@@ -1161,7 +1219,7 @@ class MainActivity : Activity() {
 
     /** F36: slider teñido con el acento del tema (antes salía rosa por defecto). */
     private fun tintSeekBar(sb: SeekBar) {
-        val tint = ColorStateList.valueOf(RingTheme.current.accent)
+        val tint = ColorStateList.valueOf(UiAccent.get(this))
         sb.progressTintList = tint
         sb.thumbTintList = tint
         if (!seekBars.contains(sb)) seekBars.add(sb)
@@ -1173,7 +1231,7 @@ class MainActivity : Activity() {
      * del track del tema).
      */
     private fun applySwitchStyle(sw: Switch, on: Boolean) {
-        val accent = RingTheme.current.accent
+        val accent = UiAccent.get(this)
         // F37: píldora más fina (48×28) con degradado vertical y thumb
         // inset de 22 dp con borde sutil — más ligero y pulido que en F36.
         sw.trackDrawable = GradientDrawable(
@@ -1447,9 +1505,9 @@ class MainActivity : Activity() {
         for ((pill, nameView, th) in themeChipProviders) {
             styleThemeChip(pill, nameView, th, RingTheme.current.id == th.id)
         }
-        headerVersionView?.setTextColor(RingTheme.current.accent)
-        stickyBarView?.setTextColor(RingTheme.current.accent)
-        for (v in accentTextViews) v.setTextColor(RingTheme.current.accent)
+        headerVersionView?.setTextColor(UiAccent.get(this))
+        stickyBarView?.setTextColor(UiAccent.get(this))
+        for (v in accentTextViews) v.setTextColor(UiAccent.get(this))
         for (sb in seekBars) tintSeekBar(sb)
     }
 
