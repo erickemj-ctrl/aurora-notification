@@ -417,6 +417,11 @@ Feedback del usuario: cuando llega un WhatsApp/Mensaje, «que uno de los puntos 
 - `MessageStore.icon` guarda un bitmap96×96 obtenido con `PackageManager.getApplicationIcon().toBitmap()` en el listener (solo memoria, como el resto del contenido de F63); `RingView.setMessageIcon()` lo pinta y lo limpia al plegar.
 - **Verificado en Pixel** con notificación de `com.android.shell`: interior de la burbuja con luminancia media147 y1391 px claros (frente al fondo oscuro del banner) = icono renderizado en el disco circular; badge y anillo intactos. Capturas `17_icono_burbuja.png` / `18_icono_zoom.png`. El icono real de WhatsApp queda a la espera de la misma prueba manual con mensaje real.
 
+### F63c — La burbuja se oculta al abrir la tarjeta (feedback del usuario)
+
+- Al tocar el punto 💬, además de abrirse la tarjeta, **la burbuja se pliega** con su animación de640 ms: la tarjeta nace justo donde estaba la burbuja (los parámetros se calculan con su slot antes de plegarla) y el punto vuelve a su hueco del ring.
+- **Verificado en Pixel**: interior de la burbuja **147 → 1 de luminancia** tras el toque (icono+anillo fuera) con la tarjeta presente en la misma captura (1068 px de acento verde +47k de fondo de tarjeta); el árbol de `uiautomator` no siempre incluye la ventana overlay (flakiedad conocida), por lo que la validación fue por píxeles. Capturas `19_oc1.png` / `19_oc2.png`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

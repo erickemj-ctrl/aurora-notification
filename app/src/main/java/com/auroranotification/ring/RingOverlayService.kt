@@ -1021,6 +1021,10 @@ class RingOverlayService : Service() {
         runCatching { windowManager.addView(root, params) }
         msgBox = root
         msgBoxParams = params
+        // F63c: al abrir la tarjeta, la burbuja 💬 se pliega (la tarjeta la
+        // sustituye); los parámetros ya se calcularon con su slot incluido,
+        // así que la tarjeta nace justo donde estaba la burbuja.
+        ring.hideMessageDot(animated = true)
         mainHandler.postDelayed(msgBoxAutoClose, 60_000L)
     }
 
