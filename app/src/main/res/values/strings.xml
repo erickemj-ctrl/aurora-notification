@@ -137,6 +137,22 @@
     <string name="dnd_end_btn">Cambiar hora final</string>
     <string name="compass_duration_label">Duración de la brújula</string>
     <string name="compass_duration_desc">Cuánto tiempo permanece en pantalla al abrirla desde las acciones rápidas</string>
+    <!-- F62: menú por categorías + submenús -->
+    <string name="cat_appearance">Apariencia</string>
+    <string name="cat_appearance_sub">Tamaño, iconos, temas y color</string>
+    <string name="sec_animations">Animaciones</string>
+    <string name="cat_animations_sub">Estilo, velocidad y prueba</string>
+    <string name="sec_actions">Acciones</string>
+    <string name="cat_actions_sub">Escenas, vistazos, contador y brújula</string>
+    <string name="cat_control_sub">Mostrar, ocultar, horarios y gestos</string>
+    <string name="cat_permissions_sub">Capacidades que Aurora necesita</string>
+    <string name="cat_info_sub">Versión, idioma y ayuda</string>
+    <string name="nav_back">Ajustes</string>
+    <string name="preview_demo">✨ Demo completa</string>
+    <string name="chip_media">🎵 Música</string>
+    <string name="chip_skip">⏭ Saltos</string>
+    <string name="chip_compass">🧭 Brújula</string>
+    <string name="chip_quick">⏱ Acciones</string>
     <string name="section_glance">De un vistazo</string>
     <string name="glance_intro">Destellos de 2-3 segundos con información útil, sin abrir la app. El centro vuelve solo a su icono habitual.</string>
     <string name="glance_clock_name">Hora y alarma</string>

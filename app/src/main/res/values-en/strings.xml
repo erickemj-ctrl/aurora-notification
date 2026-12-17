@@ -128,6 +128,22 @@
     <string name="dnd_end_btn">Change end time</string>
     <string name="compass_duration_label">Compass duration</string>
     <string name="compass_duration_desc">How long it stays on screen when opened from quick actions</string>
+    <!-- F62: category menu + submenus -->
+    <string name="cat_appearance">Appearance</string>
+    <string name="cat_appearance_sub">Size, icons, themes and color</string>
+    <string name="sec_animations">Animations</string>
+    <string name="cat_animations_sub">Style, speed and test</string>
+    <string name="sec_actions">Actions</string>
+    <string name="cat_actions_sub">Scenes, glances, timer and compass</string>
+    <string name="cat_control_sub">Show, hide, schedules and gestures</string>
+    <string name="cat_permissions_sub">Capabilities Aurora needs</string>
+    <string name="cat_info_sub">Version, language and help</string>
+    <string name="nav_back">Settings</string>
+    <string name="preview_demo">✨ Full demo</string>
+    <string name="chip_media">🎵 Music</string>
+    <string name="chip_skip">⏭ Skip</string>
+    <string name="chip_compass">🧭 Compass</string>
+    <string name="chip_quick">⏱ Actions</string>
     <string name="section_glance">At a glance</string>
     <string name="glance_intro">2–3 second flashes with useful info, without opening the app. The center returns to its usual icon by itself.</string>
     <string name="glance_clock_name">Clock &amp; alarm</string>

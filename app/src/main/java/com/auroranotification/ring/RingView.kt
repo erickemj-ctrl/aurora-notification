@@ -677,6 +677,23 @@ class RingView(context: Context) : View(context) {
         return 0
     }
 
+    // ---------- F62: accesos para la vista previa en vivo de Ajustes ----------
+    fun previewShowSkip() = showSkipDots()
+    fun previewHideSkip() = hideSkipDots()
+    fun previewCascade(chosen: Int) = cascadeHide(chosen)
+    fun previewSkipRevealed() = skipRevealed
+    fun previewCompassActive() = compassBubble
+    fun previewQuickActive() = qaActive
+    fun previewExtrasActive(): Boolean =
+        mediaActive || compassBubble || qaActive || skipRevealed
+
+    /** Restablece al instante todos los extras (salir de Ajustes, pausa, demo). */
+    fun previewResetExtras() {
+        hideMediaRing(animated = false)
+        hideCompass(animated = false)
+        hideQuickActionsDots(animated = false)
+    }
+
     /** Rumbo del sensor (0 = norte magnético). Solo repinta si la burbuja está visible. */
     fun setCompassHeading(deg: Float) {
         compassHeading = deg

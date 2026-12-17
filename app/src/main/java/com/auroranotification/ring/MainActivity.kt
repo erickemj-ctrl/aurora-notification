@@ -68,6 +68,30 @@ class MainActivity : Activity() {
     private val seekBars = mutableListOf<SeekBar>()
     private val accentTextViews = mutableListOf<TextView>() // F37: títulos de sección/divisores
 
+    // F62: menú por categorías → submenús + demo de la vista previa
+    private var hubWrap: LinearLayout? = null
+    private var backRow: LinearLayout? = null
+    private var backTitle: TextView? = null
+    private var previewWrap: LinearLayout? = null
+    private var searchFieldView: EditText? = null
+    private var scrollView: ScrollView? = null
+    private var currentCat = -1                    // -1 = pantalla de categorías
+    private var categorySections = listOf<List<Int>>()
+    private val catTitleRes = listOf(
+        R.string.cat_appearance, R.string.sec_animations, R.string.sec_actions,
+        R.string.section_position_control, R.string.section_permissions, R.string.section_info
+    )
+    private val previewChips = mutableListOf<Pair<Button, () -> Boolean>>()
+    private val previewDemoRunnables = mutableListOf<Runnable>()
+    // F62: los auto-cierres internos del RingView (brújula, cascada…) no avisan
+    // a la UI — se sincronizan los chips cada segundo mientras la activity vive
+    private val chipSyncTicker = object : Runnable {
+        override fun run() {
+            syncPreviewChips()
+            window.decorView.postDelayed(this, 1000L)
+        }
+    }
+
     private data class SectionReg(val wrap: LinearLayout, val card: LinearLayout, val title: String)
     private val sectionRegs = mutableListOf<SectionReg>()
     private val searchUnits = mutableListOf<Triple<View, String, LinearLayout>>()
@@ -132,6 +156,30 @@ class MainActivity : Activity() {
             })
         })
 
+        // F62: barra «‹ Ajustes» — visible solo en los submenús de categoría
+        backRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(8), dp(16), dp(4))
+            visibility = View.GONE
+            setOnClickListener { showHub() }
+            addView(TextView(this@MainActivity).apply {
+                text = "‹"
+                textSize = 28f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(UiAccent.get(this@MainActivity))
+                setPadding(dp(6), 0, dp(14), 0)
+            })
+            addView(TextView(this@MainActivity).apply {
+                backTitle = this
+                textSize = 17f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                letterSpacing = 0.03f
+            })
+        }
+        root.addView(backRow)
+
         // ---------- Contenido ----------
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -140,6 +188,7 @@ class MainActivity : Activity() {
 
         // ---------- F36: buscador de ajustes ----------
         val searchField = EditText(this).apply {
+            searchFieldView = this
             hint = getString(R.string.search_settings_hint)
             textSize = 14f
             setTextColor(RingTheme.TEXT_PRIMARY)
@@ -236,6 +285,46 @@ class MainActivity : Activity() {
                 textSize = 12f
                 setOnClickListener { refreshPreview(replay = true) }
             })
+            // F62: chips de los estados nuevos (música, saltos, brújula, acciones)
+            // + botón de demo completa que secuencia todas las animaciones.
+            val chipDefs: List<Triple<String, () -> Boolean, () -> Unit>> = listOf(
+                Triple(getString(R.string.chip_media),
+                    { previewRing?.mediaActive == true }, { togglePreviewMedia() }),
+                Triple(getString(R.string.chip_skip),
+                    { previewRing?.previewSkipRevealed() == true }, { togglePreviewSkip() }),
+                Triple(getString(R.string.chip_compass),
+                    { previewRing?.previewCompassActive() == true }, { togglePreviewCompass() }),
+                Triple(getString(R.string.chip_quick),
+                    { previewRing?.previewQuickActive() == true }, { togglePreviewQuick() }),
+            )
+            val chipRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(0, dp(8), 0, 0)
+            }
+            chipDefs.forEachIndexed { i, def ->
+                val b = Button(this@MainActivity).apply {
+                    text = def.first
+                    textSize = 9.5f
+                    isSingleLine = true
+                    minWidth = 0
+                    minHeight = 0
+                    minimumHeight = 0
+                    setPadding(dp(6), dp(6), dp(6), dp(6))
+                }
+                b.setOnClickListener { def.third() }
+                previewChips.add(b to def.second)
+                styleChip(b, def.second())
+                chipRow.addView(b, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { if (i > 0) marginStart = dp(6) })
+            }
+            card.addView(chipRow)
+            card.addView(Button(this).apply {
+                text = getString(R.string.preview_demo)
+                textSize = 12f
+                setOnClickListener { runPreviewDemo() }
+            })
             card.addView(TextView(this).apply {
                 text = getString(R.string.preview_note)
                 textSize = 10f
@@ -244,12 +333,34 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(6), 0, 0)
             })
-            content.addView(LinearLayout(this).apply {
+            previewWrap = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(0, dp(14), 0, 0)
                 addView(card)
-            })
+            }
+            content.addView(previewWrap)
         }
+
+        // ---------- F62: pantalla de categorías (hub) ----------
+        val hubIcons = listOf("🎨", "✨", "⚡", "📍", "🔐", "ℹ️")
+        val hubSubs = listOf(
+            getString(R.string.cat_appearance_sub), getString(R.string.cat_animations_sub),
+            getString(R.string.cat_actions_sub), getString(R.string.cat_control_sub),
+            getString(R.string.cat_permissions_sub), getString(R.string.cat_info_sub),
+        )
+        hubWrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        for (i in hubIcons.indices) {
+            hubWrap!!.addView(
+                hubCard(hubIcons[i], getString(catTitleRes[i]), hubSubs[i]) { showCategory(i) },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+            )
+        }
+        content.addView(hubWrap)
 
         // SECCIÓN: Personalizar (F36: Apariencia + Animación + Escenas en una tarjeta)
         content.addView(section(getString(R.string.section_personalize), "🎨") { card ->
@@ -392,8 +503,10 @@ class MainActivity : Activity() {
                 recreate()
             })
 
-            // F36: animación dentro de Personalizar
-            card.addView(dividerLabel(getString(R.string.divider_animation)))
+        })
+
+        // F62: subpantalla «Animaciones» (antes divisor dentro de Personalizar)
+        content.addView(section(getString(R.string.sec_animations), "✨") { card ->
             // F40: interruptores de animación (maestro + carga)
             card.addView(toggleRow(
                 getString(R.string.anim_enabled_name),
@@ -487,8 +600,10 @@ class MainActivity : Activity() {
                 }
             })
 
-            // F36: escenas dentro de Personalizar
-            card.addView(dividerLabel(getString(R.string.divider_scenes)))
+        })
+
+        // F62: subpantalla «Acciones» (antes divisor dentro de Personalizar)
+        content.addView(section(getString(R.string.sec_actions), "⚡") { card ->
             card.addView(body(getString(R.string.scenes_desc)))
             val nameField = EditText(this).apply {
                 hint = getString(R.string.scene_name_hint)
@@ -1002,6 +1117,15 @@ class MainActivity : Activity() {
 
         // F36: índice del buscador + preview inicial
         buildSearchIndex()
+
+        // F62: navegación por categorías → submenús (índices de sectionRegs:
+        // 0 Apariencia · 1 Animaciones · 2 Escenas · 3 Comportamiento ·
+        // 4 De un vistazo · 5 Permisos · 6 Posición y control · 7 Información)
+        categorySections = listOf(
+            listOf(0), listOf(1), listOf(2, 4),
+            listOf(3, 6), listOf(5), listOf(7)
+        )
+        showHub()
         refreshPreview()
 
         // F36: cabecera pegajosa mini — la cabecera grande va DENTRO del scroll
@@ -1021,6 +1145,7 @@ class MainActivity : Activity() {
         root.addView(content)
         var stickyShown = false
         val scroll = ScrollView(this).apply {
+            scrollView = this
             setBackgroundColor(Color.BLACK)
             addView(root)
             setOnScrollChangeListener { _, _, scrollY, _, _ ->
@@ -1054,12 +1179,46 @@ class MainActivity : Activity() {
             ))
         }
         setContentView(outer)
+        registerBackCallback()   // F62: back predictivo → volver al hub
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // F62: al salir (o abrir otro activity) la demo se cancela y los
+        // extras de la vista previa se plegan al instante
+        cancelPreviewDemo()
+        window.decorView.removeCallbacks(chipSyncTicker)
+        previewRing?.previewResetExtras()
+        syncPreviewChips()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (currentCat != -1) {
+            showHub()   // F62: «Atrás» en un submenú vuelve a las categorías
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
+    }
+
+    /** F62: con targetSdk 35+ el back es «predictivo» y ya no pasa por
+     *  onBackPressed — se registra el callback para navegar al hub. */
+    private fun registerBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return
+        // prioridad 0 = PRIORITY_DEFAULT (por delante de la navegación del sistema)
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(0) {
+            if (currentCat != -1) showHub() else finish()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         refreshStates()
         refreshPreview()   // F36: la vista previa sigue al estado actual
+        syncPreviewChips() // F62
+        window.decorView.removeCallbacks(chipSyncTicker)
+        window.decorView.postDelayed(chipSyncTicker, 1000L)
         // F50: si Material You está activo, re-resolver por si cambió el wallpaper
         if (RingSettings.themeId(this) == "material") {
             RingTheme.materialTheme(this)?.let {
@@ -1125,6 +1284,165 @@ class MainActivity : Activity() {
         wrap.addView(card)
         sectionRegs.add(SectionReg(wrap, card, title))
         return wrap
+    }
+
+    // ---------- F62: navegación categorías → submenús ----------
+
+    /** Tarjeta de categoría del hub: icono en pastilla de acento + título + chevron. */
+    private fun hubCard(icon: String, title: String, sub: String, onClick: () -> Unit): View {
+        val accent = UiAccent.get(this)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(21, 27, 37), Color.rgb(13, 17, 23))
+            ).apply {
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.argb(70, Color.red(accent), Color.green(accent), Color.blue(accent)))
+            }
+            setPadding(dp(14), dp(13), dp(16), dp(13))
+            setOnClickListener { hapticIfEnabled(); onClick() }
+            addView(TextView(this@MainActivity).apply {
+                text = icon
+                textSize = 19f
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.argb(48, Color.red(accent), Color.green(accent), Color.blue(accent)))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            })
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { marginStart = dp(14); marginEnd = dp(10) }
+                addView(TextView(this@MainActivity).apply {
+                    text = title
+                    textSize = 15f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(RingTheme.TEXT_PRIMARY)
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = sub
+                    textSize = 11.5f
+                    setTextColor(RingTheme.TEXT_SECONDARY)
+                    setPadding(0, dp(2), 0, 0)
+                })
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "›"
+                textSize = 26f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+            })
+        }
+    }
+
+    /** Abre el submenú de una categoría (índice en catTitleRes/categorySections). */
+    private fun showCategory(index: Int) {
+        if (index !in categorySections.indices) return
+        currentCat = index
+        backTitle?.text = getString(catTitleRes[index])
+        backRow?.visibility = View.VISIBLE
+        hubWrap?.visibility = View.GONE
+        searchFieldView?.text?.clear()
+        searchFieldView?.visibility = View.GONE
+        noResultsView?.visibility = View.GONE
+        for ((view, _, _) in searchUnits) view.visibility = View.VISIBLE
+        val show = categorySections[index].toSet()
+        sectionRegs.forEachIndexed { i, sec ->
+            sec.wrap.visibility = if (i in show) View.VISIBLE else View.GONE
+        }
+        // La vista previa solo donde aporta (Apariencia y Animaciones)
+        previewWrap?.visibility = if (index == 0 || index == 1) View.VISIBLE else View.GONE
+        scrollView?.scrollTo(0, 0)
+    }
+
+    /** Vuelve a la pantalla de categorías. */
+    private fun showHub() {
+        currentCat = -1
+        backRow?.visibility = View.GONE
+        hubWrap?.visibility = View.VISIBLE
+        previewWrap?.visibility = View.VISIBLE
+        searchFieldView?.visibility = View.VISIBLE
+        val q = searchFieldView?.text?.toString().orEmpty()
+        if (q.isBlank()) {
+            for ((view, _, _) in searchUnits) view.visibility = View.VISIBLE
+            for (sec in sectionRegs) sec.wrap.visibility = View.GONE
+            noResultsView?.visibility = View.GONE
+        } else {
+            applySearch(q)
+        }
+        scrollView?.scrollTo(0, 0)
+    }
+
+    // ---------- F62: chips y demo de la vista previa ----------
+
+    private fun syncPreviewChips() {
+        previewChips.forEach { (btn, sel) -> styleChip(btn, sel()) }
+    }
+
+    private fun togglePreviewMedia() {
+        val rv = previewRing ?: return
+        if (rv.mediaActive) rv.hideMediaRing() else rv.showMediaRing()
+        syncPreviewChips()
+        hapticIfEnabled()
+    }
+
+    private fun togglePreviewSkip() {
+        val rv = previewRing ?: return
+        if (rv.previewSkipRevealed()) {
+            rv.previewHideSkip()
+        } else {
+            if (!rv.mediaActive) rv.showMediaRing(animated = false)
+            rv.previewShowSkip()
+        }
+        syncPreviewChips()
+        hapticIfEnabled()
+    }
+
+    private fun togglePreviewCompass() {
+        val rv = previewRing ?: return
+        if (rv.previewCompassActive()) rv.hideCompass()
+        else rv.showCompass(RingSettings.compassDurationMs(this))
+        syncPreviewChips()
+        hapticIfEnabled()
+    }
+
+    private fun togglePreviewQuick() {
+        val rv = previewRing ?: return
+        if (rv.previewQuickActive()) rv.hideQuickActionsDots()
+        else rv.showQuickActionsDots()
+        syncPreviewChips()
+        hapticIfEnabled()
+    }
+
+    /** F62: demo completa — ring → música → saltos → brújula → acciones → cascada → reset. */
+    private fun runPreviewDemo() {
+        val rv = previewRing ?: return
+        cancelPreviewDemo()
+        rv.previewResetExtras()
+        syncPreviewChips()
+        hapticIfEnabled()
+        fun at(delayMs: Long, block: () -> Unit) {
+            val r = Runnable { block() }
+            previewDemoRunnables.add(r)
+            window.decorView.postDelayed(r, delayMs)
+        }
+        at(150) { rv.showMediaRing(); syncPreviewChips() }
+        at(1750) { rv.previewShowSkip(); syncPreviewChips() }
+        at(3300) { rv.showCompass(RingSettings.compassDurationMs(this)); syncPreviewChips() }
+        at(4900) { rv.showQuickActionsDots(); syncPreviewChips() }
+        at(6500) { rv.previewCascade(1); syncPreviewChips() }   // se enrolla la ⏱ primero
+        at(9000) { rv.hideCompass(animated = true); syncPreviewChips() }
+        at(9600) { rv.hideMediaRing(animated = true); syncPreviewChips() }
+        at(10800) { syncPreviewChips() }
+    }
+
+    private fun cancelPreviewDemo() {
+        previewDemoRunnables.forEach { window.decorView.removeCallbacks(it) }
+        previewDemoRunnables.clear()
     }
 
     /** F36: subtítulo divisor dentro de una tarjeta fusionada (Personalizar, Posición y control). */
@@ -1374,6 +1692,7 @@ class MainActivity : Activity() {
             ring.setRingVisible(true, false)
             ring.update(status)
         }
+        syncPreviewChips()   // F62: los estados nuevos reflejan el estado real
     }
 
     /** F36: recoge los textos de una vista (visitando el árbol) para indexar el buscador. */
@@ -1411,10 +1730,23 @@ class MainActivity : Activity() {
         val q = normalize(raw.trim())
         if (q.isEmpty()) {
             for ((view, _, _) in searchUnits) view.visibility = View.VISIBLE
-            for (sec in sectionRegs) sec.wrap.visibility = View.VISIBLE
+            if (currentCat == -1) {
+                // F62: en el hub, sin búsqueda las secciones quedan ocultas
+                hubWrap?.visibility = View.VISIBLE
+                for (sec in sectionRegs) sec.wrap.visibility = View.GONE
+            } else {
+                // F62: al volver del submenú se re-aplica solo su categoría
+                hubWrap?.visibility = View.GONE
+                val show = categorySections.getOrNull(currentCat).orEmpty().toSet()
+                sectionRegs.forEachIndexed { i, sec ->
+                    sec.wrap.visibility = if (i in show) View.VISIBLE else View.GONE
+                }
+            }
             noResultsView?.visibility = View.GONE
             return
         }
+        // F62: la búsqueda vive en el hub (oculta las tarjetas de categoría)
+        hubWrap?.visibility = View.GONE
         val visibleSections = mutableSetOf<LinearLayout>()
         for ((view, keywords, wrap) in searchUnits) {
             val show = q.split(Regex("\\s+")).all { keywords.contains(it) }
