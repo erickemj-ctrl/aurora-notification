@@ -139,6 +139,8 @@ class RingView(context: Context) : View(context) {
         }
         // F58: burbuja de brújula del tamaño del ring principal
         if (compassBubble) extra += dp(10f) + ringSizePx
+        // F61: dos burbujas de acciones rápidas (⏱ y 🧭) debajo de todo
+        if (qaActive) extra += dp(10f) + 2f * ringSizePx + dp(8f)
         return extra
     }
 
@@ -467,6 +469,149 @@ class RingView(context: Context) : View(context) {
 
     fun compassShowing(): Boolean = compassBubble
 
+    // ---------- F61: acciones rápidas — DOS puntos se separan del ring ----------
+    // Al mantener pulsado el ring principal, los puntos índices 1 y 3 (80° y 120°)
+    // bajan con gravedad y se desdoblan en dos burbujas (Ø del ring) con los
+    // glifos ⏱ (temporizador) y 🧭 (brújula) — mismo despliegue "folding" que
+    // la música (F51) y la brújula (F58). Se pliegan a los 6 s.
+    private var qaActive = false
+    private var qaDrop = 0f        // 0..1 recorrido de los dos puntos
+    private var qaAppear = 0f      // 0..1 despliegue de las burbujas
+    private var qaPointOut = false // los puntos 1 y 3 están fuera del ring
+    private var qaAnimator: ValueAnimator? = null
+    private var qaUntil = 0L
+    private var pendingQa = 0      // burbuja bajo el dedo (1=⏱, 2=🧭)
+    var onQuickCountdown: (() -> Unit)? = null
+    var onQuickCompass: (() -> Unit)? = null
+
+    private val qaTicker = object : Runnable {
+        override fun run() {
+            if (SystemClock.uptimeMillis() < qaUntil) {
+                postDelayed(this, 250)
+            } else if (qaActive) {
+                hideQuickActionsDots(animated = true)   // auto-cierre a los 6 s
+            }
+        }
+    }
+
+    fun quickActionsShowing(): Boolean = qaActive
+
+    /** F61: bajan los dos puntos y ahí se despliegan las burbujas (840 ms). */
+    fun showQuickActionsDots(animated: Boolean = true) {
+        qaUntil = SystemClock.uptimeMillis() + 6000L
+        removeCallbacks(qaTicker)
+        post(qaTicker)
+        if (qaActive && qaAppear >= 1f) {
+            invalidate()
+            return
+        }
+        qaActive = true
+        requestLayout()   // la ventana crece hacia abajo
+        qaAnimator?.cancel()
+        if (!animated) {
+            qaDrop = 1f
+            qaAppear = 1f
+            qaPointOut = true
+            invalidate()
+            return
+        }
+        qaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 840
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.45f) {
+                    val u = t / 0.45f
+                    qaDrop = u * u          // caída con gravedad
+                    qaAppear = 0f
+                } else {
+                    qaDrop = 1f
+                    val u = (t - 0.45f) / 0.55f
+                    qaAppear = 1f - (1f - u) * (1f - u)   // despliegue "folding"
+                }
+                qaPointOut = true
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    qaDrop = 1f
+                    qaAppear = 1f
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    /** F61: las burbujas se pliegan y los puntos vuelven volando a sus huecos. */
+    fun hideQuickActionsDots(animated: Boolean = true) {
+        if (!qaActive) return
+        removeCallbacks(qaTicker)
+        qaAnimator?.cancel()
+        if (!animated) {
+            qaActive = false
+            qaAppear = 0f
+            qaDrop = 0f
+            qaPointOut = false
+            requestLayout()
+            invalidate()
+            return
+        }
+        qaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 640
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.55f) {
+                    val u = t / 0.55f
+                    qaAppear = 1f - u * u
+                } else {
+                    qaAppear = 0f
+                    val u = (t - 0.55f) / 0.45f
+                    val s = u * u * (3f - 2f * u)   // smoothstep de vuelta
+                    qaDrop = 1f - s
+                }
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    qaActive = false
+                    qaAppear = 0f
+                    qaDrop = 0f
+                    qaPointOut = false
+                    requestLayout()
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    /** F61: posiciones de las dos burbujas — apiladas bajo todo lo demás. */
+    private fun qaTargets(): Pair<Pair<Float, Float>, Pair<Float, Float>> {
+        var baseY = ringSizePx
+        if (mediaActive) {
+            baseY += dp(10f) + mediaBubbleSize()
+            if (skipRevealed || skipDrop > 0f) baseY += dp(18f) + 4f * skipCtrlRadius()
+        }
+        if (compassBubble) baseY += dp(10f) + ringSizePx
+        val cx = ringSizePx / 2f
+        val y1 = baseY + dp(10f) + ringSizePx / 2f
+        val y2 = y1 + ringSizePx / 2f + dp(8f) + ringSizePx / 2f
+        return Pair(Pair(cx, y1), Pair(cx, y2))
+    }
+
+    /** F61: 1 = sobre la burbuja ⏱ · 2 = sobre la 🧭 · 0 = en otro sitio. */
+    private fun qaHitTest(x: Float, y: Float): Int {
+        val (a, b) = qaTargets()
+        val hit = ringSizePx / 2f
+        val d1 = (x - a.first) * (x - a.first) + (y - a.second) * (y - a.second)
+        if (d1 <= hit * hit) return 1
+        val d2 = (x - b.first) * (x - b.first) + (y - b.second) * (y - b.second)
+        if (d2 <= hit * hit) return 2
+        return 0
+    }
+
     /** Rumbo del sensor (0 = norte magnético). Solo repinta si la burbuja está visible. */
     fun setCompassHeading(deg: Float) {
         compassHeading = deg
@@ -529,8 +674,100 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** Cara de brújula: N arriba + aguja norte roja / sur gris siguiendo el sensor. */
-    private fun drawCompassFace(canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float) {
+    /** F61: capa de acciones rápidas — los dos puntos bajan (80° y 120°) desde
+     *  el ring y se desdoblan en burbujas con ⏱ y 🧭 (Ø del ring, apiladas). */
+    private fun drawQuickActionsLayer(canvas: Canvas) {
+        if (!qaActive) return
+        val t = RingTheme.current
+        val (p1, p2) = qaTargets()
+        val sources = doubleArrayOf(80.0, 120.0)
+        val targets = arrayOf(p1, p2)
+        val rsz = ringSizePx
+
+        // Gota en tránsito (solo durante la caída; luego "se convierte" en burbuja)
+        if (qaPointOut && qaDrop < 1f && qaAppear <= 0.01f) {
+            val stroke = rsz * strokeRatio
+            val arcR = rsz / 2f - stroke / 2f
+            for (k in 0..1) {
+                val rad = Math.toRadians(sources[k])
+                val sx = rsz / 2f + (arcR * cos(rad)).toFloat()
+                val sy = rsz / 2f + (arcR * sin(rad)).toFloat()
+                val x = sx + (targets[k].first - sx) * qaDrop
+                val y = sy + (targets[k].second - sy) * qaDrop
+                dotPaint.color = adaptColor(t.dotOn)
+                canvas.drawCircle(x, y, rsz * 0.04375f, dotPaint)
+            }
+        }
+
+        if (qaAppear > 0.01f) {
+            val ma = qaAppear
+            val sweepIn = min(1f, ma / 0.75f)
+            val scale = 0.85f + 0.15f * sweepIn
+            val ringAlpha = min(1f, ma * 1.5f)
+            val glyphAlpha = ((ma - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            val stroke = rsz * strokeRatio
+            val r = rsz / 2f - stroke / 2f
+            for (k in 0..1) {
+                val cx = targets[k].first
+                val cy = targets[k].second
+                val rect = RectF(cx - r, cy - r, cx + r, cy + r)
+                canvas.save()
+                canvas.translate(cx, cy)
+                canvas.scale(scale, scale)
+                canvas.translate(-cx, -cy)
+                // Misma identidad que la burbuja de música/brújula: pista + acento
+                trackPaint.strokeWidth = stroke
+                trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
+                canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
+                batteryPaint.strokeWidth = stroke
+                batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
+                canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
+                if (glyphAlpha > 0.01f) {
+                    if (k == 0) drawStopwatchGlyph(canvas, cx, cy, r, glyphAlpha)
+                    else drawCompassFace(canvas, cx, cy, r, glyphAlpha, 0f)
+                }
+                canvas.restore()
+            }
+        }
+    }
+
+    /** F61: glifo de cronómetro (temporizador) — proporciones del panel F56
+     *  escaladas al radio interior de la burbuja. */
+    private fun drawStopwatchGlyph(canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float) {
+        val glyph = adaptColor(RingTheme.current.glyph)
+        val s = r / dp(21f)            // escala respecto al botón del panel (r=21dp)
+        val dcy = cy + dp(1.5f) * s   // centro del dial (bajo por la corona)
+        iconPaint.strokeWidth = dp(2.4f) * s
+        iconPaint.color = withAlpha(glyph, alpha)
+        fillPaint.color = withAlpha(glyph, alpha)
+        // Corona superior + botón lateral
+        canvas.drawRoundRect(
+            RectF(cx - dp(3f) * s, dcy - dp(13f) * s, cx + dp(3f) * s, dcy - dp(9.5f) * s),
+            dp(1.4f) * s, dp(1.4f) * s, fillPaint
+        )
+        canvas.drawRoundRect(
+            RectF(cx + dp(6.5f) * s, dcy - dp(12.1f) * s, cx + dp(10f) * s, dcy - dp(9.9f) * s),
+            dp(1f) * s, dp(1f) * s, fillPaint
+        )
+        val tR = dp(10.5f) * s
+        // Aro
+        canvas.drawCircle(cx, dcy, tR, iconPaint)
+        // Marcas de las 12 y las 6
+        canvas.drawLine(cx, dcy - tR + dp(1f) * s, cx, dcy - tR + dp(3.2f) * s, iconPaint)
+        canvas.drawLine(cx, dcy + tR - dp(1f) * s, cx, dcy + tR - dp(3.2f) * s, iconPaint)
+        // Doble manecilla
+        canvas.drawLine(cx, dcy, cx, dcy - dp(6.5f) * s, iconPaint)
+        canvas.drawLine(cx, dcy, cx + dp(5.6f) * s, dcy + dp(2.9f) * s, iconPaint)
+        // Centro
+        canvas.drawCircle(cx, dcy, dp(1.7f) * s, fillPaint)
+    }
+
+    /** Cara de brújula: N arriba + aguja norte roja / sur gris siguiendo el sensor.
+     *  F61: `heading` fijo (0f) para la burbuja-botón 🧭 de las acciones rápidas. */
+    private fun drawCompassFace(
+        canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float,
+        heading: Float = compassHeading
+    ) {
         val glyph = adaptColor(RingTheme.current.glyph)
         // Letra N
         textPaint.textAlign = Paint.Align.CENTER
@@ -540,7 +777,7 @@ class RingView(context: Context) : View(context) {
         // Aguja
         canvas.save()
         canvas.translate(cx, cy)
-        canvas.rotate(-compassHeading)
+        canvas.rotate(-heading)
         val nh = r * 0.46f
         val nw = r * 0.16f
         val south = Path().apply {
@@ -591,7 +828,36 @@ class RingView(context: Context) : View(context) {
         // F51/F52/F53: la zona inferior de la ventana pertenece al ring de
         // multimedia y su pila de controles (F58: o a la burbuja de brújula,
         // que se consume sin acciones si no hay ring de media):
-        if (event.y >= ringSizePx - dp(6f) && (mediaActive || compassBubble)) {
+        if (event.y >= ringSizePx - dp(6f) && (mediaActive || compassBubble || qaActive)) {
+            // F61: las burbujas de acciones rápidas tienen prioridad de toque
+            if (qaActive) {
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        val q = qaHitTest(event.x, event.y)
+                        if (q != 0) {
+                            pendingQa = q
+                            return true
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP -> {
+                        if (pendingQa != 0) {
+                            val q = pendingQa
+                            pendingQa = 0
+                            if (qaHitTest(event.x, event.y) == q) {
+                                performHaptic()
+                                if (q == 1) onQuickCountdown?.invoke()
+                                else onQuickCompass?.invoke()
+                                hideQuickActionsDots()
+                            }
+                            return true
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        pendingQa = 0
+                        return true
+                    }
+                }
+            }
             if (!mediaActive) return true   // F58: solo brújula abajo → no tocar
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
@@ -974,6 +1240,7 @@ class RingView(context: Context) : View(context) {
             if (dotTraveling && i == 2) continue
             if (skipRevealed && (i == 1 || i == 3)) continue
             if (compassPointOut && i == 0) continue
+            if ((qaActive || qaPointOut) && (i == 1 || i == 3)) continue   // F61
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
@@ -1032,6 +1299,8 @@ class RingView(context: Context) : View(context) {
         drawMediaLayer(canvas)
         // F58: burbuja de brújula (tamaño del ring principal, debajo de todo)
         drawCompassLayer(canvas)
+        // F61: burbujas de acciones rápidas ⏱ y 🧭 (los dos puntos que bajan)
+        drawQuickActionsLayer(canvas)
     }
 
     /**

@@ -270,11 +270,12 @@ class RingOverlayService : Service() {
         view.showBatteryPct = RingSettings.showBatteryPct(this)
         view.onTap = {
             haptic()
+            view.hideQuickActionsDots(animated = true)   // F61
             startActivity(Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
         }
-        view.onLongPress = { showQuickActions() }
+        view.onLongPress = { toggleQuickActions() }   // F61: burbujas ⏱/🧭
         // F51: toque en el ring de multimedia = play/pausa (el icono ▶/⏸
         // se actualiza solo cuando la sesión cambia de estado)
         view.onMediaTap = { haptic(); toggleMedia() }
@@ -679,6 +680,12 @@ class RingOverlayService : Service() {
             overlayHiding = true
             view.hideCompass(animated = true)
         }
+        // F61: las burbujas de acciones rápidas se pliegan (los puntos vuelven)
+        if (view.quickActionsShowing()) {
+            retracted = true
+            overlayHiding = true
+            view.hideQuickActionsDots(animated = true)
+        }
         if (retracted) {
             mainHandler.postDelayed(pendingMainHide, 660)   // pliegue 640 + holgura
         } else {
@@ -745,41 +752,30 @@ class RingOverlayService : Service() {
         }
     }
 
-    // ---------- F16: acciones rápidas (mantener el ring) ----------
+    // ---------- F16/F61: acciones rápidas (mantener el ring) ----------
 
-    private var quickView: View? = null
     private var torchOn = false
 
-    private fun showQuickActions() {
-        if (quickView != null) return
-        // F55: solo cuenta atrás + brújula (la música vive en su propio ring)
-        val v = QuickActionsView(
-            this,
-            onCountdown = { haptic(); startCountdown(RingSettings.countdownMinutes(this)) },
-            onCompass = { haptic(); showCompass() },
-            onClose = { hideQuickActions() }
-        )
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = dp(10)
-            y = (ringParams?.y ?: dp(10)) + (ringView?.ringSizePx?.toInt() ?: dp(54)) + dp(10)
+    /** F61: mantener pulsado alterna las dos burbujas ⏱ y 🧭 que bajan del ring. */
+    private fun toggleQuickActions() {
+        val v = ringView ?: return
+        if (v.quickActionsShowing()) {
+            v.hideQuickActionsDots()
+        } else {
+            showQuickActions()
         }
-        runCatching { windowManager.addView(v, params) }
-        quickView = v
-        // auto-cierre a los 6 s
-        mainHandler.postDelayed({ hideQuickActions() }, 6000L)
+    }
+
+    private fun showQuickActions() {
+        val v = ringView ?: return
+        // F55: solo cuenta atrás + brújula (la música vive en su propio ring)
+        v.onQuickCountdown = { haptic(); startCountdown(RingSettings.countdownMinutes(this)) }
+        v.onQuickCompass = { haptic(); showCompass() }
+        v.showQuickActionsDots()
     }
 
     private fun hideQuickActions() {
-        quickView?.let { runCatching { windowManager.removeView(it) } }
-        quickView = null
+        ringView?.hideQuickActionsDots()
     }
 
     private fun mediaController(): MediaController? =

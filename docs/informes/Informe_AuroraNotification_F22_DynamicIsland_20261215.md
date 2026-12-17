@@ -369,6 +369,16 @@ Cuatro piezas nuevas (backup `_SNAPSHOT_PRE_F60_20261216_2314`):
 - **Incidencias resueltas en la sesión**: `addOval` exige `Path.Direction` (build roto → arreglado); el interruptor «Gestos en el ring» apareció apagado (toque accidental sobre la zona de ajustes) y se reactivó — queda **ON** a propósito; el botón «Guardar escena actual» cae bajo la barra de gestos (y≥2285) y no recibe toques inyectados, se usó navegación por teclado (Tab + Enter) para guardarlo.
 - Sin crashes; estado restaurado (tema Aurora, escenas de prueba borradas, Material You OFF, música pausada, accesibilidad enlazada). Capturas en `evidencias/F60_20261216/`. Xiaomi sigue sin probar en la rama.
 
+## Adenda F61 — Al presionar el ring, dos puntos se separan y se despliegan en burbujas ⏱/🧭
+
+Mejora del panel de larga pulsación (F55/F56): antes aparecía una ventana-panel aparte; ahora **la acción vive en el propio ring** con el mismo lenguaje de animación que la música (F51) y la brújula (F58).
+
+- **Al mantener pulsado el ring principal** (480 ms), los **puntos índices 1 y 3 (80° y 120°) se separan del ring** (desaparecen de su arco) y **bajan con gravedad** (378 ms) hasta debajo de todo; ahí **se desdoblan** con el pliegue *folding* (460 ms, 840 ms en total) en **dos burbujas del tamaño del ring principal** — misma identidad que las demás (pista + arco de acento): ⏱ **cronómetro** (corona, marcas 12/6 y doble manecilla, proporciones del panel F56) y 🧭 **brújula** (N + aguja norte roja con el rumbo fijo norte).
+- **Apilado bajo todo lo demás** (música → pila skip → brújula → ⏱/🧭): slot `dp(10) + 2×ring + dp(8)`. Medido en el Pixel: ventana **105 → 362 px** sola, **→ 462 px** con música (105 + 99,75 + 257,25 — exacto).
+- **Toques**: tocar ⏱ arranca el contador (verificado: centro pasa a **«1:00» → «0:57»** tiking); tocar 🧭 pliega las burbujas y abre la burbuja de brújula viva de F58 (trazado `q=1`/`q=2`). Pulsación larga repetida = **alterna** (cierra); se cierra **solo a los 6,08 s** (medido) con los puntos **volando de vuelta** a sus huecos; también se pliega en la secuencia de ocultado F57 y al tocar el ring (abre ajustes).
+- **Ventana-panel eliminada**: `QuickActionsView` (overlay de152×62 dp) se borra; todo se dibuja en `RingView` (`drawQuickActionsLayer` + `drawStopwatchGlyph`), con `mediaExtraPx()` ampliado y enrutado de toques por prioridad (burbujas qa > skip > media).
+- **Verificado en Pixel**: fases de caída y desdoblado capturadas con `animator_duration_scale` 5×/10× (restaurado a 1), puntos 1/3 ausentes del arco medidos por píxeles (solo track gris en 80°/120°), toggle, auto-cierre, apilado con música ( Spotify PLAYING, `active item` avanzando) y 0 crashes. Logs de trazado `AuroraDbg` añadidos para la sesión y **retirados** tras la verificación. Capturas en `evidencias/F61_20261217/` (19 + zooms). Xiaomi sigue sin probar en la rama.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
