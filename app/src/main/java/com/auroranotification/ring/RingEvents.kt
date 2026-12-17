@@ -4,13 +4,20 @@ package com.auroranotification.ring
  * Puente de eventos entre componentes de la misma app (F2/F2B/F4).
  *
  * - onAppNotification: el listener avisa de una notificación, pasando SOLO el
- *   paquete (nunca el contenido; REQ-007).
+ *   paquete (REQ-007: el contenido nunca viaja por aquí).
+ * - onMessagePosted (F63): solo si el usuario activó la vista previa de
+ *   mensajes, avisa de que hay un mensaje nuevo; el texto vive en
+ *   [MessageStore] (memoria, sin persistencia ni red).
  * - onSettingsChanged: avisa de cambios de ajustes (tamaño, posición).
  * - onRingVisibility: oculta/muestra el ring durante la reubicación (F4).
  */
 object RingEvents {
     @Volatile
     var onAppNotification: ((String) -> Unit)? = null
+
+    /** F63: llegó un mensaje de una app permitida (vista previa activada). */
+    @Volatile
+    var onMessagePosted: ((String) -> Unit)? = null
 
     @Volatile
     var onSettingsChanged: (() -> Unit)? = null

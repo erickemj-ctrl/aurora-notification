@@ -1,27 +1,52 @@
 package com.auroranotification.ring
 
+import android.app.Notification
+import android.content.pm.ApplicationInfo
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 /**
- * Listener de notificaciones (F1B: esqueleto para solicitar el permiso).
+ * Listener de notificaciones.
  *
- * Alcance autorizado en F1B: solo declarar el servicio y permitir que el usuario
- * conceda el acceso. La lógica de F2 (mostrar el icono de la app emisora ~4 s en
- * el centro del ring) se implementará con autorización de esa fase.
- *
- * PRIVACIDAD (REQ-007): F2 solo leerá el paquete/icono de la notificación;
- * título y cuerpo se descartarán y no se almacenarán ni enviarán nunca.
+ * PRIVACIDAD (REQ-007, enmendado en F63):
+ * - Por defecto se transmite SOLO el nombre de paquete (para el icono ~4 s).
+ * - F63 añade la «Vista previa de mensajes»: una preferencia APAGADA por
+ *   defecto. Solo si el usuario la activa se lee título/cuerpo de las apps
+ *   permitidas, y el texto vive únicamente en [MessageStore] (memoria del
+ *   proceso: sin disco, sin red — la app sigue sin permiso INTERNET).
+ * - Si la preferencia está apagada, el comportamiento es idéntico al de F2.
  */
 class AuroraNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        val pkg = sbn?.packageName ?: return
         // F2: se transmite SOLO el nombre de paquete (para mostrar su icono ~4 s).
-        // El contenido (título/cuerpo) no se lee, no se guarda y no sale del proceso.
-        sbn?.packageName?.let { pkg -> RingEvents.onAppNotification?.invoke(pkg) }
+        RingEvents.onAppNotification?.invoke(pkg)
+
+        // F63: vista previa de mensajes — apagada por defecto.
+        if (!RingSettings.msgPreviewEnabled(this)) return
+        if (pkg == packageName) return   // nunca nuestras propias notificaciones
+
+        // En builds de depuración se permite el paquete de shell para poder
+        // probar la función con `cmd notification post` (no existe en release).
+        val debugShell = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+            pkg == "com.android.shell"
+        if (!debugShell && pkg !in RingSettings.MSG_PREVIEW_APPS) return
+
+        val n = sbn.notification ?: return
+        val extras = n.extras ?: return
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return
+        val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: return
+        val label = runCatching {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        }.getOrDefault(pkg)
+
+        MessageStore.push(pkg, label, title, body, n)
+        RingEvents.onMessagePosted?.invoke(pkg)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        // F2: sin uso previsto.
+        // F63: el recuento no se decrementa; se limpia al abrir la tarjeta.
     }
 }

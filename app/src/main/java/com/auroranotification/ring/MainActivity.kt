@@ -720,6 +720,16 @@ class MainActivity : Activity() {
                     })
                 }
             }
+
+            // F63: vista previa de mensajes (opcional, APAGADA por defecto)
+            card.addView(toggleRow(
+                getString(R.string.msg_preview_name),
+                getString(R.string.msg_preview_desc),
+                { RingSettings.msgPreviewEnabled(this) }
+            ) { on ->
+                RingSettings.setMsgPreviewEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
         })
 
         // SECCIÓN: Comportamiento (F11/F12) — F36: switches

@@ -141,6 +141,8 @@ class RingView(context: Context) : View(context) {
         if (compassBubble) extra += dp(10f) + ringSizePx
         // F61: dos burbujas de acciones rápidas (⏱ y 🧭) debajo de todo
         if (qaActive) extra += dp(10f) + 2f * ringSizePx + dp(8f)
+        // F63: burbuja de mensaje 💬 (la última de la pila)
+        if (msgActive) extra += dp(10f) + ringSizePx
         return extra
     }
 
@@ -677,6 +679,243 @@ class RingView(context: Context) : View(context) {
         return 0
     }
 
+    // ---------- F63: punto de mensaje (vista previa opcional, toggle OFF) ----------
+    private var msgActive = false
+    private var msgDrop = 0f        // 0..1 recorrido del punto que baja
+    private var msgAppear = 0f      // 0..1 despliegue de la burbuja 💬
+    private var msgPointOut = false // el punto está fuera del ring
+    private var msgSource = 2       // índice del punto (ángulo60 + i*20)
+    private var msgCount = 0        // no leídos (badge)
+    private var msgUntil = 0L
+    private var pendingMsg = false  // dedo sobre la burbuja en DOWN
+    private var msgAnimator: ValueAnimator? = null
+    var onMessageTap: (() -> Unit)? = null
+
+    private val msgTicker = object : Runnable {
+        override fun run() {
+            if (SystemClock.uptimeMillis() < msgUntil) {
+                postDelayed(this, 250)
+            } else if (msgActive) {
+                hideMessageDot(animated = true)   // auto-cierre a los30 s
+            }
+        }
+    }
+
+    fun messageShowing(): Boolean = msgActive
+
+    /** F63: baja un punto LIBRE a la burbuja 💬. false = no hay hueco. */
+    fun showMessageDot(count: Int): Boolean {
+        msgCount = count
+        if (msgActive) {
+            msgUntil = SystemClock.uptimeMillis() + 30_000L
+            removeCallbacks(msgTicker)
+            post(msgTicker)
+            invalidate()
+            return true
+        }
+        val slotBusy = booleanArrayOf(
+            compassPointOut,                                    // i0 (60°) — brújula
+            skipRevealed || skipDrop > 0f || qaActive || qaPointOut, // i1 (80°) — skip/qa
+            mediaActive || dotTraveling,                         // i2 (100°) — música
+            skipRevealed || skipDrop > 0f || qaActive || qaPointOut, // i3 (120°) — skip/qa
+        )
+        val src = listOf(2, 1, 3, 0).firstOrNull { !slotBusy[it] } ?: return false
+        msgSource = src
+        msgActive = true
+        msgPointOut = true
+        msgUntil = SystemClock.uptimeMillis() + 30_000L
+        removeCallbacks(msgTicker)
+        post(msgTicker)
+        requestLayout()   // la ventana crece con el slot del mensaje
+        msgAnimator?.cancel()
+        msgAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 840
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.45f) {
+                    val u = t / 0.45f
+                    msgDrop = u * u            // caída con gravedad
+                    msgAppear = 0f
+                } else {
+                    msgDrop = 1f
+                    val u = (t - 0.45f) / 0.55f
+                    msgAppear = 1f - (1f - u) * (1f - u)   // despliegue "folding"
+                }
+                msgPointOut = true
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    msgDrop = 1f
+                    msgAppear = 1f
+                    invalidate()
+                }
+            })
+            start()
+        }
+        return true
+    }
+
+    /** F63: actualiza el contador del badge (0 = sin badge). */
+    fun setMessageCount(count: Int) {
+        msgCount = count
+        if (msgActive) invalidate()
+    }
+
+    /** F63: la burbuja 💬 se pliega y el punto vuelve a su hueco. */
+    fun hideMessageDot(animated: Boolean = true) {
+        if (!msgActive) return
+        removeCallbacks(msgTicker)
+        msgAnimator?.cancel()
+        if (!animated) {
+            msgReset()
+            requestLayout()
+            invalidate()
+            return
+        }
+        msgAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 640
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.55f) {
+                    val u = t / 0.55f
+                    msgAppear = 1f - u * u
+                } else {
+                    msgAppear = 0f
+                    val u = (t - 0.55f) / 0.45f
+                    val s = u * u * (3f - 2f * u)
+                    msgDrop = 1f - s
+                }
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    msgReset()
+                    requestLayout()
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    private fun msgReset() {
+        msgActive = false
+        msgAppear = 0f
+        msgDrop = 0f
+        msgPointOut = false
+        msgCount = 0
+    }
+
+    /** F63: centro del slot del mensaje (debajo de todo lo demás). */
+    private fun msgTargetY(): Float {
+        var baseY = ringSizePx
+        if (mediaActive) {
+            baseY += dp(10f) + mediaBubbleSize()
+            if (skipRevealed || skipDrop > 0f) baseY += dp(18f) + 4f * skipCtrlRadius()
+        }
+        if (compassBubble) baseY += dp(10f) + ringSizePx
+        if (qaActive) baseY += dp(10f) + 2f * ringSizePx + dp(8f)
+        return baseY + dp(10f) + ringSizePx / 2f
+    }
+
+    private fun msgHitTest(x: Float, y: Float): Boolean {
+        val cx = ringSizePx / 2f
+        val cy = msgTargetY()
+        val dx = x - cx
+        val dy = y - cy
+        val hit = ringSizePx / 2f
+        return dx * dx + dy * dy <= hit * hit
+    }
+
+    /** F63: capa de la burbuja 💬 con badge de no leídos. */
+    private fun drawMsgLayer(canvas: Canvas) {
+        if (!msgActive) return
+        val t = RingTheme.current
+        val cx = ringSizePx / 2f
+        val cy = msgTargetY()
+        val stroke = ringSizePx * strokeRatio
+        val arcR = ringSizePx / 2f - stroke / 2f
+
+        // Gota en tránsito desde el punto del ring (60° + i*20°)
+        if (msgPointOut && msgDrop < 1f && msgAppear <= 0.01f) {
+            val rad = Math.toRadians((60f + msgSource * 20f).toDouble())
+            val sx = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
+            val sy = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+            val x = sx + (cx - sx) * msgDrop
+            val y = sy + (cy - sy) * msgDrop
+            dotPaint.color = adaptColor(t.dotOn)
+            canvas.drawCircle(x, y, ringSizePx * 0.04375f, dotPaint)
+        }
+
+        if (msgAppear > 0.01f) {
+            val ma = msgAppear
+            val sweepIn = min(1f, ma / 0.75f)
+            val scale = 0.85f + 0.15f * sweepIn
+            val ringAlpha = min(1f, ma * 1.5f)
+            val glyphAlpha = ((ma - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            val r = ringSizePx / 2f - stroke / 2f
+            val rect = RectF(cx - r, cy - r, cx + r, cy + r)
+            canvas.save()
+            canvas.translate(cx, cy)
+            canvas.scale(scale, scale)
+            canvas.translate(-cx, -cy)
+            // Misma identidad que el resto de burbujas: pista + acento
+            trackPaint.strokeWidth = stroke
+            trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
+            canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
+            batteryPaint.strokeWidth = stroke
+            batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
+            canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
+            if (glyphAlpha > 0.01f) {
+                drawMsgGlyph(canvas, cx, cy, r, glyphAlpha)
+                // Badge de no leídos (esquina superior derecha)
+                if (msgCount > 0) {
+                    val br = r * 0.34f
+                    val bx = cx + r * 0.72f
+                    val by = cy - r * 0.72f
+                    fillPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
+                    canvas.drawCircle(bx, by, br, fillPaint)
+                    textPaint.textAlign = Paint.Align.CENTER
+                    textPaint.textSize = br * 1.1f
+                    textPaint.color = withAlpha(Color.BLACK, ringAlpha)
+                    val txt = if (msgCount > 9) "9+" else msgCount.toString()
+                    val baseline = by - (textPaint.descent() + textPaint.ascent()) / 2f
+                    canvas.drawText(txt, bx, baseline, textPaint)
+                }
+            }
+            canvas.restore()
+        }
+    }
+
+    /** F63: glifo de burbuja de chat — rect redondeado + cola + tres puntos. */
+    private fun drawMsgGlyph(canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float) {
+        val glyph = adaptColor(RingTheme.current.glyph)
+        val w = r * 1.1f
+        val h = r * 0.74f
+        val rad = r * 0.26f
+        val left = cx - w / 2f
+        val top = cy - h / 2f - r * 0.08f
+        fillPaint.color = withAlpha(glyph, alpha)
+        // Cola de la burbuja (abajo-izquierda)
+        val tail = Path().apply {
+            moveTo(cx - w * 0.16f, top + h - rad * 0.3f)
+            lineTo(cx - w * 0.30f, top + h + r * 0.36f)
+            lineTo(cx + w * 0.04f, top + h - rad * 0.3f)
+            close()
+        }
+        canvas.drawPath(tail, fillPaint)
+        canvas.drawRoundRect(RectF(left, top, left + w, top + h), rad, rad, fillPaint)
+        // Tres puntos en el interior (color de fondo de la app)
+        fillPaint.color = withAlpha(Color.rgb(10, 14, 20), alpha)
+        val dr = r * 0.085f
+        for (k in -1..1) {
+            canvas.drawCircle(cx + k * r * 0.26f, cy - r * 0.06f, dr, fillPaint)
+        }
+    }
+
     // ---------- F62: accesos para la vista previa en vivo de Ajustes ----------
     fun previewShowSkip() = showSkipDots()
     fun previewHideSkip() = hideSkipDots()
@@ -692,6 +931,7 @@ class RingView(context: Context) : View(context) {
         hideMediaRing(animated = false)
         hideCompass(animated = false)
         hideQuickActionsDots(animated = false)
+        hideMessageDot(animated = false)   // F63
     }
 
     /** Rumbo del sensor (0 = norte magnético). Solo repinta si la burbuja está visible. */
@@ -904,11 +1144,16 @@ class RingView(context: Context) : View(context) {
         // F37: sin callbacks (p. ej. la vista previa en Ajustes) no se consumen
         // los toques — así el scroll de la pantalla nunca se queda agarrotado
         // al empezarlo sobre el ring de preview.
-        if (onTap == null && onLongPress == null && onMediaTap == null && onSkip == null) return super.onTouchEvent(event)
+        if (onTap == null && onLongPress == null && onMediaTap == null && onSkip == null &&
+            onMessageTap == null
+        ) return super.onTouchEvent(event)
         // F51/F52/F53: la zona inferior de la ventana pertenece al ring de
         // multimedia y su pila de controles (F58: o a la burbuja de brújula,
-        // que se consume sin acciones si no hay ring de media):
-        if (event.y >= ringSizePx - dp(6f) && (mediaActive || compassBubble || qaActive)) {
+        // que se consume sin acciones si no hay ring de media; F63: o a la
+        // burbuja de mensaje 💬):
+        if (event.y >= ringSizePx - dp(6f) &&
+            (mediaActive || compassBubble || qaActive || msgActive)
+        ) {
             // F61: las burbujas de acciones rápidas tienen prioridad de toque
             if (qaActive) {
                 when (event.actionMasked) {
@@ -936,6 +1181,34 @@ class RingView(context: Context) : View(context) {
                     }
                     android.view.MotionEvent.ACTION_CANCEL -> {
                         pendingQa = 0
+                        return true
+                    }
+                }
+            }
+            // F63: burbuja de mensaje 💬 (debajo de las acciones rápidas)
+            if (msgActive) {
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        if (qaCascade) return true
+                        val mh = msgHitTest(event.x, event.y)
+                        if (mh) {
+                            pendingMsg = true
+                            return true
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP -> {
+                        if (pendingMsg) {
+                            pendingMsg = false
+                            val mh2 = msgHitTest(event.x, event.y)
+                            if (mh2) {
+                                performHaptic()
+                                onMessageTap?.invoke()
+                            }
+                            return true
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        pendingMsg = false
                         return true
                     }
                 }
@@ -1323,6 +1596,7 @@ class RingView(context: Context) : View(context) {
             if (skipRevealed && (i == 1 || i == 3)) continue
             if (compassPointOut && i == 0) continue
             if ((qaActive || qaPointOut) && (i == 1 || i == 3)) continue   // F61
+            if (msgPointOut && i == msgSource) continue                    // F63
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
@@ -1383,6 +1657,8 @@ class RingView(context: Context) : View(context) {
         drawCompassLayer(canvas)
         // F61: burbujas de acciones rápidas ⏱ y 🧭 (los dos puntos que bajan)
         drawQuickActionsLayer(canvas)
+        // F63: burbuja de mensaje 💬 con badge de no leídos
+        drawMsgLayer(canvas)
     }
 
     /**

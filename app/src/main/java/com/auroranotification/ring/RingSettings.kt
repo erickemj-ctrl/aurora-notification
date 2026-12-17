@@ -428,6 +428,25 @@ object RingSettings {
         prefs(context).edit().putInt(KEY_COMPASS_DUR_S, value).apply()
     }
 
+    // ---- F63: vista previa de mensajes (opcional, APAGADA por defecto) ----
+    private const val KEY_MSG_PREVIEW = "msg_preview_enabled"
+
+    /** Apps cuyo texto se puede previsualizar si el usuario lo activa. */
+    val MSG_PREVIEW_APPS = setOf(
+        "com.whatsapp",
+        "com.whatsapp.w4b",
+        "com.google.android.apps.messaging",
+        "com.android.mms",
+        "com.samsung.android.messaging",
+    )
+
+    fun msgPreviewEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_MSG_PREVIEW, false)
+
+    fun setMsgPreviewEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_MSG_PREVIEW, value).apply()
+    }
+
     fun weatherTemp(context: Context): Float =
         prefs(context).getFloat(KEY_W_TEMP, Float.NaN)
 

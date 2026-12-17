@@ -144,6 +144,15 @@
     <string name="chip_skip">⏭ Skip</string>
     <string name="chip_compass">🧭 Compass</string>
     <string name="chip_quick">⏱ Actions</string>
+    <!-- F63: message preview (optional, off by default) -->
+    <string name="msg_preview_name">Message preview</string>
+    <string name="msg_preview_desc">Shows the text of the latest WhatsApp or Messages right in the ring, with a reply option. Optional and off by default: it is only read on your phone — never sent anywhere, never saved to disk.</string>
+    <string name="msg_card_reply">Reply</string>
+    <string name="msg_card_open">Open</string>
+    <string name="msg_card_hint">Type a reply…</string>
+    <string name="msg_card_send">Send</string>
+    <string name="msg_card_close">Close</string>
+    <string name="msg_sent_toast">Reply sent</string>
     <string name="section_glance">At a glance</string>
     <string name="glance_intro">2–3 second flashes with useful info, without opening the app. The center returns to its usual icon by itself.</string>
     <string name="glance_clock_name">Clock &amp; alarm</string>
@@ -184,7 +193,7 @@
     <string name="ob_start">Get started!</string>
     <string name="ob_welcome_body">A ring in the corner of your screen that shows your status at a glance: battery, signal, network (Wi-Fi / 4G / 5G), music playing and the icon of the notifying app.</string>
     <string name="ob_privacy_title">Real privacy</string>
-    <string name="ob_privacy_body">Aurora has no internet permission, collects no data and never reads your notification content — only the name of the notifying app to show its icon. Your settings stay on your phone.</string>
+    <string name="ob_privacy_body">Aurora has no internet permission, collects no data and by default never reads your notification content — only the name of the notifying app to show its icon. The message preview is optional and off by default. Your settings stay on your phone.</string>
     <string name="ob_custom_title">Made for you</string>
     <string name="ob_custom_body">10 themes, sizes, animations, optional gestures, a “Do not disturb” schedule and named scenes. Everything can be changed in settings whenever you want.</string>
     <string name="ob_perms_title">Permissions, one by one</string>
