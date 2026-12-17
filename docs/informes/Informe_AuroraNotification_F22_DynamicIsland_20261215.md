@@ -329,6 +329,25 @@ Feedback del usuario: (F54) los controles de skip del mismo tamaño que el de re
 - **Nota de automatización**: la posición real del panel (centros 796/943, y=430) se midió por escaneo de píxeles verdes — mi fórmula previa no coincidía con la posición mostrada en MIUI/Pixel con la pila activa; se usó la medida empírica para los taps.
 - Estado final: sin crashes, música en **pausada**, accesibilidad enlazada, pantalla limpia (sin cuenta atrás). **Xiaomi sin probar en esta rama.** Capturas en `evidencias/F54_20261216/` (medidas) y `evidencias/F55_20261216/` (panel, contador, brújula, pila).
 
+## Adenda F56/F57/F58 — Iconos del panel, arco consumido, secuencia de ocultado y burbuja de brújula
+
+Tres piezas de feedback del usuario, todas verificadas en el Pixel:
+
+### F56 — Iconos del panel remozados + arco que se consume
+- **Panel** (`QuickActionsView` rehecho de nuevo): panel 152×62 dp con botones r=21 dp e iconos más grandes y detallados — **cronómetro** con corona + botón lateral, aro con marcas de 12 y 6, doble manecilla y punto central; **brújula** con anillo grueso, **N** y aguja norte roja / sur gris. Captura+zoom: legibles y nítidos. ✅
+- **Arco consumido** (`mediaProgressTick` + `setMediaProgress`): el arco de la burbuja de música se va acabando con la canción (posición real de `PlaybackState` + duración de `MediaMetadata` cada 800 ms; solo mientras suena y la burbuja existe, parado al pausar). **Medido**: mismos píxeles blancos en la circunferencia → **74 → 56 de 360** en 30 s con la misma pista (item 91 estable). ✅
+
+### F57 — Secuencia correcta al ocultar (bug del widget)
+- **Bug**: al ocultar (widget/No molestar/apps), el ring principal se desvanecía mientras el ring de música y la pila seguían desplegados — sin devolver el punto a su hueco.
+- **Fix**: `startAnimatedHide()` orquesta — **primero** pliega la pila y la burbuja de música (el punto vuelve, 640 ms), **después** (660 ms) el ring principal se desvanece y se retira la ventana; `overlayHiding` evita que un cambio de canción a mitad re-spawnee el ring de media; `showRingAnimated()` restaura todo al reactivar (la burbuja de música vuelve con su caída a los 600 ms). Aplicado a `applyForeground` y al tick de horarios (DND).
+- **Verificado vía broadcast real del widget** (`WIDGET_TOGGLE`): captura a los **0,42 s** → el punto del ring principal **en vuelo de vuelta a su hueco** con el ring aún entero y la pila ya retraída; a los **2,1 s** → todo oculto (ventana retirada); al reactivar → ring + burbuja de música restaurados con su animación. ✅
+
+### F58 — La brújula es ahora un punto que baja
+- Reemplaza a la versión pequeña de dentro del ring (eliminada, con su desplazamiento del centro). Al activarla: **el punto índice 0 (60°) baja** (caída gravitacional 380 ms) hasta **una burbuja propia del tamaño del ring principal** y ahí se despliega con *folding* (460 ms), con **pista + arco de acento** como la burbuja de música, y una cara de brújula grande y legible: **N** + aguja norte roja/gris que sigue el sensor real.
+- **Apilado según lo pedido**: orden vertical main → música → pila de skip → brújula (`mediaExtraPx` suma todos los slots; la ventana crece para no recortar). Se pliega a los 6 s (fade final 500 ms, el punto vuelve) o en la secuencia de ocultado F57 (el punto vuelve ANTES de que todo desaparezca).
+- **Verificado**: captura con la pila completa desplegada y la **brújula debajo, del tamaño del ring, N y aguja roja apuntando al rumbo real**; la pulsación larga en la burbuja de música alterna la pila mientras la brújula sigue ahí; la burbuja de música se consume con la canción (mismo test del arco). ✅
+- **Notas**: tocar la zona de la brújula sin ring de música activo solo consume el toque (no abre ajustes); si la música está sonando, el toque sigue siendo el de la burbuja de música. Sin crashes; música pausada; accesibilidad enlazada; Xiaomi sin probar en esta rama. Capturas en `evidencias/F58_20261216/`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

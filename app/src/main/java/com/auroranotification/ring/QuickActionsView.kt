@@ -9,11 +9,10 @@ import android.graphics.RectF
 import android.view.View
 
 /**
- * F16/F30/F55 — Mini panel que aparece al mantener pulsado el ring principal.
- * F55: solo DOS acciones — cuenta atrás y brújula — con iconos reales
- * dibujados (cronómetro con corona · brújula con aguja norte roja).
- * (Se retiraron reproducción y linterna: la música vive en su propio ring y
- * la linterna puede quedarse para una futura reaparición.)
+ * F16/F30/F55/F56 — Mini panel que aparece al mantener pulsado el ring principal.
+ * Solo DOS acciones — cuenta atrás y brújula — con iconos reales dibujados.
+ * F56: iconos agrandados y remozados (cronómetro con corona + doble manecilla
+ * y marcas; brújula con anillo, aguja norte roja y la N).
  */
 class QuickActionsView(
     context: Context,
@@ -40,7 +39,7 @@ class QuickActionsView(
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = Color.BLACK
-        strokeWidth = dp(2f)
+        strokeWidth = dp(2.4f)
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
@@ -48,62 +47,78 @@ class QuickActionsView(
         style = Paint.Style.FILL
         color = Color.rgb(239, 68, 68)
     }
+    private val nPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(dp(140f).toInt(), dp(56f).toInt())
+        setMeasuredDimension(dp(152f).toInt(), dp(62f).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        canvas.drawRoundRect(RectF(0f, 0f, w, h), dp(28f), dp(28f), bgPaint)
+        canvas.drawRoundRect(RectF(0f, 0f, w, h), dp(31f), dp(31f), bgPaint)
 
-        val c1x = w * 0.30f   // F55: cronómetro (cuenta atrás)
-        val c2x = w * 0.70f   // F55: brújula
+        val c1x = w * 0.30f   // cronómetro (cuenta atrás)
+        val c2x = w * 0.70f   // brújula
         val cy = h / 2f
-        val r = dp(18f)
+        val r = dp(21f)
         btnPaint.color = RingTheme.current.accent
         canvas.drawCircle(c1x, cy, r, btnPaint)
         canvas.drawCircle(c2x, cy, r, btnPaint)
 
-        // ---- Icono real: cronómetro (corona + aro + manecillas) ----
-        // Corona superior
+        // ---- Cronómetro (F56: más grande, con marcas) ----
+        val tR = dp(10.5f)   // radio del aro
+        // Corona superior + botón lateral
         canvas.drawRoundRect(
-            RectF(c1x - dp(2.6f), cy - dp(11.5f), c1x + dp(2.6f), cy - dp(8.2f)),
+            RectF(c1x - dp(3f), cy - dp(14.5f), c1x + dp(3f), cy - dp(11f)),
+            dp(1.4f), dp(1.4f), glyphPaint
+        )
+        canvas.drawRoundRect(
+            RectF(c1x + dp(6.5f), cy - dp(13.6f), c1x + dp(10f), cy - dp(11.4f)),
             dp(1f), dp(1f), glyphPaint
         )
         // Aro
-        canvas.drawCircle(c1x, cy + dp(1f), dp(8f), strokePaint)
-        // Manecilla del minuto + segundero
-        canvas.drawLine(c1x, cy + dp(1f), c1x, cy - dp(4.2f), strokePaint)
-        canvas.drawLine(c1x, cy + dp(1f), c1x + dp(4.4f), cy + dp(3.4f), strokePaint)
-        // Punto central
-        canvas.drawCircle(c1x, cy + dp(1f), dp(1.4f), glyphPaint)
-        // Marca de las 12
-        canvas.drawLine(c1x, cy - dp(6.2f), c1x, cy - dp(4.4f), strokePaint)
+        canvas.drawCircle(c1x, cy + dp(1.5f), tR, strokePaint)
+        // Marcas de las 12 y las 6
+        canvas.drawLine(c1x, cy + dp(1.5f) - tR + dp(1f), c1x, cy + dp(1.5f) - tR + dp(3.2f), strokePaint)
+        canvas.drawLine(c1x, cy + dp(1.5f) + tR - dp(1f), c1x, cy + dp(1.5f) + tR - dp(3.2f), strokePaint)
+        // Doble manecilla
+        canvas.drawLine(c1x, cy + dp(1.5f), c1x, cy - dp(5f), strokePaint)
+        canvas.drawLine(c1x, cy + dp(1.5f), c1x + dp(5.6f), cy + dp(4.4f), strokePaint)
+        // Centro
+        canvas.drawCircle(c1x, cy + dp(1.5f), dp(1.7f), glyphPaint)
 
-        // ---- Icono real: brújula (aro + aguja norte roja / sur negra) ----
-        val ccx = c2x
-        val ccy = cy + dp(1f)
-        canvas.drawCircle(ccx, ccy, dp(8f), strokePaint)
-        // Aguja sur (negra, detrás)
+        // ---- Brújula (F56: anillo grueso, N y aguja) ----
+        val bx = c2x
+        val by = cy + dp(1.5f)
+        canvas.drawCircle(bx, by, tR, strokePaint)
+        // Aguja sur (gris, detrás)
         val south = Path().apply {
-            moveTo(ccx, ccy + dp(6.2f))
-            lineTo(ccx + dp(2.6f), ccy - dp(1.2f))
-            lineTo(ccx - dp(2.6f), ccy - dp(1.2f))
+            moveTo(bx, by + tR * 0.78f)
+            lineTo(bx + dp(3.4f), by - dp(1.6f))
+            lineTo(bx - dp(3.4f), by - dp(1.6f))
             close()
         }
+        glyphPaint.color = Color.argb(255, 120, 130, 145)
         canvas.drawPath(south, glyphPaint)
-        // Aguja norte (roja, encima)
+        glyphPaint.color = Color.BLACK
+        // Aguja norte (roja)
         val north = Path().apply {
-            moveTo(ccx, ccy - dp(6.2f))
-            lineTo(ccx + dp(2.6f), ccy + dp(1.2f))
-            lineTo(ccx - dp(2.6f), ccy + dp(1.2f))
+            moveTo(bx, by - tR * 0.78f)
+            lineTo(bx + dp(3.4f), by + dp(1.6f))
+            lineTo(bx - dp(3.4f), by + dp(1.6f))
             close()
         }
         canvas.drawPath(north, needleNorth)
         // Eje
-        canvas.drawCircle(ccx, ccy, dp(1.2f), glyphPaint)
+        canvas.drawCircle(bx, by, dp(1.5f), glyphPaint)
+        // Letra N
+        nPaint.textSize = dp(5.6f)
+        canvas.drawText("N", bx, by - tR + dp(5.4f), nPaint)
     }
 
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {

@@ -75,6 +75,23 @@ class RingOverlayService : Service() {
         ringView?.hideMediaRing()
     }
 
+    // F56: el arco del ring de media se consume con la canción (ticker 800 ms)
+    private val mediaProgressTick = object : Runnable {
+        override fun run() {
+            if (!musicPlaying || !mediaRingShown) return
+            val ctrl = mediaController() ?: return
+            val st = ctrl.playbackState ?: return
+            val dur = runCatching {
+                ctrl.metadata?.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+            }.getOrDefault(0L)
+            val pr = if (dur > 0) {
+                (st.position.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+            } else -1f
+            ringView?.setMediaProgress(pr)
+            mainHandler.postDelayed(this, 800L)
+        }
+    }
+
     private val countdownRunnable = object : Runnable {
         override fun run() {
             if (SystemClock.uptimeMillis() < countdownEndAt) {
@@ -197,6 +214,7 @@ class RingOverlayService : Service() {
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(mediaHideRunnable)   // F51
         mainHandler.removeCallbacks(compassSensorStop)   // F55
+        mainHandler.removeCallbacks(mediaProgressTick)   // F56
         stopCompassSensor()
         mainHandler.removeCallbacks(scheduleTick)
         displayListener?.let {
@@ -545,7 +563,8 @@ class RingOverlayService : Service() {
         // a los 60 s de estar parado (reaparece cuando vuelva a sonar).
         if (musicPlaying) {
             mainHandler.removeCallbacks(mediaHideRunnable)
-            if (!mediaRingShown) {
+            // F57: si la superposición se está ocultando con animación, no re-spawnear
+            if (!mediaRingShown && !overlayHiding) {
                 mediaRingShown = true
                 ringView?.showMediaRing()
                 applyRingPosition()   // F51: re-clamp con la ventana más alta
@@ -554,6 +573,10 @@ class RingOverlayService : Service() {
             mainHandler.removeCallbacks(mediaHideRunnable)
             mainHandler.postDelayed(mediaHideRunnable, 60_000L)
         }
+        // F56: el arco consume con la canción mientras suena (para al pausar);
+        // F57: mientras se oculta con animación no se re-spawnea nada
+        mainHandler.removeCallbacks(mediaProgressTick)
+        if (musicPlaying && mediaRingShown && !overlayHiding) mainHandler.post(mediaProgressTick)
         publish()
     }
 
@@ -599,6 +622,60 @@ class RingOverlayService : Service() {
      */
     private var currentForegroundPkg: String = ""
 
+    // ---------- F57: ocultar/mostrar con la secuencia completa ----------
+    // Al ocultar (widget, No molestar, apps elegidas…): primero se pliegan la
+    // pila de skip y el ring de media (el punto vuelve a su hueco) y SOLO
+    // después el ring principal se desvanece y se retira la ventana.
+    private var overlayHiding = false
+
+    private val pendingMainHide = Runnable {
+        overlayHiding = false
+        ringView?.setRingVisible(false, animated = true) { detachWindow() }
+    }
+
+    private fun startAnimatedHide() {
+        if (overlayHiding) return
+        mainHandler.removeCallbacks(pendingMainHide)
+        val view = ringView ?: return
+        var retracted = false
+        if (view.mediaActive) {
+            retracted = true
+            overlayHiding = true
+            mediaRingShown = false
+            mainHandler.removeCallbacks(mediaHideRunnable)
+            mainHandler.removeCallbacks(mediaProgressTick)
+            view.hideMediaRing(animated = true)   // retracta también la pila (F53)
+        }
+        // F58: la burbuja de brújula también se pliega (el punto vuelve) antes de apagar
+        if (view.compassShowing()) {
+            retracted = true
+            overlayHiding = true
+            view.hideCompass(animated = true)
+        }
+        if (retracted) {
+            mainHandler.postDelayed(pendingMainHide, 660)   // pliegue 640 + holgura
+        } else {
+            pendingMainHide.run()
+        }
+    }
+
+    private fun showRingAnimated() {
+        mainHandler.removeCallbacks(pendingMainHide)
+        overlayHiding = false
+        val view = ringView ?: return
+        ensureWindowAttached()
+        view.setRingVisible(true, animated = true)
+        // F57: si la música sigue sonando, el ring de media vuelve con su caída
+        if (musicPlaying && !mediaRingShown) {
+            mediaRingShown = true
+            mainHandler.postDelayed({ ringView?.showMediaRing() }, 600)
+        }
+        if (musicPlaying && mediaRingShown) {
+            mainHandler.removeCallbacks(mediaProgressTick)
+            mainHandler.post(mediaProgressTick)
+        }
+    }
+
     private fun applyForeground(pkg: String) {
         currentForegroundPkg = pkg
         val hide = RingSettings.userHidden(this) ||
@@ -606,13 +683,9 @@ class RingOverlayService : Service() {
             RingSettings.inDndWindow(this) ||
             (RingSettings.autoHideEnabled(this) && RingSettings.hiddenApps(this).contains(pkg))
         if (hide) {
-            ringView?.setRingVisible(false, animated = true) {
-                detachWindow()
-            }
+            startAnimatedHide()
         } else {
-            val view = ringView ?: return
-            ensureWindowAttached()
-            view.setRingVisible(true, animated = true)
+            showRingAnimated()
         }
     }
 
@@ -628,11 +701,10 @@ class RingOverlayService : Service() {
                 RingSettings.hiddenApps(this@RingOverlayService).contains(currentForegroundPkg)
             if (hideForUser || hideForDnd || hideForApp) {
                 if (windowAttached) {
-                    ringView?.setRingVisible(false, animated = true) { detachWindow() }
+                    startAnimatedHide()
                 }
             } else if (!windowAttached) {
-                ensureWindowAttached()
-                ringView?.setRingVisible(true, animated = true)
+                showRingAnimated()
             }
         }
     }

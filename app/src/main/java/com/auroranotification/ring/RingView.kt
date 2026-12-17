@@ -126,16 +126,20 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** Altura extra que aporta el ring de media (para el clamp de posición). */
+    /** Altura extra bajo el ring principal (música, pila y brújula) — clamp y medida. */
     fun mediaExtraPx(): Float {
-        if (!mediaActive) return 0f
-        val base = dp(10f) + ringSizePx * 0.56f
-        // F54: la pila de controles (2 círculos del tamaño del de reproducción)
-        // con margen para el borde — mientras sea visible
-        val skipRow = if (skipRevealed || skipDrop > 0f) {
-            dp(18f) + 4f * skipCtrlRadius()
-        } else 0f
-        return base + skipRow
+        var extra = 0f
+        if (mediaActive) {
+            extra += dp(10f) + ringSizePx * 0.56f
+            // F54: la pila de controles (2 círculos del tamaño del de reproducción)
+            // con margen para el borde — mientras sea visible
+            if (skipRevealed || skipDrop > 0f) {
+                extra += dp(18f) + 4f * skipCtrlRadius()
+            }
+        }
+        // F58: burbuja de brújula del tamaño del ring principal
+        if (compassBubble) extra += dp(10f) + ringSizePx
+        return extra
     }
 
     /**
@@ -236,7 +240,16 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** F51: icono del ring de media — ▶ mientras reproduce, ⏸ al pausar (morph 280 ms). */
+    /** F56: progreso de la canción (0..1) — el arco del ring de media se "consume". */
+    private var mediaProgress = -1f
+
+    fun setMediaProgress(p: Float) {
+        if (p == mediaProgress) return
+        mediaProgress = p
+        if (mediaActive) invalidate()
+    }
+
+    /** Icono del ring de media (morph 280 ms). */
     private fun setMediaPlayingIcon(playing: Boolean) {
         // F52: icono convencional — ⏸ mientras suena, ▶ cuando está parado
         val showsPlay = !playing
@@ -336,69 +349,206 @@ class RingView(context: Context) : View(context) {
         return 0
     }
 
-    // ---------- F55: brújula dentro del ring (al lado del contador) ----------
+    // ---------- F58: brújula en su propia burbuja (tamaño del ring principal) ----------
     private var compassUntil = 0L
     private var compassHeading = 0f   // grados 0..360 (norte magnético)
+    private var compassBubble = false // el slot de brújula existe (la ventana crece)
+    private var compassAppear = 0f    // 0..1 despliegue de la burbuja
+    private var compassDrop = 0f      // 0..1 caída del punto (índice 0)
+    private var compassPointOut = false
+    private var compassAnimator: ValueAnimator? = null
     private val compassTicker = object : Runnable {
         override fun run() {
             if (SystemClock.uptimeMillis() < compassUntil) {
                 invalidate()
                 postDelayed(this, 50)
+            } else if (compassBubble) {
+                hideCompass(animated = true)   // se pliega a los 6 s
             }
         }
     }
 
-    /** Muestra la brújula dentro del ring durante [durationMs] (al lado del contador si hay). */
+    /** F58: la brújula baja desde el punto 0 del ring y se despliega en su
+     *  burbuja (Ø del ring principal). Si ya está visible, solo extiende el tiempo. */
     fun showCompass(durationMs: Long = 6000L) {
         compassUntil = SystemClock.uptimeMillis() + durationMs
         removeCallbacks(compassTicker)
         post(compassTicker)
-        invalidate()
+        if (compassBubble) {
+            invalidate()
+            return
+        }
+        compassBubble = true
+        requestLayout()
+        compassAnimator?.cancel()
+        compassAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 840
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.45f) {
+                    val u = t / 0.45f
+                    compassDrop = u * u
+                    compassAppear = 0f
+                } else {
+                    compassDrop = 1f
+                    val u = (t - 0.45f) / 0.55f
+                    compassAppear = 1f - (1f - u) * (1f - u)
+                }
+                compassPointOut = true
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    compassDrop = 1f
+                    compassAppear = 1f
+                    invalidate()
+                }
+            })
+            start()
+        }
     }
 
-    /** Rumbo del sensor (0 = norte magnético). Solo repinta si está visible. */
+    /** F58: la burbuja se pliega y el punto vuelve a su hueco (o reset instantáneo). */
+    fun hideCompass(animated: Boolean = true) {
+        if (!compassBubble) return
+        removeCallbacks(compassTicker)
+        compassAnimator?.cancel()
+        if (!animated) {
+            compassBubble = false
+            compassAppear = 0f
+            compassDrop = 0f
+            compassPointOut = false
+            requestLayout()
+            invalidate()
+            return
+        }
+        compassAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 640
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.55f) {
+                    val u = t / 0.55f
+                    compassAppear = 1f - u * u
+                } else {
+                    compassAppear = 0f
+                    val u = (t - 0.55f) / 0.45f
+                    val s = u * u * (3f - 2f * u)
+                    compassDrop = 1f - s
+                }
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    compassBubble = false
+                    compassAppear = 0f
+                    compassDrop = 0f
+                    compassPointOut = false
+                    requestLayout()
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
+    fun compassShowing(): Boolean = compassBubble
+
+    /** Rumbo del sensor (0 = norte magnético). Solo repinta si la burbuja está visible. */
     fun setCompassHeading(deg: Float) {
         compassHeading = deg
-        if (compassActiveNow()) invalidate()
+        if (compassBubble) invalidate()
     }
 
-    private fun compassActiveNow(): Boolean = SystemClock.uptimeMillis() < compassUntil
-
-    /** Compás de bolsillo: aro + aguja norte roja que apunta al rumbo del sensor. */
-    private fun drawCompass(canvas: Canvas, cx: Float, cy: Float, alpha: Float, appear: Float) {
-        val rc = dp(6.5f)
-        val a = alpha * appear
-        if (a <= 0.01f) return
-        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = dp(1.4f)
-            color = withAlpha(RingTheme.current.glyph.let { adaptColor(it) }, a)
+    /** F58: burbuja de brújula — el punto 0 baja y se despliega en un círculo
+     *  del tamaño del ring principal, apilado debajo de música y skip si existen. */
+    private fun drawCompassLayer(canvas: Canvas) {
+        if (!compassBubble) return
+        val t = RingTheme.current
+        val msz = ringSizePx * 0.56f
+        val cx = ringSizePx / 2f
+        var baseY = ringSizePx
+        if (mediaActive) {
+            baseY += dp(10f) + msz
+            if (skipRevealed || skipDrop > 0f) baseY += dp(18f) + 4f * skipCtrlRadius()
         }
-        canvas.drawCircle(cx, cy, rc, ring)
+        val cy = baseY + dp(10f) + ringSizePx / 2f
+
+        // Gota desde el punto índice 0 (60°) — solo durante la caída
+        if (compassPointOut && compassDrop < 1f && compassAppear <= 0.01f) {
+            val stroke = ringSizePx * strokeRatio
+            val arcR = ringSizePx / 2f - stroke / 2f
+            val rad = Math.toRadians(60.0)
+            val sx = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
+            val sy = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+            val x = sx + (cx - sx) * compassDrop
+            val y = sy + (cy - sy) * compassDrop
+            dotPaint.color = adaptColor(t.dotOn)
+            canvas.drawCircle(x, y, ringSizePx * 0.04375f, dotPaint)
+        }
+
+        if (compassAppear > 0.01f) {
+            val ma = compassAppear
+            val sweepIn = min(1f, ma / 0.75f)
+            val scale = 0.85f + 0.15f * sweepIn
+            val ringAlpha = min(1f, ma * 1.5f)
+            val faceA = ((ma - 0.5f) / 0.5f).coerceIn(0f, 1f)
+            val leftMs = compassUntil - SystemClock.uptimeMillis()
+            val fade = (leftMs / 500f).coerceIn(0f, 1f)
+            val alphaAll = ringAlpha * fade
+            val stroke = ringSizePx * strokeRatio
+            val r = ringSizePx / 2f - stroke / 2f
+            val rect = RectF(cx - r, cy - r, cx + r, cy + r)
+            canvas.save()
+            canvas.translate(cx, cy)
+            canvas.scale(scale, scale)
+            canvas.translate(-cx, -cy)
+            // Pista + arco de acento (misma identidad que la burbuja de música)
+            trackPaint.strokeWidth = stroke
+            trackPaint.color = withAlpha(adaptColor(t.batteryTrack), alphaAll)
+            canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
+            batteryPaint.strokeWidth = stroke
+            batteryPaint.color = withAlpha(adaptColor(t.dotOn), alphaAll)
+            canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
+            // Cara de brújula grande y legible
+            if (faceA > 0.01f) drawCompassFace(canvas, cx, cy, r, faceA * fade)
+            canvas.restore()
+        }
+    }
+
+    /** Cara de brújula: N arriba + aguja norte roja / sur gris siguiendo el sensor. */
+    private fun drawCompassFace(canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float) {
+        val glyph = adaptColor(RingTheme.current.glyph)
+        // Letra N
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.textSize = r * 0.30f
+        textPaint.color = withAlpha(glyph, alpha)
+        canvas.drawText("N", cx, cy - r * 0.58f, textPaint)
+        // Aguja
         canvas.save()
         canvas.translate(cx, cy)
         canvas.rotate(-compassHeading)
-        // Aguja sur (gris, detrás)
+        val nh = r * 0.46f
+        val nw = r * 0.16f
         val south = Path().apply {
-            moveTo(0f, rc * 0.92f)
-            lineTo(rc * 0.40f, -rc * 0.16f)
-            lineTo(-rc * 0.40f, -rc * 0.16f)
+            moveTo(0f, nh)
+            lineTo(nw, -nh * 0.26f)
+            lineTo(-nw, -nh * 0.26f)
             close()
         }
-        fillPaint.color = withAlpha(Color.rgb(150, 160, 175), a)
+        fillPaint.color = withAlpha(Color.rgb(150, 160, 175), alpha)
         canvas.drawPath(south, fillPaint)
-        // Aguja norte (roja, encima)
         val north = Path().apply {
-            moveTo(0f, -rc * 0.92f)
-            lineTo(rc * 0.40f, rc * 0.16f)
-            lineTo(-rc * 0.40f, rc * 0.16f)
+            moveTo(0f, -nh)
+            lineTo(nw, nh * 0.26f)
+            lineTo(-nw, nh * 0.26f)
             close()
         }
-        fillPaint.color = withAlpha(Color.rgb(239, 68, 68), a)
+        fillPaint.color = withAlpha(Color.rgb(239, 68, 68), alpha)
         canvas.drawPath(north, fillPaint)
-        // Eje
-        fillPaint.color = withAlpha(RingTheme.current.glyph.let { adaptColor(it) }, a)
-        canvas.drawCircle(0f, 0f, dp(1.1f), fillPaint)
+        fillPaint.color = withAlpha(glyph, alpha)
+        canvas.drawCircle(0f, 0f, r * 0.07f, fillPaint)
         canvas.restore()
     }
 
@@ -427,10 +577,10 @@ class RingView(context: Context) : View(context) {
         // al empezarlo sobre el ring de preview.
         if (onTap == null && onLongPress == null && onMediaTap == null && onSkip == null) return super.onTouchEvent(event)
         // F51/F52/F53: la zona inferior de la ventana pertenece al ring de
-        // multimedia y su pila de controles:
-        // - Táp corto en el ring: play/pausa.  - Pulsación larga: muestra/oculta
-        //   la pila (adelantar/arriba, atrasar/abajo).  - Táp sobre un control: salta.
-        if (mediaActive && event.y >= ringSizePx - dp(6f)) {
+        // multimedia y su pila de controles (F58: o a la burbuja de brújula,
+        // que se consume sin acciones si no hay ring de media):
+        if (event.y >= ringSizePx - dp(6f) && (mediaActive || compassBubble)) {
+            if (!mediaActive) return true   // F58: solo brújula abajo → no tocar
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
                     val ctrl = skipHitTest(event.x, event.y)
@@ -807,9 +957,11 @@ class RingView(context: Context) : View(context) {
         val dotR = ringSizePx * 0.04375f
         for (i in 0 until 4) {
             // F51: el punto 2 es el que "baja" a formar el ring de multimedia;
-            // F52: al mantener pulsado, los puntos 1 y 3 también bajan (skip)
+            // F52: al mantener pulsado, los puntos 1 y 3 también bajan (skip);
+            // F58: el punto 0 baja para formar la burbuja de la brújula
             if (dotTraveling && i == 2) continue
             if (skipRevealed && (i == 1 || i == 3)) continue
+            if (compassPointOut && i == 0) continue
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
@@ -861,17 +1013,13 @@ class RingView(context: Context) : View(context) {
 
         // 4. Centro con animación de transformación
         drawCenter(canvas, c, c, iconAlpha)
-        // F55: brújula al lado del centro (se desvanece en los últimos 500 ms)
-        if (compassActiveNow()) {
-            val leftMs = compassUntil - SystemClock.uptimeMillis()
-            val ca = (leftMs / 500f).coerceIn(0f, 1f)
-            drawCompass(canvas, c - dp(10f), c, ca, appear)
-        }
 
         canvas.restore()
 
-        // F51: gota que baja desde el punto + ring de multimedia
+        // F51/F58: gota que baja desde el punto + ring de multimedia
         drawMediaLayer(canvas)
+        // F58: burbuja de brújula (tamaño del ring principal, debajo de todo)
+        drawCompassLayer(canvas)
     }
 
     /**
@@ -917,10 +1065,13 @@ class RingView(context: Context) : View(context) {
             trackPaint.strokeWidth = stroke
             trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
             canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
-            // Arco de acento completo (identidad multimedia)
+            // Arco de acento completo — F56: se va consumiendo con la canción
             batteryPaint.strokeWidth = stroke
             batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
-            canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
+            val drainSweep = if (mediaProgress in 0f..1f) {
+                360f * (1f - mediaProgress)
+            } else 360f
+            canvas.drawArc(rect, -90f, drainSweep * sweepIn, false, batteryPaint)
             // Icono ▶/⏸ con morph de280 ms
             if (iconAlpha > 0.01f) drawMediaIcon(canvas, mcx, mcy, msz, iconAlpha)
             canvas.restore()
@@ -1072,10 +1223,6 @@ class RingView(context: Context) : View(context) {
     private fun drawCenter(canvas: Canvas, cx: Float, cy: Float, iconAlpha: Float) {
         if (iconAlpha <= 0.01f) return
         val k = ringSizePx / baseBoxPx * glyphScaleFactor * (0.85f + 0.15f * iconAlpha)
-        // F55: con la brújula visible, el contenido central se corre a la derecha
-        val shift = if (compassActiveNow()) dp(8f) else 0f
-        canvas.save()
-        canvas.translate(shift, 0f)
         previousContent?.let { prev ->
             val alpha = (1f - transition) * iconAlpha
             if (alpha > 0.01f) {
@@ -1083,7 +1230,6 @@ class RingView(context: Context) : View(context) {
             }
         }
         drawGlyph(canvas, cx, cy, k * (0.75f + 0.25f * transition), transition * iconAlpha, currentContent)
-        canvas.restore()
         if (transition >= 1f) previousContent = null
     }
 
