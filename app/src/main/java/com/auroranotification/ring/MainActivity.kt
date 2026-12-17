@@ -1380,7 +1380,16 @@ class MainActivity : Activity() {
     // ---------- F62: chips y demo de la vista previa ----------
 
     private fun syncPreviewChips() {
-        previewChips.forEach { (btn, sel) -> styleChip(btn, sel()) }
+        // F62: solo se repinta el chip si su estado CAMBIÓ — re-estilar cada
+        // segundo dejaba la UI en invalidación continua (uiautomator: «could
+        // not get idle state») sin ninguna razón.
+        previewChips.forEach { (btn, sel) ->
+            val s = sel()
+            if (btn.tag != s) {
+                btn.tag = s
+                styleChip(btn, s)
+            }
+        }
     }
 
     private fun togglePreviewMedia() {
