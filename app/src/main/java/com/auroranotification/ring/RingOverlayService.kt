@@ -1018,7 +1018,8 @@ class RingOverlayService : Service() {
             y = (ringParams?.y ?: dp(10)) + ring.ringSizePx.toInt() +
                 ring.mediaExtraPx().toInt() + dp(8)
         }
-        runCatching { windowManager.addView(root, params) }
+        val addRes = runCatching { windowManager.addView(root, params) }
+        if (addRes.isFailure) android.util.Log.e("AuroraDbg", "CARD addView FAIL", addRes.exceptionOrNull())
         msgBox = root
         msgBoxParams = params
         // F63c: al abrir la tarjeta, la burbuja 💬 se pliega (la tarjeta la
@@ -1030,21 +1031,27 @@ class RingOverlayService : Service() {
 
     private fun hideMessageBox() {
         mainHandler.removeCallbacks(msgBoxAutoClose)
-        msgBox?.let { box ->
-            runCatching {
-                msgBoxParams?.let { p ->
-                    if (p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0) {
-                        p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        windowManager.updateViewLayout(box, p)
-                    }
-                }
-                val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-                imm.hideSoftInputFromWindow(box.windowToken, 0)
-                windowManager.removeView(box)
-            }
-        }
+        val box = msgBox
+        val params = msgBoxParams
         msgBox = null
         msgBoxParams = null
+        if (box != null) {
+            // F63d: cada operación por separado — si una falla, las demás
+            // siguen ejecutándose y la ventana SIEMPRE se retira.
+            runCatching {
+                if (params != null &&
+                    params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0
+                ) {
+                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    windowManager.updateViewLayout(box, params)
+                }
+            }
+            runCatching {
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.hideSoftInputFromWindow(box.windowToken, 0)
+            }
+            runCatching { windowManager.removeView(box) }
+        }
     }
 
     /** Respuesta inline: se rellena el RemoteInput de la acción de la app. */

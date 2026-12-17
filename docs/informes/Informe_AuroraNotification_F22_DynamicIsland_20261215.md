@@ -422,6 +422,11 @@ Feedback del usuario: cuando llega un WhatsApp/Mensaje, «que uno de los puntos 
 - Al tocar el punto 💬, además de abrirse la tarjeta, **la burbuja se pliega** con su animación de640 ms: la tarjeta nace justo donde estaba la burbuja (los parámetros se calculan con su slot antes de plegarla) y el punto vuelve a su hueco del ring.
 - **Verificado en Pixel**: interior de la burbuja **147 → 1 de luminancia** tras el toque (icono+anillo fuera) con la tarjeta presente en la misma captura (1068 px de acento verde +47k de fondo de tarjeta); el árbol de `uiautomator` no siempre incluye la ventana overlay (flakiedad conocida), por lo que la validación fue por píxeles. Capturas `19_oc1.png` / `19_oc2.png`.
 
+### F63d — «Abrir» retira la ventana + diagnóstico de los tests (feedback del usuario)
+
+- El botón **Abrir** ya cerraba la tarjeta (`openMessageApp()` + `hideMessageBox()`), pero `hideMessageBox` tenía un `runCatching` único: si fallaba el `updateViewLayout`, **`removeView` se saltaba y la ventana quedaba zombie**. Reescrito con un `runCatching` por operación (restaurar foco, ocultar teclado, retirar vista): **la ventana se retira siempre**. Se añadió además log de error si `addView` de la tarjeta fallara (nunca se deja una excepción tragada en silencio).
+- **Diagnóstico de los tests fallidos de la sesión**: todos los intentos de probar «Abrir» usaban `cmd notification post -c 'activity …'` y **el post fallaba por permisos** (`getIntentSender() … not allowed to send as package android`) — el shell no puede crear PendingIntents como «android». Sin `-c` el post funciona y toda la cadena (punto → toque → tarjeta → auto-cierre a60 s con `hideMessageBox` verificado) queda comprobada: **3 ventanas** (ring + activity + tarjeta) al abrir, **2** tras el cierre. La ventana de la tarjeta con su `ImageView` de icono existe y se retira sola; la validación visual directa del botón «Abrir» queda —junto a Reply— para la **prueba manual con WhatsApp real** (el shell no puede generar notificaciones con `contentIntent`).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
