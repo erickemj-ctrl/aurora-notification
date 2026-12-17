@@ -130,7 +130,7 @@ class RingView(context: Context) : View(context) {
     fun mediaExtraPx(): Float {
         var extra = 0f
         if (mediaActive) {
-            extra += dp(10f) + ringSizePx * 0.56f
+            extra += dp(10f) + mediaBubbleSize()
             // F54: la pila de controles (2 círculos del tamaño del de reproducción)
             // con margen para el borde — mientras sea visible
             if (skipRevealed || skipDrop > 0f) {
@@ -320,16 +320,19 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** F54: radio del control de skip — MISMO diámetro exterior que el ring de
-     *  reproducción (Ø = msz, descontando la mitad del borde). */
+    /** F59: Ø de la burbuja de música — el original ×1,25 (0,56 → 0,70 del ring). */
+    private fun mediaBubbleSize(): Float = ringSizePx * 0.70f
+
+    /** F54/F59: radio del control de skip — MISMO diámetro exterior que el ring de
+     *  reproducción (descontando la mitad del borde). */
     private fun skipCtrlRadius(): Float {
-        val msz = ringSizePx * 0.56f
+        val msz = mediaBubbleSize()
         return msz * 0.5f - msz * 0.07f / 2f
     }
 
     /** F53: pila vertical de controles — (adelantar, atrasar) bajo el ring de media. */
     private fun skipTargets(): Pair<Pair<Float, Float>, Pair<Float, Float>> {
-        val msz = ringSizePx * 0.56f
+        val msz = mediaBubbleSize()
         val mcx = ringSizePx / 2f
         val mcy = ringSizePx + dp(10f) + msz / 2f
         val ctrlR = skipCtrlRadius()
@@ -466,7 +469,7 @@ class RingView(context: Context) : View(context) {
     private fun drawCompassLayer(canvas: Canvas) {
         if (!compassBubble) return
         val t = RingTheme.current
-        val msz = ringSizePx * 0.56f
+        val msz = mediaBubbleSize()   // F59: slot de música (×1,25)
         val cx = ringSizePx / 2f
         var baseY = ringSizePx
         if (mediaActive) {
@@ -1031,7 +1034,7 @@ class RingView(context: Context) : View(context) {
     private fun drawMediaLayer(canvas: Canvas) {
         if (!dotTraveling && mediaAppear <= 0.01f) return
         val t = RingTheme.current
-        val msz = ringSizePx * 0.56f
+        val msz = mediaBubbleSize()   // F59: ×1,25
         val mcx = ringSizePx / 2f
         val mcy = ringSizePx + dp(10f) + msz / 2f
 
@@ -1106,12 +1109,12 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** F53/F55: icono doble de salto de pista (adelantar = triángulos a la derecha),
-     *  con los glifos al 125 % del tamaño F53. */
+    /** F59: icono doble de salto de pista (adelantar = triángulos a la derecha),
+     *  proporción original sobre el círculo ya agrandado. */
     private fun drawSkipGlyph(
         canvas: Canvas, cx: Float, cy: Float, r: Float, forward: Boolean, alpha: Float
     ) {
-        val s = r * 0.50f
+        val s = r * 0.40f
         val w = 1.2f * s
         val gap = 0.08f * r
         val x0 = -(w * 2f + gap) / 2f
@@ -1142,22 +1145,22 @@ class RingView(context: Context) : View(context) {
         val tp = mediaIconTransition
         fun shape(isPlay: Boolean) {
             if (isPlay) {
-                // F55: glifo ×1,25 sobre la versión F51
+                // F59: proporción original (el 25 % era para el círculo, no el glifo)
                 val path = Path()
-                path.moveTo(-0.1875f * msz, -0.2875f * msz)
-                path.lineTo(0.30f * msz, 0f)
-                path.lineTo(-0.1875f * msz, 0.2875f * msz)
+                path.moveTo(-0.15f * msz, -0.23f * msz)
+                path.lineTo(0.24f * msz, 0f)
+                path.lineTo(-0.15f * msz, 0.23f * msz)
                 path.close()
                 canvas.drawPath(path, fillPaint)
             } else {
-                val w = 0.14375f * msz
-                val h = 0.575f * msz
+                val w = 0.115f * msz
+                val h = 0.46f * msz
                 canvas.drawRoundRect(
-                    RectF(-0.2625f * msz, -h / 2, -0.2625f * msz + w, h / 2),
+                    RectF(-0.21f * msz, -h / 2, -0.21f * msz + w, h / 2),
                     w / 2, w / 2, fillPaint
                 )
                 canvas.drawRoundRect(
-                    RectF(0.11875f * msz, -h / 2, 0.11875f * msz + w, h / 2),
+                    RectF(0.095f * msz, -h / 2, 0.095f * msz + w, h / 2),
                     w / 2, w / 2, fillPaint
                 )
             }

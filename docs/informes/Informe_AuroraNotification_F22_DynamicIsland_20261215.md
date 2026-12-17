@@ -348,6 +348,15 @@ Tres piezas de feedback del usuario, todas verificadas en el Pixel:
 - **Verificado**: captura con la pila completa desplegada y la **brújula debajo, del tamaño del ring, N y aguja roja apuntando al rumbo real**; la pulsación larga en la burbuja de música alterna la pila mientras la brújula sigue ahí; la burbuja de música se consume con la canción (mismo test del arco). ✅
 - **Notas**: tocar la zona de la brújula sin ring de música activo solo consume el toque (no abre ajustes); si la música está sonando, el toque sigue siendo el de la burbuja de música. Sin crashes; música pausada; accesibilidad enlazada; Xiaomi sin probar en esta rama. Capturas en `evidencias/F58_20261216/`.
 
+## Adenda F59 — Corrección: el ×1,25 era de los CÍRCULOS, no de los glifos
+
+Feedback del usuario: cuando pidió «25 % más grande» en los controladores de música se refería al **círculo**, no a los iconos dentro — con los glifos agrandados se veían desproporcionados; además pide que los iconos queden **justo en el centro** de la burbuja.
+
+- **Círculos ×1,25**: nueva `mediaBubbleSize()` = **0,70 × ringSize** (el original 0,56 ×1,25) aplicado a la burbuja de música, a los controles de skip (`skipCtrlRadius` sigue igualando su Ø) y a todos los slots (altura de ventana, posición de la pila, apilado de la brújula). Medido en el Pixel: **Ø 71-72 px** (antes 57), centros (947,377)/(949,467) — exactamente los predichos por la geometría.
+- **Glifos restaurados** a su proporción original F51/F53 (se revierte el ×1,25 de F55): ▶/⏸ y ▶▶/◀◀ proporcionados dentro del círculo grande. Verificado en zoom: **iconos perfectamente centrados** en las tres burbujas y proporción armónica — hasta se aprecia el arco consumiéndose en el ⏸.
+- **Re-verificación del salto** con el hit-test nuevo: tap en ⏭ (947,377) → la pista avanzó (posición 230 → 74 con cambio de item). ✅
+- Sin crashes, música pausada, accesibilidad enlazada. Capturas en `evidencias/F59_20261216/`. Xiaomi sigue sin probar en la rama de multimedia.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
