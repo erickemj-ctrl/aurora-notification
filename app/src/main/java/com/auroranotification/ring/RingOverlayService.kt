@@ -196,6 +196,8 @@ class RingOverlayService : Service() {
         mainHandler.removeCallbacks(countdownRunnable)
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(mediaHideRunnable)   // F51
+        mainHandler.removeCallbacks(compassSensorStop)   // F55
+        stopCompassSensor()
         mainHandler.removeCallbacks(scheduleTick)
         displayListener?.let {
             getSystemService(DisplayManager::class.java).unregisterDisplayListener(it)
@@ -642,17 +644,11 @@ class RingOverlayService : Service() {
 
     private fun showQuickActions() {
         if (quickView != null) return
-        val playing = trackedControllers.any {
-            it.playbackState?.state == PlaybackState.STATE_PLAYING
-        }
+        // F55: solo cuenta atrás + brújula (la música vive en su propio ring)
         val v = QuickActionsView(
             this,
-            isPlaying = {
-                trackedControllers.any { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            },
-            onMedia = { haptic(); toggleMedia() },
-            onTorch = { haptic(); toggleTorch() },
             onCountdown = { haptic(); startCountdown(RingSettings.countdownMinutes(this)) },
+            onCompass = { haptic(); showCompass() },
             onClose = { hideQuickActions() }
         )
         val params = WindowManager.LayoutParams(
@@ -669,7 +665,6 @@ class RingOverlayService : Service() {
         }
         runCatching { windowManager.addView(v, params) }
         quickView = v
-        if (!playing) { /* sin reproducción: el botón de medios queda inactivo pero visible */ }
         // auto-cierre a los 6 s
         mainHandler.postDelayed({ hideQuickActions() }, 6000L)
     }
@@ -693,6 +688,50 @@ class RingOverlayService : Service() {
                 ctrl?.transportControls?.play()
             }
         }
+    }
+
+    // ---------- F55: brújula (sensor de rotación mientras se muestra) ----------
+    private var compassSensor: android.hardware.SensorManager? = null
+    private var compassListener: android.hardware.SensorEventListener? = null
+
+    private val compassSensorStop = Runnable { stopCompassSensor() }
+
+    /** Muestra la brújula dentro del ring (6 s) y escucha el sensor solo ese rato. */
+    private fun showCompass() {
+        val view = ringView ?: return
+        view.showCompass(6000L)
+        startCompassSensor()
+        mainHandler.removeCallbacks(compassSensorStop)
+        mainHandler.postDelayed(compassSensorStop, 6500L)
+    }
+
+    private fun startCompassSensor() {
+        if (compassListener != null) return
+        val sm = compassSensor
+            ?: (getSystemService(android.hardware.SensorManager::class.java) as? android.hardware.SensorManager)
+                ?.also { compassSensor = it }
+            ?: return
+        val sensor = sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR) ?: return
+        val l = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(event: android.hardware.SensorEvent) {
+                val rot = FloatArray(16)
+                android.hardware.SensorManager.getRotationMatrixFromVector(rot, event.values)
+                val orient = FloatArray(3)
+                android.hardware.SensorManager.getOrientation(rot, orient)
+                var deg = Math.toDegrees(orient[0].toDouble()).toFloat()
+                if (deg < 0f) deg += 360f
+                ringView?.setCompassHeading(deg)
+            }
+
+            override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
+        }
+        sm.registerListener(l, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI)
+        compassListener = l
+    }
+
+    private fun stopCompassSensor() {
+        compassListener?.let { l -> compassSensor?.unregisterListener(l) }
+        compassListener = null
     }
 
     private fun toggleTorch() {

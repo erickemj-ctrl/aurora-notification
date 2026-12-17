@@ -130,9 +130,10 @@ class RingView(context: Context) : View(context) {
     fun mediaExtraPx(): Float {
         if (!mediaActive) return 0f
         val base = dp(10f) + ringSizePx * 0.56f
-        // F53: la pila de controles (2 círculos) mientra sea visible
+        // F54: la pila de controles (2 círculos del tamaño del de reproducción)
+        // con margen para el borde — mientras sea visible
         val skipRow = if (skipRevealed || skipDrop > 0f) {
-            dp(16f) + 4f * (ringSizePx * 0.56f * 0.33f)
+            dp(18f) + 4f * skipCtrlRadius()
         } else 0f
         return base + skipRow
     }
@@ -306,12 +307,19 @@ class RingView(context: Context) : View(context) {
         }
     }
 
+    /** F54: radio del control de skip — MISMO diámetro exterior que el ring de
+     *  reproducción (Ø = msz, descontando la mitad del borde). */
+    private fun skipCtrlRadius(): Float {
+        val msz = ringSizePx * 0.56f
+        return msz * 0.5f - msz * 0.07f / 2f
+    }
+
     /** F53: pila vertical de controles — (adelantar, atrasar) bajo el ring de media. */
     private fun skipTargets(): Pair<Pair<Float, Float>, Pair<Float, Float>> {
         val msz = ringSizePx * 0.56f
         val mcx = ringSizePx / 2f
         val mcy = ringSizePx + dp(10f) + msz / 2f
-        val ctrlR = msz * 0.33f
+        val ctrlR = skipCtrlRadius()
         val yFwd = mcy + msz / 2f + dp(8f) + ctrlR
         val yBack = yFwd + 2f * ctrlR + dp(8f)
         return Pair(Pair(mcx, yFwd), Pair(mcx, yBack))
@@ -320,12 +328,78 @@ class RingView(context: Context) : View(context) {
     /** Devuelve +1 (adelantar), -1 (atrasar) si (x,y) está sobre un control de skip. */
     private fun skipHitTest(x: Float, y: Float): Int {
         val (f, b) = skipTargets()
-        val hit = ringSizePx * 0.56f * 0.33f * 2.0f
+        val hit = skipCtrlRadius() * 1.3f
         val df = (x - f.first).let { it * it } + (y - f.second).let { it * it }
         if (df <= hit * hit) return 1
         val db = (x - b.first).let { it * it } + (y - b.second).let { it * it }
         if (db <= hit * hit) return -1
         return 0
+    }
+
+    // ---------- F55: brújula dentro del ring (al lado del contador) ----------
+    private var compassUntil = 0L
+    private var compassHeading = 0f   // grados 0..360 (norte magnético)
+    private val compassTicker = object : Runnable {
+        override fun run() {
+            if (SystemClock.uptimeMillis() < compassUntil) {
+                invalidate()
+                postDelayed(this, 50)
+            }
+        }
+    }
+
+    /** Muestra la brújula dentro del ring durante [durationMs] (al lado del contador si hay). */
+    fun showCompass(durationMs: Long = 6000L) {
+        compassUntil = SystemClock.uptimeMillis() + durationMs
+        removeCallbacks(compassTicker)
+        post(compassTicker)
+        invalidate()
+    }
+
+    /** Rumbo del sensor (0 = norte magnético). Solo repinta si está visible. */
+    fun setCompassHeading(deg: Float) {
+        compassHeading = deg
+        if (compassActiveNow()) invalidate()
+    }
+
+    private fun compassActiveNow(): Boolean = SystemClock.uptimeMillis() < compassUntil
+
+    /** Compás de bolsillo: aro + aguja norte roja que apunta al rumbo del sensor. */
+    private fun drawCompass(canvas: Canvas, cx: Float, cy: Float, alpha: Float, appear: Float) {
+        val rc = dp(6.5f)
+        val a = alpha * appear
+        if (a <= 0.01f) return
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1.4f)
+            color = withAlpha(RingTheme.current.glyph.let { adaptColor(it) }, a)
+        }
+        canvas.drawCircle(cx, cy, rc, ring)
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.rotate(-compassHeading)
+        // Aguja sur (gris, detrás)
+        val south = Path().apply {
+            moveTo(0f, rc * 0.92f)
+            lineTo(rc * 0.40f, -rc * 0.16f)
+            lineTo(-rc * 0.40f, -rc * 0.16f)
+            close()
+        }
+        fillPaint.color = withAlpha(Color.rgb(150, 160, 175), a)
+        canvas.drawPath(south, fillPaint)
+        // Aguja norte (roja, encima)
+        val north = Path().apply {
+            moveTo(0f, -rc * 0.92f)
+            lineTo(rc * 0.40f, rc * 0.16f)
+            lineTo(-rc * 0.40f, rc * 0.16f)
+            close()
+        }
+        fillPaint.color = withAlpha(Color.rgb(239, 68, 68), a)
+        canvas.drawPath(north, fillPaint)
+        // Eje
+        fillPaint.color = withAlpha(RingTheme.current.glyph.let { adaptColor(it) }, a)
+        canvas.drawCircle(0f, 0f, dp(1.1f), fillPaint)
+        canvas.restore()
     }
 
     private var longPressFired = false
@@ -787,6 +861,12 @@ class RingView(context: Context) : View(context) {
 
         // 4. Centro con animación de transformación
         drawCenter(canvas, c, c, iconAlpha)
+        // F55: brújula al lado del centro (se desvanece en los últimos 500 ms)
+        if (compassActiveNow()) {
+            val leftMs = compassUntil - SystemClock.uptimeMillis()
+            val ca = (leftMs / 500f).coerceIn(0f, 1f)
+            drawCompass(canvas, c - dp(10f), c, ca, appear)
+        }
 
         canvas.restore()
 
@@ -852,7 +932,7 @@ class RingView(context: Context) : View(context) {
             val dotR = ringSizePx * 0.04375f
             val stroke0 = ringSizePx * strokeRatio
             val arcR = ringSizePx / 2f - stroke0 / 2f
-            val ctrlR = msz * 0.33f
+            val ctrlR = skipCtrlRadius()   // F54: igual que el de reproducción
             val (tf, tb) = skipTargets()
             val sources = doubleArrayOf(80.0, 120.0)
             val targets = arrayOf(tf, tb)
@@ -875,11 +955,12 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** F53: icono doble de salto de pista (adelantar = triángulos a la derecha). */
+    /** F53/F55: icono doble de salto de pista (adelantar = triángulos a la derecha),
+     *  con los glifos al 125 % del tamaño F53. */
     private fun drawSkipGlyph(
         canvas: Canvas, cx: Float, cy: Float, r: Float, forward: Boolean, alpha: Float
     ) {
-        val s = r * 0.40f
+        val s = r * 0.50f
         val w = 1.2f * s
         val gap = 0.08f * r
         val x0 = -(w * 2f + gap) / 2f
@@ -910,21 +991,22 @@ class RingView(context: Context) : View(context) {
         val tp = mediaIconTransition
         fun shape(isPlay: Boolean) {
             if (isPlay) {
+                // F55: glifo ×1,25 sobre la versión F51
                 val path = Path()
-                path.moveTo(-0.15f * msz, -0.23f * msz)
-                path.lineTo(0.24f * msz, 0f)
-                path.lineTo(-0.15f * msz, 0.23f * msz)
+                path.moveTo(-0.1875f * msz, -0.2875f * msz)
+                path.lineTo(0.30f * msz, 0f)
+                path.lineTo(-0.1875f * msz, 0.2875f * msz)
                 path.close()
                 canvas.drawPath(path, fillPaint)
             } else {
-                val w = 0.115f * msz
-                val h = 0.46f * msz
+                val w = 0.14375f * msz
+                val h = 0.575f * msz
                 canvas.drawRoundRect(
-                    RectF(-0.21f * msz, -h / 2, -0.21f * msz + w, h / 2),
+                    RectF(-0.2625f * msz, -h / 2, -0.2625f * msz + w, h / 2),
                     w / 2, w / 2, fillPaint
                 )
                 canvas.drawRoundRect(
-                    RectF(0.095f * msz, -h / 2, 0.095f * msz + w, h / 2),
+                    RectF(0.11875f * msz, -h / 2, 0.11875f * msz + w, h / 2),
                     w / 2, w / 2, fillPaint
                 )
             }
@@ -990,6 +1072,10 @@ class RingView(context: Context) : View(context) {
     private fun drawCenter(canvas: Canvas, cx: Float, cy: Float, iconAlpha: Float) {
         if (iconAlpha <= 0.01f) return
         val k = ringSizePx / baseBoxPx * glyphScaleFactor * (0.85f + 0.15f * iconAlpha)
+        // F55: con la brújula visible, el contenido central se corre a la derecha
+        val shift = if (compassActiveNow()) dp(8f) else 0f
+        canvas.save()
+        canvas.translate(shift, 0f)
         previousContent?.let { prev ->
             val alpha = (1f - transition) * iconAlpha
             if (alpha > 0.01f) {
@@ -997,6 +1083,7 @@ class RingView(context: Context) : View(context) {
             }
         }
         drawGlyph(canvas, cx, cy, k * (0.75f + 0.25f * transition), transition * iconAlpha, currentContent)
+        canvas.restore()
         if (transition >= 1f) previousContent = null
     }
 

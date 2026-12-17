@@ -317,6 +317,18 @@ Feedback del usuario sobre F52: los controles **no deben desaparecer al soltar**
   - **65 s después → todo plegado**: sin ring de media ni controles, y el ring principal con **sus 4 puntos de vuelta** (captura 07). ✅
   - Sin crashes; música dejada **pausada**; I-019 al final de la fase → accesibilidad re-dada de alta y enlazada. **Xiaomi sigue sin probar** esta rama.
 
+## Adenda F54/F55 — Pila al tamaño del ring, panel de 2 acciones con iconos reales y brújula
+
+Feedback del usuario: (F54) los controles de skip del mismo tamaño que el de reproducción y arreglar el recorte del control inferior; (F55) iconos de la pila ×1,25; quitar las acciones de la pulsación larga dejando **solo el contador** (icono mejorado) y añadir una **brújula** como botón al lado del contador, con iconos reales.
+
+- **F54 — Tamaños**: nuevo `skipCtrlRadius()` = Ø exterior **igual al ring de reproducción** (msz − borde) y `mediaExtraPx` con margen de **18 dp** para la pila (antes 16 dp: el borde antialias del control inferior se comía 2-3 px). Verificado píxel a píxel: controles **Ø 57 px vs Ø 59 del ring** (el mismo), centros (947,356)/(949,431), el inferior completo con margen de 3 px. ✅
+- **F55 — Glifos ×1,25**: ▶/⏸ del ring de media y ▶▶/◀◀ de los controles un 25 % más grandes (constantes de `drawMediaIcon`/`drawSkipGlyph` reescaladas). ✅ visual en capturas.
+- **F55 — Panel de larga pulsación** (`QuickActionsView` rehecho): solo **2 botones** — 🕰 **cronómetro** (icono real redibujado: corona sólida, aro, punto central, manecilla, segundero y marca de las 12) y 🧭 **brújula** (aro con aguja **norte roja / sur negra**). Fueron reproducción y linterna del panel (la música vive en su ring; la linterna queda fuera hasta futura vuelta — **cambio de alcance declarado**). Auto-cierre de 6 s intacto. Verificado en el Pixel: panel con los dos iconos reales. ✅
+- **F55 — Brújula**: tocar el botón muestra la brújula **dentro del ring, al lado del contador** (`showCompass(6000)`): el contenido central se desplaza 8 dp a la derecha y el compás se dibuja a la izquierda con aguja que apunta al **norte magnético real** (`TYPE_ROTATION_VECTOR`, registrado solo esos 6 s, `SENSOR_DELAY_UI`, sin permisos), con desvanecido en los últimos 500 ms. Verificado: contador **0:59** activo y, tras tocar la brújula, ambos juntos en el ring (aguja roja visible). ✅ El contador de prueba era de 1 min y la build final se reinstaló con force-stop (estado limpio).
+- **Re-verificación del salto** con la geometría F54: tap en ⏭ → `active item id` **85 → 86** con la pista reiniciada. ✅
+- **Nota de automatización**: la posición real del panel (centros 796/943, y=430) se midió por escaneo de píxeles verdes — mi fórmula previa no coincidía con la posición mostrada en MIUI/Pixel con la pila activa; se usó la medida empírica para los taps.
+- Estado final: sin crashes, música en **pausada**, accesibilidad enlazada, pantalla limpia (sin cuenta atrás). **Xiaomi sin probar en esta rama.** Capturas en `evidencias/F54_20261216/` (medidas) y `evidencias/F55_20261216/` (panel, contador, brújula, pila).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

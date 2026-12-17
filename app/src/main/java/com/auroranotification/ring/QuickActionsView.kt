@@ -9,15 +9,16 @@ import android.graphics.RectF
 import android.view.View
 
 /**
- * F16/F30 — Mini panel de acciones rápidas que aparece al mantener pulsado el ring:
- * ▶/⏸ (reproducción), linterna y cuenta atrás. Su propia ventana de overlay.
+ * F16/F30/F55 — Mini panel que aparece al mantener pulsado el ring principal.
+ * F55: solo DOS acciones — cuenta atrás y brújula — con iconos reales
+ * dibujados (cronómetro con corona · brújula con aguja norte roja).
+ * (Se retiraron reproducción y linterna: la música vive en su propio ring y
+ * la linterna puede quedarse para una futura reaparición.)
  */
 class QuickActionsView(
     context: Context,
-    private val isPlaying: () -> Boolean,
-    private val onMedia: () -> Unit,
-    private val onTorch: () -> Unit,
     private val onCountdown: () -> Unit,
+    private val onCompass: () -> Unit,
     private val onClose: () -> Unit,
 ) : View(context) {
 
@@ -36,9 +37,20 @@ class QuickActionsView(
         style = Paint.Style.FILL
         color = Color.BLACK
     }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.BLACK
+        strokeWidth = dp(2f)
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val needleNorth = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(239, 68, 68)
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(dp(196f).toInt(), dp(56f).toInt())
+        setMeasuredDimension(dp(140f).toInt(), dp(56f).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -46,70 +58,57 @@ class QuickActionsView(
         val h = height.toFloat()
         canvas.drawRoundRect(RectF(0f, 0f, w, h), dp(28f), dp(28f), bgPaint)
 
-        // Botones: reproducir/pausar · linterna · cuenta atrás (F30)
-        val c1x = w * 0.19f
-        val c2x = w * 0.50f
-        val c3x = w * 0.81f
+        val c1x = w * 0.30f   // F55: cronómetro (cuenta atrás)
+        val c2x = w * 0.70f   // F55: brújula
         val cy = h / 2f
         val r = dp(18f)
         btnPaint.color = RingTheme.current.accent
         canvas.drawCircle(c1x, cy, r, btnPaint)
         canvas.drawCircle(c2x, cy, r, btnPaint)
-        canvas.drawCircle(c3x, cy, r, btnPaint)
 
-        // Glifo play/pause
-        if (isPlaying()) {
-            val bw = dp(2.6f)
-            val bh = dp(8f)
-            canvas.drawRoundRect(
-                RectF(c1x - dp(5f), cy - bh, c1x - dp(5f) + bw, cy + bh), dp(1f), dp(1f), glyphPaint
-            )
-            canvas.drawRoundRect(
-                RectF(c1x + dp(2.4f), cy - bh, c1x + dp(2.4f) + bw, cy + bh), dp(1f), dp(1f), glyphPaint
-            )
-        } else {
-            val tri = Path().apply {
-                moveTo(c1x - dp(5f), cy - dp(8f))
-                lineTo(c1x + dp(8f), cy)
-                lineTo(c1x - dp(5f), cy + dp(8f))
-                close()
-            }
-            canvas.drawPath(tri, glyphPaint)
-        }
+        // ---- Icono real: cronómetro (corona + aro + manecillas) ----
+        // Corona superior
+        canvas.drawRoundRect(
+            RectF(c1x - dp(2.6f), cy - dp(11.5f), c1x + dp(2.6f), cy - dp(8.2f)),
+            dp(1f), dp(1f), glyphPaint
+        )
+        // Aro
+        canvas.drawCircle(c1x, cy + dp(1f), dp(8f), strokePaint)
+        // Manecilla del minuto + segundero
+        canvas.drawLine(c1x, cy + dp(1f), c1x, cy - dp(4.2f), strokePaint)
+        canvas.drawLine(c1x, cy + dp(1f), c1x + dp(4.4f), cy + dp(3.4f), strokePaint)
+        // Punto central
+        canvas.drawCircle(c1x, cy + dp(1f), dp(1.4f), glyphPaint)
+        // Marca de las 12
+        canvas.drawLine(c1x, cy - dp(6.2f), c1x, cy - dp(4.4f), strokePaint)
 
-        // Glifo linterna (cuerpo + haz)
-        val body = RectF(c2x - dp(5f), cy - dp(9f), c2x + dp(5f), cy + dp(2f))
-        canvas.drawRoundRect(body, dp(2f), dp(2f), glyphPaint)
-        val beam = Path().apply {
-            moveTo(c2x - dp(5f), cy + dp(2.5f))
-            lineTo(c2x + dp(5f), cy + dp(2.5f))
-            lineTo(c2x + dp(8f), cy + dp(10f))
-            lineTo(c2x - dp(8f), cy + dp(10f))
+        // ---- Icono real: brújula (aro + aguja norte roja / sur negra) ----
+        val ccx = c2x
+        val ccy = cy + dp(1f)
+        canvas.drawCircle(ccx, ccy, dp(8f), strokePaint)
+        // Aguja sur (negra, detrás)
+        val south = Path().apply {
+            moveTo(ccx, ccy + dp(6.2f))
+            lineTo(ccx + dp(2.6f), ccy - dp(1.2f))
+            lineTo(ccx - dp(2.6f), ccy - dp(1.2f))
             close()
         }
-        canvas.drawPath(beam, glyphPaint)
-
-        // Glifo temporizador: círculo exterior + manecillas + corona arriba
-        val timerStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = Color.BLACK
-            strokeWidth = dp(2f)
-            strokeCap = Paint.Cap.ROUND
+        canvas.drawPath(south, glyphPaint)
+        // Aguja norte (roja, encima)
+        val north = Path().apply {
+            moveTo(ccx, ccy - dp(6.2f))
+            lineTo(ccx + dp(2.6f), ccy + dp(1.2f))
+            lineTo(ccx - dp(2.6f), ccy + dp(1.2f))
+            close()
         }
-        canvas.drawCircle(c3x, cy + dp(1f), dp(8f), timerStroke)
-        canvas.drawLine(c3x, cy + dp(1f), c3x, cy - dp(4f), timerStroke)
-        canvas.drawLine(c3x, cy + dp(1f), c3x + dp(4f), cy + dp(3f), timerStroke)
-        canvas.drawLine(c3x - dp(3f), cy - dp(10f), c3x + dp(3f), cy - dp(10f), timerStroke)
+        canvas.drawPath(north, needleNorth)
+        // Eje
+        canvas.drawCircle(ccx, ccy, dp(1.2f), glyphPaint)
     }
 
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
         if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
-            val x = event.x
-            when {
-                x < width / 3f -> onMedia()
-                x < width * 2f / 3f -> onTorch()
-                else -> onCountdown()
-            }
+            if (event.x < width / 2f) onCountdown() else onCompass()
             onClose()
             return true
         }
