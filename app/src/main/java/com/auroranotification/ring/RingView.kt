@@ -688,6 +688,7 @@ class RingView(context: Context) : View(context) {
     private var msgCount = 0        // no leídos (badge)
     private var msgUntil = 0L
     private var pendingMsg = false  // dedo sobre la burbuja en DOWN
+    private var msgIcon: Bitmap? = null // F63b: icono de la app emisora
     private var msgAnimator: ValueAnimator? = null
     var onMessageTap: (() -> Unit)? = null
 
@@ -763,6 +764,12 @@ class RingView(context: Context) : View(context) {
         if (msgActive) invalidate()
     }
 
+    /** F63b: icono de la app emisora que se muestra en la burbuja 💬. */
+    fun setMessageIcon(icon: Bitmap?) {
+        msgIcon = icon
+        if (msgActive) invalidate()
+    }
+
     /** F63: la burbuja 💬 se pliega y el punto vuelve a su hueco. */
     fun hideMessageDot(animated: Boolean = true) {
         if (!msgActive) return
@@ -807,6 +814,7 @@ class RingView(context: Context) : View(context) {
         msgDrop = 0f
         msgPointOut = false
         msgCount = 0
+        msgIcon = null
     }
 
     /** F63: centro del slot del mensaje (debajo de todo lo demás). */
@@ -870,7 +878,22 @@ class RingView(context: Context) : View(context) {
             batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
             canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
             if (glyphAlpha > 0.01f) {
-                drawMsgGlyph(canvas, cx, cy, r, glyphAlpha)
+                val icon = msgIcon
+                if (icon != null) {
+                    // F63b: icono real de la app en disco circular (patrón portada)
+                    canvas.save()
+                    val inset = stroke / 2f
+                    val inner = RectF(cx - r + inset, cy - r + inset, cx + r - inset, cy + r - inset)
+                    val oval = Path()
+                    oval.addOval(inner, Path.Direction.CW)
+                    canvas.clipPath(oval)
+                    val ic = Paint(Paint.FILTER_BITMAP_FLAG)
+                    ic.alpha = (glyphAlpha * 255).toInt()
+                    canvas.drawBitmap(icon, null, inner, ic)
+                    canvas.restore()
+                } else {
+                    drawMsgGlyph(canvas, cx, cy, r, glyphAlpha)
+                }
                 // Badge de no leídos (esquina superior derecha)
                 if (msgCount > 0) {
                     val br = r * 0.34f

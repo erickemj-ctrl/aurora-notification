@@ -21,12 +21,23 @@ object MessageStore {
     @Volatile var time: Long = 0L
     @Volatile var notification: Notification? = null
 
-    fun push(pkg: String, label: String, title: String, body: String, n: Notification) {
+    /** F63b: icono de la app emisora (96×96, solo memoria) para la burbuja/tarjeta. */
+    @Volatile var icon: android.graphics.Bitmap? = null
+
+    fun push(
+        pkg: String,
+        label: String,
+        title: String,
+        body: String,
+        n: Notification,
+        icon: android.graphics.Bitmap?,
+    ) {
         appPkg = pkg
         appLabel = label
         this.title = title
         text = body
         notification = n
+        this.icon = icon
         time = System.currentTimeMillis()
         count += 1
     }
@@ -41,5 +52,6 @@ object MessageStore {
         notification = null
         title = ""
         text = ""
+        icon = null
     }
 }

@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.pm.ApplicationInfo
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.graphics.drawable.toBitmap
 
 /**
  * Listener de notificaciones.
@@ -41,8 +42,12 @@ class AuroraNotificationListener : NotificationListenerService() {
         val label = runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
+        // F63b: icono de la app para la burbuja 💬 y la tarjeta (solo memoria)
+        val icon = runCatching {
+            packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
+        }.getOrNull()
 
-        MessageStore.push(pkg, label, title, body, n)
+        MessageStore.push(pkg, label, title, body, n, icon)
         RingEvents.onMessagePosted?.invoke(pkg)
     }
 

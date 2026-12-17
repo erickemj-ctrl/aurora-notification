@@ -38,6 +38,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -826,10 +827,12 @@ class RingOverlayService : Service() {
         if (view.mediaActive || view.quickActionsShowing()) return  // no interrumpir
         if (view.messageShowing()) {
             view.setMessageCount(MessageStore.count)
+            view.setMessageIcon(MessageStore.icon)   // F63b
             return
         }
         // Si no hay punto libre, solo se pierde la animación (el icono del
         // centro de todas formas se muestra con showNotificationIcon).
+        view.setMessageIcon(MessageStore.icon)       // F63b
         val ok = view.showMessageDot(MessageStore.count)
     }
 
@@ -858,6 +861,13 @@ class RingOverlayService : Service() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+        }
+        // F63b: icono real de la app emisora (WhatsApp, Mensajes…)
+        store.icon?.let { bmp ->
+            header.addView(ImageView(this).apply {
+                setImageBitmap(bmp)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(8) })
         }
         header.addView(TextView(this).apply {
             text = store.appLabel

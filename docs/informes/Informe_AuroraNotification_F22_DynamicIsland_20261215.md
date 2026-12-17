@@ -411,6 +411,12 @@ Feedback del usuario: cuando llega un WhatsApp/Mensaje, «que uno de los puntos 
 - **Verificado en Pixel** con trazas temporales `AuroraDbg` (retiradas tras la prueba): `push t=Maria` → `dot=true count=1` → `DOWN hit=true` → `UP` → `card show title=Maria`; burbuja+badge capturados (badge =1085-1099 px blancos de muestra); tarjeta con «Shell ·15:45 · Maria · Hola! Nos vemos hoy 🎉» renderizada; contador acumulando (1→2→3); auto-cierre de tarjeta a60 s observado; toggle OFF → `enabled=false` sin push ni punto, y toggle ON restaurado; **0 crashes**. Capturas en `evidencias/F63_20261217/` (16 archivos).
 - **Pendiente de prueba manual del usuario**: el botón **Responder** con un WhatsApp real (no puedo enviar mensajes remotos; el código de `RemoteInput` está verificado por revisión y la ausencia del botón con notificaciones sin acción de respuesta está verificada en dispositivo). El toggle queda **ACTIVADO** en el Pixel para esa prueba.
 
+### F63b — Icono de la app en la burbuja (feedback del usuario)
+
+- La burbuja 💬 muestra ahora el **icono real de la app emisora** (WhatsApp, Mensajes…) en un disco circular recortado dentro del anillo (patrón de portada F60, con `FILTER_BITMAP` y fundido por `glyphAlpha`), en lugar del glifo genérico de burbuja de chat — que queda como **respaldo** si el icono no se puede obtener. La **cabecera de la tarjeta** también muestra el icono (30 dp) junto al nombre de la app.
+- `MessageStore.icon` guarda un bitmap96×96 obtenido con `PackageManager.getApplicationIcon().toBitmap()` en el listener (solo memoria, como el resto del contenido de F63); `RingView.setMessageIcon()` lo pinta y lo limpia al plegar.
+- **Verificado en Pixel** con notificación de `com.android.shell`: interior de la burbuja con luminancia media147 y1391 px claros (frente al fondo oscuro del banner) = icono renderizado en el disco circular; badge y anillo intactos. Capturas `17_icono_burbuja.png` / `18_icono_zoom.png`. El icono real de WhatsApp queda a la espera de la misma prueba manual con mensaje real.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
