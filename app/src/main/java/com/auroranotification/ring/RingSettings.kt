@@ -420,13 +420,21 @@ object RingSettings {
         prefs(context).edit().putInt(KEY_COUNTDOWN_MIN, value).apply()
     }
 
-    // ---- F64: puntos = nivel de batería mientras carga (opcional) ----
-    private const val KEY_BATT_DOTS = "dots_battery_level"
+    // ---- F64: porcentaje en la fila de puntos mientras carga (opcional) ----
+    private const val KEY_BATT_DOTS = "dots_pct_charging"
 
-    fun batteryDotsLevel(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_BATT_DOTS, false)
+    /**
+     * Mientras carga, la fila de puntos del ring se sustituye por el porcentaje
+     * de carga, justo donde estaban los puntos (preferencia heredada de la
+     * primera versión de F64: `dots_battery_level`).
+     */
+    fun dotsShowPct(context: Context): Boolean {
+        val p = prefs(context)
+        return if (p.contains(KEY_BATT_DOTS)) p.getBoolean(KEY_BATT_DOTS, false)
+        else p.getBoolean("dots_battery_level", false)
+    }
 
-    fun setBatteryDotsLevel(context: Context, value: Boolean) {
+    fun setDotsShowPct(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_BATT_DOTS, value).apply()
     }
 

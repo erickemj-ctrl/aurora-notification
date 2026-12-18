@@ -482,9 +482,9 @@ class MainActivity : Activity() {
             card.addView(toggleRow(
                 getString(R.string.batt_dots_name),
                 getString(R.string.batt_dots_desc),
-                { RingSettings.batteryDotsLevel(this) }
+                { RingSettings.dotsShowPct(this) }
             ) { on ->
-                RingSettings.setBatteryDotsLevel(this, on)
+                RingSettings.setDotsShowPct(this, on)
                 RingEvents.onSettingsChanged?.invoke()
                 refreshPreview()
             })
@@ -1694,7 +1694,7 @@ class MainActivity : Activity() {
         ring.ringSizePx = RingSettings.sizeDp(this) * 1.9f * density
         ring.glyphScaleFactor = RingSettings.glyphScale(this)
         ring.showBatteryPct = RingSettings.showBatteryPct(this)
-        ring.batteryDotsLevel = RingSettings.batteryDotsLevel(this)   // F64
+        ring.dotsShowPct = RingSettings.dotsShowPct(this)   // F64
         ring.animStyleId = RingSettings.animStyle(this)
         ring.animDurationMs = RingSettings.animDurationMs(this)
         val pct = when (previewMode) {
