@@ -466,6 +466,18 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Glow suave y despacio** (solo modo Porcentaje): envolvente **smoothstep** centrada en el cruce (±45° = ~0,8 s de subida y0,8 s de bajada) sobre el centro del segmento — el % se enciende en blanco gradualmente al entrar por un lado y se apaga al salir, sin golpes de brillo (antes era una potencia cuadrada más seca, y el cálculo de fase tenía un desfase de10° ajeno al rayo dibujado: ahora fase y rayo usan la misma fórmula).
 - **Verificado en Pixel** (cargando al96 %, modo Porcentaje): ráfaga de8 capturas — el **pico de brillo barre el ring** (108°→171°→270°→0°→108°→213°→303°→33° = el rayo en movimiento ✓) y en el fotograma en que cruza el porcentaje (@108°) la zona del texto salta de0 a **326 px blancos** (glow encendido) y vuelve a0 al salir ✓. Capturas `20_rayo_1..6.png`, `21_burst_1..8.png`.
 
+### F69 — El % se "come" el rayo (feedback del usuario)
+
+- Feedback: «en el porcentaje, cuando el rayo llegue al número añade una animación como que el % consume el rayo y luego sale del otro lado sin que se vea por atrás del porcentaje».
+- **Ventana angular dinámica del %** (`pctWinStart/pctWinEnd`): los extremos del texto medidos con `measureText` proyectados desde el centro (`atan2(dY, tw2)` ±3°) — se recalculan solos si cambian el tamaño (F67) o la altura, o el número de dígitos.
+- **El rayo ya no cruza nunca por detrás de los números** (solo en modo Porcentaje): al entrar por un lado **se encoge** dibujando solo la parte anterior a la ventana (se «va comiendo»), **desaparece** mientras el % lo traga y **vuelve a aparecer por el otro lado** con la parte que sobresale — en Clásico/Nivel el rayo sigue cruzando completo como siempre.
+- **Glow por fases** (smoothstep en ambos bordes): sube despacio mientras el % consume el rayo → **se mantiene al máximo** mientras lo traga → baja al salir por el otro extremo (~0,4 s de subida, ~0,36 s de bajada a la vuelta de3,24 s).
+- **Verificado en Pixel** (cargando al100 %, altura al mínimo para separar el texto de la pista): ráfaga de12 capturas —
+  - rayo **visible** (17-21 px blancos en el anillo) solo en ángulos **fuera** de la ventana (192°→270°→348°…);
+  - al llegar al %: **1 px de esquirla en el borde** (encogiéndose) con glow naciente (10 px);
+  - tragado: **0 px en el anillo** con el % a **628 px blancos** (nada visible por detrás ✓);
+  - reaparece por el otro lado y el glow baja a0. Restaurados `pct_text_pos=0,8695`, `pct_text_size=0,2825`. Capturas `22_consume_1..12.png`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

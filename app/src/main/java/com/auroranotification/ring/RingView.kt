@@ -14,7 +14,9 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -1621,29 +1623,44 @@ class RingView(context: Context) : View(context) {
         // el porcentaje del centro y la animación de carga no cambian.
         val chargeMode = if (status.charging) dotsMode else 0
         val dotsAsPct = chargeMode == 2
+        // F69: ventana angular que ocupa el % sobre la pista — el rayo se la
+        // "come" en lugar de cruzar por detrás de los números.
+        var pctWinStart = 50f
+        var pctWinEnd = 130f
         if (dotsAsPct) {
             val pctAlpha = (appear / 0.4f).coerceIn(0f, 1f)
             val now = SystemClock.uptimeMillis()
-            // F65/F68: el rayo (una vuelta cada3,24 s) cruza el % en90°
-            // (abajo). F68: al entrar por un lado el glow sube DESPACIO y
-            // SUAVE (smoothstep) y baja al salir por el otro extremo.
-            val segCenter = ((arcStart + (now / 9f) + 10f) % 360f + 360f) % 360f
-            val dRaw = if (segCenter > 90f) segCenter - 90f else 90f - segCenter
-            val dist = min(dRaw, 360f - dRaw)
-            val rayGlow = if (status.charging && chargeAnimOn && dist < 45f) {
-                val u = dist / 45f
-                1f - u * u * (3f - 2f * u)   // smoothstep: sube y baja sin saltos
-            } else 0f
             textPaint.textAlign = Paint.Align.CENTER
             textPaint.textSize = ringSizePx * pctTextSize        // F67: ajustable (base0,281)
             val py = c + arcR * pctTextPos                       // F67: ajustable (base0,86)
             val pctBaseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
             val pctText = "${status.batteryPct}%"
+            // F69: ángulos de los extremos del texto vistos desde el centro
+            // (se recalculan solos si cambian el tamaño o la posición)
+            val tw2 = textPaint.measureText(pctText) / 2f
+            val dY = py - c
+            val endAng = Math.toDegrees(atan2(dY.toDouble(), tw2.toDouble())).toFloat()
+            pctWinStart = min(endAng - 3f, 85f)
+            pctWinEnd = max(180f - endAng + 3f, 95f)
+            // F69: glow por fases — sube DESPACIO mientras el % se come el
+            // rayo, se mantiene mientras lo traga y baja al salir por el
+            // otro lado (smoothstep en ambos bordes).
+            val h = ((arcStart + (now / 9f)) % 360f + 360f) % 360f
+            val rise0 = pctWinStart - 20f
+            val hold0 = (pctWinStart + pctWinEnd) / 2f - 10f
+            val fall0 = pctWinEnd - 20f
+            val rayGlow = if (status.charging && chargeAnimOn) when {
+                h < rise0 -> 0f
+                h < hold0 -> { val u = (h - rise0) / (hold0 - rise0); u * u * (3f - 2f * u) }
+                h < fall0 -> 1f
+                h < fall0 + 40f -> { val u = (h - fall0) / 40f; 1f - u * u * (3f - 2f * u) }
+                else -> 0f
+            } else 0f
             // Base: color semántico de batería (los colores NO cambian)
             textPaint.clearShadowLayer()
             textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
             canvas.drawText(pctText, c, pctBaseline, textPaint)
-            // F66: al pasar el rayo, glow BLANCO encima (sin alterar el color base)
+            // F66/F69: glow BLANCO encima (sin alterar el color base)
             if (rayGlow > 0.01f) {
                 textPaint.setShadowLayer(ringSizePx * 0.085f, 0f, 0f, Color.WHITE)
                 textPaint.color = withAlpha(Color.WHITE, rayGlow * 0.8f * pctAlpha)
@@ -1699,16 +1716,32 @@ class RingView(context: Context) : View(context) {
             canvas.drawCircle(x, y, dotR, dotPaint)
         }
 
-        // F68: el rayo VUELVE a recorrer el ring (se perdió en F65) — se
-        // dibuja el ÚLTIMO de la pista, sobre los puntos y sobre el %: entra
-        // por un lado de los números, los enciende con el glow blanco y sale
-        // por el otro (en Clásico/Nivel enciende los puntos como siempre).
+        // F68/F69: el rayo VUELVE a recorrer el ring — se dibuja el ÚLTIMO
+        // de la pista, sobre los puntos. F69 (solo modo Porcentaje): el % se
+        // lo "come" — el rayo se encoge al entrar por un lado, desaparece
+        // mientras el % lo traga (glow al máximo) y vuelve a salir por el
+        // otro sin cruzar nunca por detrás de los números.
         if (status.charging && chargeAnimOn) {
             val travelRay = (SystemClock.uptimeMillis() / 9f) % 360f
+            val hRay = ((arcStart + travelRay) % 360f + 360f) % 360f
             glowPaint.strokeCap = Paint.Cap.ROUND
             glowPaint.color = withAlpha(Color.WHITE, 0.55f * ringAlpha)
             glowPaint.strokeWidth = stroke * 0.45f
-            canvas.drawArc(rect, arcStart + travelRay, 20f, false, glowPaint)
+            val overlapsWindow = chargeMode == 2 &&
+                hRay < pctWinEnd && hRay + 20f > pctWinStart
+            if (overlapsWindow) {
+                // Parte del segmento ANTES de la ventana (se va comiendo)
+                if (hRay < pctWinStart) {
+                    canvas.drawArc(rect, hRay, pctWinStart - hRay, false, glowPaint)
+                }
+                // Parte que sobresale por el OTRO lado (reaparece al salir)
+                if (hRay + 20f > pctWinEnd) {
+                    val s = max(hRay, pctWinEnd)
+                    canvas.drawArc(rect, s, hRay + 20f - s, false, glowPaint)
+                }
+            } else {
+                canvas.drawArc(rect, hRay, 20f, false, glowPaint)
+            }
         }
 
         // 3b. Estilo "circle": el hueco se cierra con el acento del tema
