@@ -533,6 +533,15 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
   - Copiar: fila verificada por Leído/Silenciar (mismo `actRow`); el **toast no se capturó** visualmente (la tarjeta de60 s se cerraba entre comandos) → **prueba manual pendiente**; el destello del pulso tampoco se aisló visualmente (código con auto-repinta).
 - Capturas: `36_burbuja_pulso`…`40_burbuja_v2_zoom`, `41_badge_persistente`, `46/47` (lista), `50/51` (detalle), `F74_01..F74_40_*` en `evidencias/F64_20261217/` + scripts `F74_test*.ps1`, `F74_settings.ps1`.
 
+### F75 — El badge se aparta del % mientras carga y vuelve a su punto al desconectar
+
+- Feedback: «el punto se superpone al % de carga; quizás mientras esté cargando quede por debajo del % y cuando el cargador se desconecte tenga una animación de que se mueve a su lugar».
+- **Mientras carga** el badge persistente deja su slot (60–120°) y se sitúa **debajo del %**, centrado en90° (`pctPy + glyphHalf + radio +4 dp` — respeta los sliders F67 de tamaño/altura). **Al desconectar se anima de vuelta a su punto** (ValueAnimator650 ms, `DecelerateInterpolator`, `msgBadgeT`0↔1 interpolando posición) y **al reconectar baja otra vez** — animación en ambos sentidos.
+- **Espacio en la ventana**: `pctExtraPx()` ahora añade el hueco del badge (peor caso pos1,0 × size0,40) cuando `msgPersist && charging`, además del hueco del % (F70) — la ventana crece/encoge con la carga y con el badge (146 ↔105 px verificados); `setMessageCount(0)` hace `requestLayout` al apagarse. `update()` dispara la animación en el flanco de carga.
+- **Ayuda de depuración**: el receiver `DEBUG_PUSH` acepta ahora `posx/posy` (`RingSettings.setPosition`) para reubicar el ring en pruebas.
+- **Verificado en Pixel** (0 crashes): cargando → **ventana105×146** + badge a **90 px** en filas231-249 (debajo del %, sin superponerse) ✓; `dumpsys battery set status3` → **ventana105×105** (hueco retirado) + badge **en su slot** (relleno89 px + centro oscuro24 px = dígito) ✓, con **frame intermedio capturado** (filas215-222, a mitad de camino entre234-246 y212-226) ✓; reconectar → **146 + badge abajo otra vez (90 px)** ✓.
+- **Incidencia durante las pruebas (F74)**: un toque erróneo aplicó el preset «Favoritah» (size54, glyph1, posición reset) — **restaurado todo**: `ring_size_dp=40.0`, `ring_glyph_scale=1.5`, `ring_pos_x=0.919024` + `ring_pos_y=0.0535` (frame **(896,118) TOP START**, idéntico al original) vía broadcast `posx/posy` tras comprobar que `run-as` no puede reescribir prefs (SELinux). Capturas `F75_01_cargando_badge.png`, `F75_03_slot.png`, `F75_04_vuelve_cargando.png`, `41_anim_mitad.png` + scripts `F75_test.ps1`, `F75_restore.ps1`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

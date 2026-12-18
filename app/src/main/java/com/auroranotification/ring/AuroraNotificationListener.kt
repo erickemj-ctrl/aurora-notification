@@ -38,6 +38,14 @@ class AuroraNotificationListener : NotificationListenerService() {
         if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             debugPushReceiver = object : android.content.BroadcastReceiver() {
                 override fun onReceive(ctx: Context, intent: Intent) {
+                    // F75: reubicar el ring desde depuración (pruebas)
+                    val px = intent.getStringExtra("posx")
+                    val py = intent.getStringExtra("posy")
+                    if (px != null && py != null) {
+                        RingSettings.setPosition(ctx, px.toFloat(), py.toFloat())
+                        RingEvents.onSettingsChanged?.invoke()
+                        return
+                    }
                     val pkg = intent.getStringExtra("pkg") ?: return
                     val title = intent.getStringExtra("title") ?: return
                     val text = intent.getStringExtra("text") ?: return

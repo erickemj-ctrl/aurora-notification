@@ -169,14 +169,28 @@ class RingView(context: Context) : View(context) {
      * abajo (anclada arriba) y el hueco es transparente.
      */
     fun pctExtraPx(): Float {
-        if (dotsMode != 2 || !status.charging) return 0f   // F70: solo mientras carga
-        val saved = textPaint.textSize
-        textPaint.textSize = ringSizePx * 0.40f            // peor caso del slider
-        val off = -(textPaint.descent() + textPaint.ascent()) / 2f
-        textPaint.textSize = saved
-        val stroke = ringSizePx * strokeRatio
-        // base máxima = c + arcR + off; la ventana mide2c → off - stroke/2
-        return max(0f, off - stroke / 2f + ringSizePx * 0.085f) + dp(4f)
+        if (!status.charging) return 0f   // F70/F75: solo mientras carga
+        var extra = 0f
+        if (dotsMode == 2) {
+            val saved = textPaint.textSize
+            textPaint.textSize = ringSizePx * 0.40f            // peor caso del slider
+            val off = -(textPaint.descent() + textPaint.ascent()) / 2f
+            textPaint.textSize = saved
+            val stroke = ringSizePx * strokeRatio
+            // base máxima = c + arcR + off; la ventana mide2c → off - stroke/2
+            extra = max(0f, off - stroke / 2f + ringSizePx * 0.085f) + dp(4f)
+        }
+        if (msgPersist) {
+            // F75: hueco para el badge debajo del % (peor caso: pos1,0 y size0,40)
+            val c2 = ringSizePx / 2f
+            val arcR2 = c2 - ringSizePx * strokeRatio / 2f
+            val pctPy = c2 + arcR2                        // % en la altura máxima
+            val glyphHalf = ringSizePx * 0.40f * 0.36f
+            val br = ringSizePx * 0.055f
+            val belowBottom = pctPy + glyphHalf + br * 2f + dp(4f)
+            extra = max(extra, belowBottom - ringSizePx + dp(3f))
+        }
+        return extra
     }
 
     /**
@@ -732,6 +746,10 @@ class RingView(context: Context) : View(context) {
     private var msgDownY = 0f            // gesto: arrastre sobre la burbuja
     private var msgSender: String = ""   // remitente del panel
     private var msgBody: String = ""     // texto del panel
+    // F75: mientras carga, el badge vive debajo del % y vuelve a su punto
+    // con una animación al desconectar (0 = debajo del %,1 = en el slot)
+    private var msgBadgeT = 1f
+    private var msgBadgeAnim: ValueAnimator? = null
     private var msgAnimator: ValueAnimator? = null
     var onMessageTap: (() -> Unit)? = null
 
@@ -806,12 +824,15 @@ class RingView(context: Context) : View(context) {
 
     /** F63: actualiza el contador del badge (0 = sin badge). */
     fun setMessageCount(count: Int) {
+        val hadPersist = msgPersist
         msgCount = count
         if (count == 0) {            // F74: visto → se apaga también el badge
             msgPersist = false
             msgPersistCount = 0
+            msgBadgeAnim?.cancel()
         }
-        if (msgActive || msgPersist) invalidate()
+        if (msgActive || msgPersist || hadPersist) invalidate()
+        if (hadPersist && !msgPersist) requestLayout()   // F75: la ventana encoge
     }
 
     /** F63b: icono de la app emisora que se muestra en la burbuja 💬. */
@@ -881,9 +902,13 @@ class RingView(context: Context) : View(context) {
         if (msgBadgePersistent && msgCount > 0 && RingSettings.msgPreviewEnabled(context)) {
             msgPersist = true
             msgPersistCount = msgCount
+            // F75: nace en su posición según el estado de carga actual
+            msgBadgeAnim?.cancel()
+            msgBadgeT = if (status.charging) 0f else 1f
         } else {
             msgPersist = false
             msgPersistCount = 0
+            msgBadgeAnim?.cancel()
         }
         msgCount = 0
         msgIcon = null
@@ -1029,10 +1054,19 @@ class RingView(context: Context) : View(context) {
         val t = RingTheme.current
         val stroke = ringSizePx * strokeRatio
         val arcR = ringSizePx / 2f - stroke / 2f
+        val cx = ringSizePx / 2f
         val rad = Math.toRadians((60.0 + msgSource * 20))
-        val x = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
-        val y = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+        val slotX = cx + (arcR * cos(rad)).toFloat()
+        val slotY = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
         val br = ringSizePx * 0.055f
+        // F75: posición "debajo del %" (respeta los sliders F67) — mientras
+        // carga el badge no se superpone al %; al desconectar vuelve al slot
+        val pctPy = ringSizePx / 2f + arcR * pctTextPos
+        val glyphHalf = ringSizePx * pctTextSize * 0.36f
+        val belowY = pctPy + glyphHalf + br + dp(4f)
+        val k = msgBadgeT
+        val x = cx + (slotX - cx) * k
+        val y = belowY + (slotY - belowY) * k
         fillPaint.color = withAlpha(msgAppColor ?: adaptColor(t.dotOn), 0.95f)
         canvas.drawCircle(x, y, br, fillPaint)
         textPaint.textAlign = Paint.Align.CENTER
@@ -1041,6 +1075,21 @@ class RingView(context: Context) : View(context) {
         val txt = if (msgPersistCount > 9) "9+" else msgPersistCount.toString()
         val baseline = y - (textPaint.descent() + textPaint.ascent()) / 2f
         canvas.drawText(txt, x, baseline, textPaint)
+    }
+
+    /** F75: anima el badge entre el % (0) y su punto del ring (1). */
+    private fun moveBadgeTo(target: Float) {
+        if (msgBadgeT == target) return
+        msgBadgeAnim?.cancel()
+        msgBadgeAnim = ValueAnimator.ofFloat(msgBadgeT, target).apply {
+            duration = 650
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                msgBadgeT = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
     }
 
     /**
@@ -1636,10 +1685,15 @@ class RingView(context: Context) : View(context) {
     }
 
     fun update(newStatus: RingStatus) {
+        val wasCharging = status.charging
         // F70: al empezar/parar de cargar (modo Porcentaje) la ventana cambia
         // de alto para que el % no se corte
-        if (status.charging != newStatus.charging) requestLayout()
+        if (wasCharging != newStatus.charging) requestLayout()
         status = newStatus
+        // F75: el badge se desplaza entre el % y su punto al conectar/desconectar
+        if (msgPersist && wasCharging != newStatus.charging) {
+            moveBadgeTo(if (newStatus.charging) 0f else 1f)
+        }
         chargeAnimOn = RingSettings.chargingAnimEnabled(context)   // F40
         // F51: el icono del ring de media sigue el estado de reproducción
         if (mediaActive) setMediaPlayingIcon(newStatus.musicPlaying)
