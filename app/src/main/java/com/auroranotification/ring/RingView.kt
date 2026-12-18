@@ -1562,13 +1562,11 @@ class RingView(context: Context) : View(context) {
             return
         }
 
-        // 1. Pista de batería — F66: CÍRCULO COMPLETO (antes dejaba un hueco
-        // donde estaban los puntos) con terminaciones redondeadas: la línea
-        // rodea todo el ring, también por detrás del porcentaje.
+        // 1. Pista de batería (F66: se revierte el círculo completo — el ring
+        // vuelve a tener su hueco original, igual que siempre)
         trackPaint.strokeWidth = stroke
-        trackPaint.strokeCap = Paint.Cap.ROUND
         trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
-        canvas.drawArc(rect, arcStart, 360f * sweepIn, false, trackPaint)
+        canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, trackPaint)
 
         // 2. Batería (color semántico por nivel; glow al cargar)
         val pct = status.batteryPct.coerceIn(0, 100)

@@ -447,8 +447,8 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 
 - **Tamaño**: `0,19375 → 0,281` del radio (**+45 %** sobre la versión anterior). Verificado: la franja alta del texto (y197-203) recoge83 px coloreados en F66 vs89 en F65 — y la zona completa pasa de971 px (con arcoíris) a **1528 px de color base solo** (≈2× de área = +45 % de escala ✓).
 - **Glow blanco**: se elimina el arcoíris («que los colores no cambian») — el % conserva su color semántico y al cruzar el rayo recibe solo **bloom blanco** (`shadowLayer` + capa blanca al80 %). Verificado: **348-354 px blancos** en las capturas donde el rayo pasa, con la base de color intacta (1390-1528 px).
-- **La línea que rodea el ring**: ahora se dibuja como **círculo completo** (`360° × sweepIn`, antes `arcSweep` con hueco) con **terminaciones redondeadas** — la línea gris cruza por completo el hueco inferior, también por detrás del porcentaje. Verificado con captura en modo Nivel (sin texto): **2/3 muestras grises en el hueco a90°** (antes esa zona estaba vacía).
-- Estado final: `dots_mode=2` (Porcentaje). Capturas `12_glow_1..3.png`, `13_linea_completa.png` en `evidencias/F64_20261217/`.
+- **La línea que rodeaba el ring**: en esta fase se había hecho círculo completo, pero el feedback del usuario fue «el ring debe ser igual que antes, no un aro completo» → **revertido**: la pista vuelve a su `arcSweep` original con el hueco (igual que siempre) y sin `strokeCap` añadido (que además afectaba a las pistas de las burbujas). Verificado con captura en modo Nivel: luminancia **0** en el centro del hueco a90° (antes82 con la línea cruzando).
+- Estado final: `dots_mode=2` (Porcentaje). Capturas `12_glow_1..3.png`, `13_linea_completa.png`, `16_hueco_restaurado.png` en `evidencias/F64_20261217/`.
 
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
