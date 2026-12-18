@@ -1,7 +1,11 @@
 package com.auroranotification.ring
 
 import android.app.Notification
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.graphics.drawable.toBitmap
@@ -18,6 +22,51 @@ import androidx.core.graphics.drawable.toBitmap
  * - Si la preferencia está apagada, el comportamiento es idéntico al de F2.
  */
 class AuroraNotificationListener : NotificationListenerService() {
+
+    private var debugPushReceiver: android.content.BroadcastReceiver? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        // F74: cancelar notificación desde la tarjeta (Marcar leído / Silenciar)
+        RingEvents.onCancelNotification = { key ->
+            runCatching { cancelNotification(key) }
+        }
+        // F74 (SOLO DEPURACIÓN): inyectar mensajes de prueba por broadcast
+        // para verificar la cola de remitentes sin mensajes reales. Vive en
+        // memoria igual que el resto (sin disco ni red) y solo existe en
+        // builds depurables.
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            debugPushReceiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(ctx: Context, intent: Intent) {
+                    val pkg = intent.getStringExtra("pkg") ?: return
+                    val title = intent.getStringExtra("title") ?: return
+                    val text = intent.getStringExtra("text") ?: return
+                    val label = intent.getStringExtra("label") ?: pkg
+                    val icon = runCatching {
+                        packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
+                    }.getOrNull()
+                    MessageStore.push(
+                        pkg, label, title, text, Notification(), icon,
+                        "debug:$pkg:${System.currentTimeMillis()}",
+                    )
+                    RingEvents.onMessagePosted?.invoke(pkg)
+                }
+            }
+            val filter = IntentFilter("com.auroranotification.ring.DEBUG_PUSH")
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(debugPushReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                registerReceiver(debugPushReceiver, filter)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        debugPushReceiver?.let { runCatching { unregisterReceiver(it) } }
+        debugPushReceiver = null
+        RingEvents.onCancelNotification = null
+        super.onDestroy()
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val pkg = sbn?.packageName ?: return
@@ -47,7 +96,7 @@ class AuroraNotificationListener : NotificationListenerService() {
             packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
         }.getOrNull()
 
-        MessageStore.push(pkg, label, title, body, n, icon)
+        MessageStore.push(pkg, label, title, body, n, icon, sbn.key)
         RingEvents.onMessagePosted?.invoke(pkg)
     }
 

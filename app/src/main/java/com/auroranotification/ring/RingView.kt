@@ -157,7 +157,8 @@ class RingView(context: Context) : View(context) {
         // F61: dos burbujas de acciones rápidas (⏱ y 🧭) debajo de todo
         if (qaActive) extra += dp(10f) + 2f * ringSizePx + dp(8f)
         // F63: burbuja de mensaje 💬 (la última de la pila)
-        if (msgActive) extra += dp(10f) + ringSizePx
+        // F74: + panel de remitente/texto bajo el disco (peor caso:2 líneas)
+        if (msgActive) extra += dp(10f) + ringSizePx + dp(68f)
         return extra
     }
 
@@ -721,6 +722,16 @@ class RingView(context: Context) : View(context) {
     private var msgUntil = 0L
     private var pendingMsg = false  // dedo sobre la burbuja en DOWN
     private var msgIcon: Bitmap? = null // F63b: icono de la app emisora
+    // F74: cola de burbuja — texto, color de app, gestos y badge persistente
+    var msgAutoCloseS: Int = 30          // -1 = no cerrar sola
+    var msgBadgePersistent: Boolean = true
+    private var msgAppColor: Int? = null // color de marca (null = acento tema)
+    private var msgPulseAt = 0L          // destello al terminar de desplegarse
+    private var msgPersist = false       // badge en el punto tras cerrar
+    private var msgPersistCount = 0
+    private var msgDownY = 0f            // gesto: arrastre sobre la burbuja
+    private var msgSender: String = ""   // remitente del panel
+    private var msgBody: String = ""     // texto del panel
     private var msgAnimator: ValueAnimator? = null
     var onMessageTap: (() -> Unit)? = null
 
@@ -739,8 +750,10 @@ class RingView(context: Context) : View(context) {
     /** F63: baja un punto LIBRE a la burbuja 💬. false = no hay hueco. */
     fun showMessageDot(count: Int): Boolean {
         msgCount = count
+        msgPersist = false          // F74: la burbuja sustituye al badge
+        msgPersistCount = 0
         if (msgActive) {
-            msgUntil = SystemClock.uptimeMillis() + 30_000L
+            msgUntil = msgTouchUntil()
             removeCallbacks(msgTicker)
             post(msgTicker)
             invalidate()
@@ -756,7 +769,7 @@ class RingView(context: Context) : View(context) {
         msgSource = src
         msgActive = true
         msgPointOut = true
-        msgUntil = SystemClock.uptimeMillis() + 30_000L
+        msgUntil = msgTouchUntil()
         removeCallbacks(msgTicker)
         post(msgTicker)
         requestLayout()   // la ventana crece con el slot del mensaje
@@ -782,6 +795,7 @@ class RingView(context: Context) : View(context) {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
                     msgDrop = 1f
                     msgAppear = 1f
+                    msgPulseAt = SystemClock.uptimeMillis()   // F74: destello
                     invalidate()
                 }
             })
@@ -793,13 +807,30 @@ class RingView(context: Context) : View(context) {
     /** F63: actualiza el contador del badge (0 = sin badge). */
     fun setMessageCount(count: Int) {
         msgCount = count
-        if (msgActive) invalidate()
+        if (count == 0) {            // F74: visto → se apaga también el badge
+            msgPersist = false
+            msgPersistCount = 0
+        }
+        if (msgActive || msgPersist) invalidate()
     }
 
     /** F63b: icono de la app emisora que se muestra en la burbuja 💬. */
     fun setMessageIcon(icon: Bitmap?) {
         msgIcon = icon
         if (msgActive) invalidate()
+    }
+
+    /** F74: remitente y texto para el panel bajo el disco. */
+    fun setMessageText(sender: String, body: String) {
+        msgSender = sender
+        msgBody = body
+        if (msgActive) invalidate()
+    }
+
+    /** F74: color de marca de la app emisora (null = acento del tema). */
+    fun setMessageAppColor(color: Int?) {
+        msgAppColor = color
+        if (msgActive || msgPersist) invalidate()
     }
 
     /** F63: la burbuja 💬 se pliega y el punto vuelve a su hueco. */
@@ -845,8 +876,24 @@ class RingView(context: Context) : View(context) {
         msgAppear = 0f
         msgDrop = 0f
         msgPointOut = false
+        // F74: si queda algún no leído (y la vista previa sigue activa), el
+        // punto del ring conserva el contador como badge persistente.
+        if (msgBadgePersistent && msgCount > 0 && RingSettings.msgPreviewEnabled(context)) {
+            msgPersist = true
+            msgPersistCount = msgCount
+        } else {
+            msgPersist = false
+            msgPersistCount = 0
+        }
         msgCount = 0
         msgIcon = null
+    }
+
+    /** F74: instante en el que la burbuja se cierra sola (o nunca). */
+    private fun msgTouchUntil(): Long {
+        val base = SystemClock.uptimeMillis()
+        return if (msgAutoCloseS > 0) base + msgAutoCloseS * 1000L
+        else base + 365L * 24 * 3600 * 1000   // hasta que el usuario actúe
     }
 
     /** F63: centro del slot del mensaje (debajo de todo lo demás). */
@@ -867,12 +914,20 @@ class RingView(context: Context) : View(context) {
         val dx = x - cx
         val dy = y - cy
         val hit = ringSizePx / 2f
-        return dx * dx + dy * dy <= hit * hit
+        if (dx * dx + dy * dy <= hit * hit) return true
+        // F74: también el panel de remitente/texto bajo el disco
+        val panelTop = cy + hit + dp(6f)
+        return y >= panelTop && y <= panelTop + dp(66f) &&
+            Math.abs(dx) <= (ringSizePx - dp(4f)) / 2f
     }
 
     /** F63: capa de la burbuja 💬 con badge de no leídos. */
     private fun drawMsgLayer(canvas: Canvas) {
-        if (!msgActive) return
+        if (!msgActive) {
+            // F74: badge persistente en el punto del ring tras cerrar la burbuja
+            if (msgPersist && msgPersistCount > 0) drawPersistBadge(canvas)
+            return
+        }
         val t = RingTheme.current
         val cx = ringSizePx / 2f
         val cy = msgTargetY()
@@ -902,13 +957,33 @@ class RingView(context: Context) : View(context) {
             canvas.translate(cx, cy)
             canvas.scale(scale, scale)
             canvas.translate(-cx, -cy)
+            // F74: acento = color de marca de la app si lo conocemos
+            val accent = msgAppColor ?: adaptColor(t.dotOn)
+            // F74: cola hacia el ring — la burbuja "sale" del anillo
+            fillPaint.color = withAlpha(accent, ringAlpha)
+            val msgTail = Path().apply {
+                moveTo(cx - r * 0.24f, cy - r * 0.70f)
+                lineTo(cx, cy - r - dp(12f))
+                lineTo(cx + r * 0.24f, cy - r * 0.70f)
+                close()
+            }
+            canvas.drawPath(msgTail, fillPaint)
             // Misma identidad que el resto de burbujas: pista + acento
             trackPaint.strokeWidth = stroke
             trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
             canvas.drawArc(rect, -90f, 360f * sweepIn, false, trackPaint)
             batteryPaint.strokeWidth = stroke
-            batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
+            batteryPaint.color = withAlpha(accent, ringAlpha)
             canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
+            // F74: destello suave al terminar de desplegarse (900 ms)
+            val pulseT = (SystemClock.uptimeMillis() - msgPulseAt) / 900f
+            if (msgPulseAt > 0 && pulseT in 0f..1f) {
+                glowPaint.strokeCap = Paint.Cap.ROUND
+                glowPaint.color = withAlpha(accent, (1f - pulseT) * 0.5f * ringAlpha)
+                glowPaint.strokeWidth = stroke * (1f + pulseT * 1.8f)
+                canvas.drawArc(rect, -90f, 360f * sweepIn, false, glowPaint)
+                postInvalidateDelayed(32)   // se repinta solo mientras hay pulso
+            }
             if (glyphAlpha > 0.01f) {
                 val icon = msgIcon
                 if (icon != null) {
@@ -931,7 +1006,7 @@ class RingView(context: Context) : View(context) {
                     val br = r * 0.34f
                     val bx = cx + r * 0.72f
                     val by = cy - r * 0.72f
-                    fillPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
+                    fillPaint.color = withAlpha(accent, ringAlpha)
                     canvas.drawCircle(bx, by, br, fillPaint)
                     textPaint.textAlign = Paint.Align.CENTER
                     textPaint.textSize = br * 1.1f
@@ -941,8 +1016,109 @@ class RingView(context: Context) : View(context) {
                     canvas.drawText(txt, bx, baseline, textPaint)
                 }
             }
+            // F74: panel con remitente + texto bajo el disco
+            if (glyphAlpha > 0.01f && (msgSender.isNotBlank() || msgBody.isNotBlank())) {
+                drawMsgPanel(canvas, cx, cy + r + dp(6f), r, glyphAlpha, accent)
+            }
             canvas.restore()
         }
+    }
+
+    /** F74: badge persistente — contador en el punto del slot del mensaje. */
+    private fun drawPersistBadge(canvas: Canvas) {
+        val t = RingTheme.current
+        val stroke = ringSizePx * strokeRatio
+        val arcR = ringSizePx / 2f - stroke / 2f
+        val rad = Math.toRadians((60.0 + msgSource * 20))
+        val x = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
+        val y = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+        val br = ringSizePx * 0.055f
+        fillPaint.color = withAlpha(msgAppColor ?: adaptColor(t.dotOn), 0.95f)
+        canvas.drawCircle(x, y, br, fillPaint)
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.textSize = br * 1.05f
+        textPaint.color = withAlpha(Color.BLACK, 1f)
+        val txt = if (msgPersistCount > 9) "9+" else msgPersistCount.toString()
+        val baseline = y - (textPaint.descent() + textPaint.ascent()) / 2f
+        canvas.drawText(txt, x, baseline, textPaint)
+    }
+
+    /**
+     * F74: panel de texto bajo el disco — remitente (color de la app) y el
+     * mensaje en hasta2 líneas con puntos suspensivos.
+     */
+    private fun drawMsgPanel(
+        canvas: Canvas, cx: Float, top: Float, r: Float, alpha: Float, accent: Int,
+    ) {
+        val pad = dp(5f)
+        val panelW = minOf(ringSizePx - dp(4f), r * 3.6f)
+        val left = cx - panelW / 2f
+        val innerW = (panelW - pad * 2).toInt().coerceAtLeast(40)
+        val align = textPaint.textAlign
+        // Remitente (con corte si no cabe)
+        textPaint.textAlign = Paint.Align.LEFT
+        textPaint.textSize = dp(10.5f)
+        var sender = msgSender
+        while (sender.length > 1 && textPaint.measureText(sender) > innerW) {
+            sender = sender.dropLast(1)
+        }
+        if (sender != msgSender && sender.isNotEmpty()) sender = sender.dropLast(1) + "…"
+        // Cuerpo en2 líneas con puntos suspensivos (medido a mano)
+        textPaint.textSize = dp(10f)
+        textPaint.color = withAlpha(RingTheme.TEXT_PRIMARY, alpha)
+        val bodyTop = top + pad + dp(14f)
+        val lines = if (msgBody.isBlank()) emptyList<String>() else fitLines(msgBody, innerW, 2)
+        val lineH = dp(10f) * 1.22f
+        val bodyH = if (lines.isEmpty()) dp(2f)
+        else lines.size * lineH + (lines.size - 1) * dp(1.5f)
+        val panelH = pad + dp(14f) + bodyH + pad
+        // Fondo + borde en el color de la app
+        val panelRect = RectF(left, top, left + panelW, top + panelH)
+        fillPaint.color = withAlpha(Color.rgb(16, 21, 31), alpha * 0.97f)
+        canvas.drawRoundRect(panelRect, dp(10f), dp(10f), fillPaint)
+        trackPaint.strokeWidth = dp(1f)
+        trackPaint.color = withAlpha(accent, 0.45f * alpha)
+        canvas.drawRoundRect(panelRect, dp(10f), dp(10f), trackPaint)
+        // Textos
+        var ly = bodyTop
+        for (ln in lines) {
+            canvas.drawText(ln, left + pad, ly - textPaint.ascent(), textPaint)
+            ly += lineH + dp(1.5f)
+        }
+        textPaint.textSize = dp(10.5f)
+        textPaint.color = withAlpha(accent, alpha)
+        canvas.drawText(sender, left + pad, top + pad - textPaint.ascent(), textPaint)
+        textPaint.textAlign = align
+    }
+
+    /** F74: parte el texto en hasta [max] líneas que quepan en [width] px. */
+    private fun fitLines(src: String, width: Int, max: Int): List<String> {
+        val normalized = src.replace(Regex("\\s+"), " ").trim()
+        if (normalized.isEmpty()) return emptyList()
+        val words = normalized.split(" ")
+        val lines = mutableListOf<String>()
+        var cur = ""
+        for (w in words) {
+            val cand = if (cur.isEmpty()) w else "$cur $w"
+            if (cur.isEmpty() || textPaint.measureText(cand) <= width) {
+                cur = cand
+            } else {
+                lines.add(cur)
+                cur = w
+                if (lines.size == max) break
+            }
+        }
+        if (lines.size < max && cur.isNotEmpty()) lines.add(cur)
+        // Si aún queda texto, la última línea termina en "…"
+        val shown = lines.joinToString(" ")
+        if (lines.size >= max && shown.length < normalized.length) {
+            var last = lines[lines.size - 1]
+            while (last.isNotEmpty() && textPaint.measureText("$last…") > width) {
+                last = last.dropLast(1)
+            }
+            lines[lines.size - 1] = if (last.isEmpty()) "…" else "$last…"
+        }
+        return lines
     }
 
     /** F63: glifo de burbuja de chat — rect redondeado + cola + tres puntos. */
@@ -1248,16 +1424,33 @@ class RingView(context: Context) : View(context) {
                         val mh = msgHitTest(event.x, event.y)
                         if (mh) {
                             pendingMsg = true
+                            msgDownY = event.y   // F74: gesto de deslizar
                             return true
                         }
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        // F74: el arrastre se resuelve en UP (umbral ±22 dp)
+                        if (pendingMsg) return true
                     }
                     android.view.MotionEvent.ACTION_UP -> {
                         if (pendingMsg) {
                             pendingMsg = false
-                            val mh2 = msgHitTest(event.x, event.y)
-                            if (mh2) {
-                                performHaptic()
-                                onMessageTap?.invoke()
+                            val dy = event.y - msgDownY
+                            when {
+                                // F74: deslizar hacia ARRIBA → abrir la tarjeta
+                                dy < -dp(22f) -> {
+                                    performHaptic()
+                                    onMessageTap?.invoke()
+                                }
+                                // F74: deslizar hacia ABAJO → descartar la burbuja
+                                dy > dp(22f) -> {
+                                    performHaptic()
+                                    hideMessageDot(animated = true)
+                                }
+                                msgHitTest(event.x, event.y) -> {
+                                    performHaptic()
+                                    onMessageTap?.invoke()
+                                }
                             }
                             return true
                         }
@@ -1490,6 +1683,7 @@ class RingView(context: Context) : View(context) {
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+    // F74: el panel de mensajes mide sus líneas con este Paint (measureText)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)

@@ -294,6 +294,8 @@ class RingOverlayService : Service() {
         view.dotsMode = RingSettings.dotsMode(this)   // F64/F65
         view.pctTextSize = RingSettings.pctTextSize(this)   // F67
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
+        view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
+        view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74
         view.onTap = {
             haptic()
             view.hideQuickActionsDots(animated = true)   // F61
@@ -394,6 +396,8 @@ class RingOverlayService : Service() {
         view.dotsMode = RingSettings.dotsMode(this)   // F64/F65
         view.pctTextSize = RingSettings.pctTextSize(this)   // F67
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
+        view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
+        view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74
         applyTouchMode()
         applyRingPosition()
     }
@@ -831,72 +835,201 @@ class RingOverlayService : Service() {
         if (!RingSettings.msgPreviewEnabled(this)) return
         if (!windowAttached) return                 // ring oculto → no animar
         if (view.mediaActive || view.quickActionsShowing()) return  // no interrumpir
+        val latest = MessageStore.latest ?: return
+        // F74: color de la app + panel de remitente/texto de la burbuja
+        view.setMessageAppColor(appColorFor(pkg))
+        view.setMessageText(latest.title, latest.text)
         if (view.messageShowing()) {
             view.setMessageCount(MessageStore.count)
-            view.setMessageIcon(MessageStore.icon)   // F63b
+            view.setMessageIcon(latest.icon)         // F63b
             return
         }
         // Si no hay punto libre, solo se pierde la animación (el icono del
         // centro de todas formas se muestra con showNotificationIcon).
-        view.setMessageIcon(MessageStore.icon)       // F63b
-        val ok = view.showMessageDot(MessageStore.count)
+        view.setMessageIcon(latest.icon)             // F63b
+        view.showMessageDot(MessageStore.count)
+    }
+
+    /** F74: color de marca conocido por la app emisora (null = acento tema). */
+    private fun appColorFor(pkg: String): Int? = when (pkg) {
+        "com.whatsapp", "com.whatsapp.w4b" -> Color.rgb(37, 211, 102)      // verde WA
+        "org.telegram.messenger" -> Color.rgb(41, 185, 244)                // azul TG
+        "com.google.android.apps.messaging" -> Color.rgb(52, 120, 246)     // Messages
+        "com.samsung.android.messaging" -> Color.rgb(46, 124, 246)         // Samsung
+        else -> null
     }
 
     /** Tocar la burbuja 💬: marca como vista y abre la tarjeta con el texto. */
     private fun showMessageBox() {
         val ring = ringView ?: return
         if (msgBox != null) return
+        val first = MessageStore.latest ?: return
         MessageStore.markSeen()
         ring.setMessageCount(0)
 
-        val store = MessageStore
         val accent = UiAccent.get(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(18, 24, 34))
-                cornerRadius = dp(18).toFloat()
-                setStroke(
-                    dp(1),
-                    Color.argb(140, Color.red(accent), Color.green(accent), Color.blue(accent))
-                )
-            }
+            background = msgCardBackground(accent)
             setPadding(dp(16), dp(14), dp(16), dp(14))
         }
-        // Cabecera: app (acento) + hora
+        // F74: con varios remitentes primero la lista; si solo queda uno, detalle
+        if (MessageStore.threads.size > 1) buildMsgList(root, accent)
+        else buildMsgDetail(root, first, accent, fromList = false)
+        addMsgBoxWindow(root, ring)
+    }
+
+    /** F74: fondo de la tarjeta (mismo estilo que F63). */
+    private fun msgCardBackground(accent: Int): GradientDrawable = GradientDrawable().apply {
+        setColor(Color.rgb(18, 24, 34))
+        cornerRadius = dp(18).toFloat()
+        setStroke(
+            dp(1),
+            Color.argb(140, Color.red(accent), Color.green(accent), Color.blue(accent))
+        )
+    }
+
+    /** F74: reconstruye el contenido de la tarjeta en caliente. */
+    private fun rebuildMsgBox(accent: Int, build: (LinearLayout) -> Unit) {
+        val box = msgBox as? LinearLayout ?: return
+        // Retira foco/teclado de una posible respuesta abierta
+        msgBoxParams?.let { p ->
+            p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            runCatching { windowManager.updateViewLayout(box, p) }
+        }
+        runCatching {
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.hideSoftInputFromWindow(box.windowToken, 0)
+        }
+        box.removeAllViews()
+        build(box)
+        runCatching { windowManager.updateViewLayout(box, msgBoxParams) }
+    }
+
+    /** F74: lista de los últimos hilos (varios remitentes a la vez). */
+    private fun buildMsgList(root: LinearLayout, accent: Int) {
+        root.removeAllViews()
+        root.addView(TextView(this).apply {
+            text = getString(R.string.msg_card_list)
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(accent)
+            setPadding(0, 0, 0, dp(6))
+        })
+        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        for (msg in MessageStore.threads) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, dp(8))
+                setOnClickListener {
+                    rebuildMsgBox(accent) { box ->
+                        buildMsgDetail(box, msg, accent, fromList = true)
+                    }
+                }
+            }
+            msg.icon?.let { bmp ->
+                row.addView(ImageView(this).apply {
+                    setImageBitmap(bmp)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(10) })
+            }
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { marginEnd = dp(8) }
+            }
+            col.addView(TextView(this).apply {
+                text = msg.title
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+            })
+            col.addView(TextView(this).apply {
+                text = msg.text
+                textSize = 11.5f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            row.addView(col)
+            row.addView(TextView(this).apply {
+                text = fmt.format(Date(msg.time))
+                textSize = 11f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+            })
+            root.addView(row)
+            root.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
+                )
+                setBackgroundColor(Color.argb(40, 130, 145, 165))
+            })
+        }
+        root.addView(msgCloseBtn())
+    }
+
+    /** F74: botón ✕ de cierre (compartido por lista y detalle). */
+    private fun msgCloseBtn(): Button = Button(this).apply {
+        text = "✕"
+        textSize = 14f
+        contentDescription = getString(R.string.msg_card_close)
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(38, 48, 62))
+            cornerRadius = dp(12).toFloat()
+        }
+        setTextColor(Color.WHITE)
+        setOnClickListener { hideMessageBox() }
+    }
+
+    /** F74: detalle de un hilo — cabecera, texto, respuesta y acciones. */
+    private fun buildMsgDetail(
+        root: LinearLayout, msg: MessageStore.Msg, accent: Int, fromList: Boolean,
+    ) {
+        root.removeAllViews()
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        // F63b: icono real de la app emisora (WhatsApp, Mensajes…)
-        store.icon?.let { bmp ->
+        if (fromList) {
+            header.addView(TextView(this).apply {
+                text = "‹"
+                textSize = 22f
+                setTextColor(accent)
+                setPadding(0, 0, dp(10), 0)
+                setOnClickListener {
+                    rebuildMsgBox(accent) { box -> buildMsgList(box, accent) }
+                }
+            })
+        }
+        msg.icon?.let { bmp ->
             header.addView(ImageView(this).apply {
                 setImageBitmap(bmp)
                 scaleType = ImageView.ScaleType.CENTER_CROP
             }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(8) })
         }
         header.addView(TextView(this).apply {
-            text = store.appLabel
+            text = msg.appLabel
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(accent)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(this).apply {
-            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(store.time))
+            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.time))
             textSize = 12f
             setTextColor(RingTheme.TEXT_SECONDARY)
         })
         root.addView(header)
-        // Título + cuerpo del mensaje
         root.addView(TextView(this).apply {
-            text = store.title
+            text = msg.title
             textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(Color.WHITE)
             setPadding(0, dp(6), 0, dp(2))
         })
         root.addView(TextView(this).apply {
-            text = store.text
+            text = msg.text
             textSize = 13.5f
             setTextColor(RingTheme.TEXT_PRIMARY)
             maxLines = 6
@@ -933,10 +1066,12 @@ class RingOverlayService : Service() {
             setOnClickListener {
                 val reply = input.text.toString().trim()
                 if (reply.isNotEmpty()) {
-                    sendReply(reply)
-                    Toast.makeText(this@RingOverlayService, R.string.msg_sent_toast, Toast.LENGTH_SHORT).show()
-                    MessageStore.clear()
-                    hideMessageBox()
+                    sendReply(msg, reply)
+                    Toast.makeText(
+                        this@RingOverlayService, R.string.msg_sent_toast, Toast.LENGTH_SHORT
+                    ).show()
+                    MessageStore.removeThread(msg.key)
+                    afterThreadChange(accent)
                 }
             }
         }
@@ -945,26 +1080,15 @@ class RingOverlayService : Service() {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { marginStart = dp(8) })
         root.addView(editRow)
-        // Botones: Responder (si la app expone respuesta) · Abrir · ✕
-        val notif = store.notification
+        // Fila principal: Responder (si la app lo permite) · Abrir · ✕
+        val notif = msg.notification
         val hasReply = notif?.actions?.any { !it.remoteInputs.isNullOrEmpty() } == true
         val hasOpen = notif?.contentIntent != null ||
-            packageManager.getLaunchIntentForPackage(store.appPkg) != null
+            packageManager.getLaunchIntentForPackage(msg.pkg) != null
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(12), 0, 0)
-        }
-        val closeBtn = Button(this).apply {
-            text = "✕"
-            textSize = 14f
-            contentDescription = getString(R.string.msg_card_close)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(38, 48, 62))
-                cornerRadius = dp(12).toFloat()
-            }
-            setTextColor(Color.WHITE)
-            setOnClickListener { hideMessageBox() }
         }
         if (hasReply) {
             btnRow.addView(Button(this).apply {
@@ -1000,18 +1124,70 @@ class RingOverlayService : Service() {
                 }
                 setTextColor(Color.WHITE)
                 setOnClickListener {
-                    openMessageApp()
+                    openMessageApp(msg)
                     hideMessageBox()
                 }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(8)
             })
         }
-        btnRow.addView(closeBtn, LinearLayout.LayoutParams(
+        btnRow.addView(msgCloseBtn(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         root.addView(btnRow)
+        // F74: acciones extra — Leído · Copiar · Silenciar
+        val actRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        fun actBtn(label: String, onClick: () -> Unit) = Button(this).apply {
+            text = label
+            textSize = 11.5f
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(38, 48, 62))
+                cornerRadius = dp(10).toFloat()
+            }
+            setTextColor(Color.WHITE)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setOnClickListener { onClick() }
+        }
+        fun actLp() = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        ).apply { marginEnd = dp(6) }
+        actRow.addView(actBtn(getString(R.string.msg_card_read)) {
+            RingEvents.onCancelNotification?.invoke(msg.key)
+            MessageStore.removeThread(msg.key)
+            Toast.makeText(this, R.string.msg_read_toast, Toast.LENGTH_SHORT).show()
+            afterThreadChange(accent)
+        }, actLp())
+        actRow.addView(actBtn(getString(R.string.msg_card_copy)) {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("aurora", msg.text))
+            Toast.makeText(this, R.string.msg_copied, Toast.LENGTH_SHORT).show()
+        }, actLp())
+        actRow.addView(actBtn(getString(R.string.msg_card_mute)) {
+            MessageStore.mute(msg.pkg)
+            RingEvents.onCancelNotification?.invoke(msg.key)
+            MessageStore.removeThread(msg.key)
+            Toast.makeText(this, R.string.msg_muted, Toast.LENGTH_SHORT).show()
+            afterThreadChange(accent)
+        })
+        root.addView(actRow)
+    }
 
+    /** F74: tras leer/silenciar un hilo: vuelve a la lista o se cierra. */
+    private fun afterThreadChange(accent: Int) {
+        if (MessageStore.threads.isEmpty()) {
+            MessageStore.count = 0
+            hideMessageBox()
+        } else {
+            rebuildMsgBox(accent) { box -> buildMsgList(box, accent) }
+        }
+    }
+
+    /** Monta la ventana de la tarjeta (F63) con el contenido ya construido. */
+    private fun addMsgBoxWindow(root: LinearLayout, ring: RingView) {
         val params = WindowManager.LayoutParams(
             dp(310), ViewGroup.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -1061,9 +1237,8 @@ class RingOverlayService : Service() {
     }
 
     /** Respuesta inline: se rellena el RemoteInput de la acción de la app. */
-    private fun sendReply(text: String) {
-        val notif = MessageStore.notification ?: return
-        val action = notif.actions?.firstOrNull { !it.remoteInputs.isNullOrEmpty() } ?: return
+    private fun sendReply(msg: MessageStore.Msg, text: String) {
+        val action = msg.notification.actions?.firstOrNull { !it.remoteInputs.isNullOrEmpty() } ?: return
         runCatching {
             val fillIn = Intent()
             val results = Bundle()
@@ -1074,17 +1249,18 @@ class RingOverlayService : Service() {
     }
 
     /** Abre el chat real (contentIntent) o, en su defecto, la app. */
-    private fun openMessageApp() {
-        val store = MessageStore
-        val contentIntent = store.notification?.contentIntent
+    private fun openMessageApp(msg: MessageStore.Msg) {
+        val contentIntent = msg.notification.contentIntent
         val handled = contentIntent != null && runCatching { contentIntent.send() }.isSuccess
         if (!handled) {
-            packageManager.getLaunchIntentForPackage(store.appPkg)?.let { launch ->
+            packageManager.getLaunchIntentForPackage(msg.pkg)?.let { launch ->
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { startActivity(launch) }
             }
         }
-        store.clear()
+        // F74: consume solo ese hilo (los demás siguen en la lista)
+        MessageStore.removeThread(msg.key)
+        if (MessageStore.threads.isEmpty()) MessageStore.count = 0
     }
 
     private fun mediaController(): MediaController? =

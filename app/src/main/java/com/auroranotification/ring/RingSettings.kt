@@ -486,6 +486,24 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_MSG_PREVIEW, value).apply()
     }
 
+    // ---- F74: burbuja de mensajes (cola, gestos y badge) ----
+
+    /** Auto-cierre de la burbuja en segundos; -1 = solo con gesto/tarjeta. */
+    fun msgAutoCloseS(context: Context): Int =
+        prefs(context).getInt("msg_auto_close_s", 30)
+
+    fun setMsgAutoCloseS(context: Context, value: Int) {
+        prefs(context).edit().putInt("msg_auto_close_s", value).apply()
+    }
+
+    /** Badge de no leídos en el punto del ring tras cerrar la burbuja. */
+    fun msgBadgePersistent(context: Context): Boolean =
+        prefs(context).getBoolean("msg_badge_persistent", true)
+
+    fun setMsgBadgePersistent(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("msg_badge_persistent", value).apply()
+    }
+
     fun weatherTemp(context: Context): Float =
         prefs(context).getFloat(KEY_W_TEMP, Float.NaN)
 

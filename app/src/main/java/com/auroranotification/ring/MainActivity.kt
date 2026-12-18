@@ -888,6 +888,57 @@ class MainActivity : Activity() {
                 RingSettings.setMsgPreviewEnabled(this, on)
                 RingEvents.onSettingsChanged?.invoke()
             })
+
+            // F74: cierre automático de la burbuja (10/30/60 s o nunca)
+            card.addView(label(getString(R.string.msg_autoclose_label)))
+            card.addView(body(getString(R.string.msg_autoclose_desc)))
+            val acButtons = mutableListOf<Button>()
+            val acOptions = intArrayOf(10, 30, 60, -1)
+            fun refreshAc() {
+                val sel = RingSettings.msgAutoCloseS(this@MainActivity)
+                acButtons.forEachIndexed { i, btn ->
+                    val on = acOptions[i] == sel
+                    btn.background = roundedBg(
+                        if (on) UiAccent.get(this@MainActivity) else Color.rgb(45, 55, 70)
+                    )
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                val labels = listOf(
+                    "10 s", "30 s", "60 s", getString(R.string.msg_autoclose_never)
+                )
+                labels.forEachIndexed { i, txt ->
+                    val btn = Button(this@MainActivity).apply {
+                        text = txt
+                        textSize = 11.5f
+                        minHeight = 0
+                        minimumHeight = 0
+                    }
+                    btn.setOnClickListener {
+                        RingSettings.setMsgAutoCloseS(this@MainActivity, acOptions[i])
+                        refreshAc()
+                        RingEvents.onSettingsChanged?.invoke()
+                        hapticIfEnabled()
+                    }
+                    acButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (i > 0) marginStart = dp(8) })
+                }
+            })
+            refreshAc()
+
+            // F74: badge de no leídos persistente en el punto del ring
+            card.addView(toggleRow(
+                getString(R.string.msg_badge_name),
+                getString(R.string.msg_badge_desc),
+                { RingSettings.msgBadgePersistent(this) }
+            ) { on ->
+                RingSettings.setMsgBadgePersistent(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
         })
 
         // SECCIÓN: Comportamiento (F11/F12) — F36: switches

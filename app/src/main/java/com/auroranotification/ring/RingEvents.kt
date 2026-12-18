@@ -19,6 +19,10 @@ object RingEvents {
     @Volatile
     var onMessagePosted: ((String) -> Unit)? = null
 
+    /** F74: cancelar una notificación desde la tarjeta (Marcar leído/Silenciar). */
+    @Volatile
+    var onCancelNotification: ((String) -> Unit)? = null
+
     @Volatile
     var onSettingsChanged: (() -> Unit)? = null
 
