@@ -556,6 +556,33 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Se conserva todo lo demás**: la burbuja es el **disco con el icono real de la app + badge + cola + destello** (F63b/F74); **al tocar se abre la tarjeta** con el mensaje completo (lista/detalle, respuestas y acciones F74 intactos); gestos ↑/↓, cierre automático, badge persistente y F75/F76 sin cambios.
 - **Verificado en Pixel**: burbuja → **panel bg=0, blancos=0** y **h=266** (antes334 con el panel) ✓; toque → **tarjeta `card=40079`** ✓; ✕ → cerrada (`23520` = fondo de ajustes) ✓; **0 crashes**. Capturas `F77_01_burbuja_sin_panel.png`, `F77_02_tarjeta.png`, `F77_10_burbuja.png`.
 
+### F78 — Aurora Ambient: el anillo se adapta al fondo, se encoge en horizontal y oculta estricto (sello de Aurora Ring)
+
+- Feedback: «que el ring cambie dependiendo del fondo y la aplicación… con fondo blanco o claro el ring debe cambiar a un color contrario y viceversa, ambient debe decidir y adaptar los colores del ring y el tema respetando la selección del usuario… en horizontal una animación donde el anillo consume los puntos y se pone más pequeño… ambient debe ser estricto con las apps elegidas». Se usaron **dos agentes** (investigación web del algoritmo + auditoría del código) como pidió el usuario.
+- **Algoritmo** (`AuroraAmbient.kt`, investigado con fuentes WCAG/AOSP/Material):
+  - Umbral de fondo oscuro **Y=0,179 (L*=50)** — el midpoint WCAG que usa `ContrastColorUtil` de AOSP (no0,5); ratio **≥3:1** para el anillo (SC1.4.11).
+  - **Nunca cambia el matiz del usuario**: `adaptColor()` busca en **LAB** (búsqueda binaria24 pasos, `ColorUtils.colorToLAB/LABToColor/calculateContrast`) el L* más cercano que cumple el ratio, escalando a*,b* (croma ×1,25 en fondo claro para que no se «apague», ×0,92 en oscuro), con **fallback HSL** si el gamut no da.
+  - Estabilidad: **EMA τ=300 ms + histeresis ±10 %** sobre muestras ya limitadas a8 s (F39); sin debounce extra (el muestreo es lento) y **caché por color** con clave incluida del tema (se vacía sola al cambiar de tema).
+  - En fondo oscuro solo se aclara lo que **no cumple**3:1; los colores translúcidos (tenues por diseño) no se tocan.
+- **Medición mejorada (F31)**: el muestreo ** excluye los píxeles del anillo** (máscara anular: interior ≤40 % y exterior ≥57 % del diámetro) → sin bucle de realimentación; gate ampliado a `adaptive || (ambient && color)`.
+- **Horizontal**: el `DisplayListener` (F23) ahora se registra también con Ambient → al rotar: los **4 puntos se recogen hacia el centro y se desvanecen** (interpolación `rk=1-shrink` + alpha) y el anillo **escala al55 %** (`canvas.scale`, ValueAnimator700 ms, `PathInterpolator(0.4,0,0.2,1)`), los extras se pliegan, **mensajes/vistazos bloqueados** (`isAmbientShrunk`) y se recalcula la posición (arregla el hueco de bounds del F23 — los metrics pueden llegar en0 a mitad de rotación: guarda + reaplicación a500 ms).
+- **Estricto**: condición **única `shouldHide(pkg)`** (antes duplicada en4 sitios) usada en `applyForeground`, `scheduleTick`, `glanceAllowedHere` y **`onEnsureVisible`** (que se salía `hiddenApps`/DND — hueco cerrado); con Ambient, las apps de la lista se ocultan **aunque `auto_hide` esté apagado**. De paso: los toggles `auto_hide` y `adaptar al fondo` ahora disparan `onSettingsChanged` (antes no re-evaluaban).
+- **Verificado en Pixel**: fila visible y `aurora_ambient=true` ✓ · fondo **oscuro** → anillo intacto (muestra `0,179` clasificado oscuro) ✓ · fondo **claro** (`cmd uimode night no` + Ajustes) → muestra `0,869` y el trazo **se oscurece** (px oscuros en el anillo `571→886`) ✓ · **horizontal**: ventana en `(2054,84)` (posición recalculada) y **radio28-33 vs51** = encogido ✓, de vuelta a `(896,118)` ✓ · **estricto** con `auto_hide=false`: Play Store → `hide=true … detachWindow ok=true` → anillo fuera; Home → vuelve ✓ · `hide_landscape=true` → ocultado completo (F23 preservado) ✓ · **0 crashes**.
+- **Incidencias**: la accesibilidad quedó desactivada por un `am force-stop` de pruebas anteriores (re-activada con `settings put secure enabled_accessibility_services …`); al abrir Ajustes el paquete real es `com.google.android.settings.intelligence` (no está en la lista — hueco de coincidencia exacta conocido, anotado); se añadieron logs `AuroraDbg` (applyForeground/ambientShrink/detach) para diagnóstico. Capturas `F78_01..F78_08_*`, scripts `F78_test*.ps1`.
+
+### F79 — Menú de Aurora Ambient: el usuario elige qué usa y qué no
+
+- Feedback: «crea un menú para ambient así el usuario puede elegir que usar y qué no».
+- **`AmbientSettingsActivity`** (nueva, registrada en el manifest, patrón AppPicker con back «‹»):4 filas con **switch Aurora**:
+  1. **Activar Aurora Ambient** (maestro `aurora_ambient`) — «las opciones de abajo se aplican solo con este interruptor activado»;
+  2. **Adaptar colores al fondo** (`ambient_color`) → gate del algoritmo y del muestreo;
+  3. **Encoger en horizontal** (`ambient_shrink`) → gate de la animación de puntos+escala;
+  4. **Ocultado estricto de apps** (`ambient_strict`) → gate de `shouldHide`.
+  - Cada cambio dispara `onSettingsChanged` → el servicio re-aplica en vivo. Las cuatro claves **default ON**.
+- La fila de Personalizar pasó de toggle a **fila de navegación** («Aurora Ambient / Color, horizontal y apps ocultas ›»).
+- **Gates re-escritos**: `view.ambientEnabled = master && color`; encogido = `master && shrink && landscape && !hide_landscape`; `shouldHide` usa `autoHide || (master && strict)`; muestreo usa `adaptive || (master && color)`.
+- **Verificado en Pixel**: menú abre con las4 filas y **4 switches** ✓ · tocar «Encoger en horizontal» → `ambient_shrink=false→true` persistido ✓ · **gate en horizontal**: log `ambientShrink -> true` + **radio33 sobre fondo negro** (vs51 completo) = encogido controlado desde el menú ✓ · en vertical no encoge (correcto) ✓ · restauración de ajustes: `hide_landscape=true`, `auto_hide=true`, `icon_pack=default(aurora)`, `ring_size_dp=40`, `glyph=1.5`, posición intacta, ambient4×ON · **0 crashes**. Capturas `F79_menu_ambient.png`, `F79_gate_off/on.png`, `F79_shrink_clean.png` + scripts `F79_toggle.ps1`, `F79_restore.ps1`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

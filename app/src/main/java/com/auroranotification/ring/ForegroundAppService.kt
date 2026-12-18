@@ -35,7 +35,10 @@ class ForegroundAppService : AccessibilityService() {
     override fun onInterrupt() {}
 
     private fun maybeSampleBackground() {
-        if (!RingSettings.adaptiveBackground(this)) {
+        // F78/F79: con Aurora Ambient (y color activo) también se muestrea
+        if (!RingSettings.adaptiveBackground(this) &&
+            !(RingSettings.ambientEnabled(this) && RingSettings.ambientColor(this))
+        ) {
             android.util.Log.d("AuroraSample", "omitido: adaptativo desactivado")
             return
         }
@@ -135,8 +138,21 @@ class ForegroundAppService : AccessibilityService() {
         return (ringPx * 0.75f).toInt().coerceAtLeast(1)
     }
 
-    /** Luminancia media (0..1) muestreando el cuadrado centrado en (cx, cy) con paso 6. */
+    /** F78: radio del anillo en px (para NO medir sus propios píxeles). */
+    private fun ringRadiusPx(): Float =
+        RingSettings.sizeDp(this) * resources.displayMetrics.density * 0.5f
+
+    /**
+     * Luminancia media (0..1) muestreando el cuadrado centrado en (cx, cy)
+     * con paso 6. F78: se DESCARTA el anillo del ring (banda alrededor del
+     * radio) — si no, el propio ring contaminaría la medida y entraría en
+     * bucle de realimentación (el color cambia → cambia la medida → …).
+     * Se muestrea el interior del anillo (fondo real visible) y el exterior.
+     */
     private fun sampleRegionLuminance(bmp: Bitmap, cx: Int, cy: Int, half: Int): Float {
+        val r = ringRadiusPx()
+        val in2 = (r * 0.80f).let { it * it }     // interior: hasta40 % del diámetro
+        val out2 = (r * 1.14f).let { it * it }    // exterior: desde57 % del diámetro
         var sum = 0.0
         var n = 0
         var y = (cy - half).coerceAtLeast(0)
@@ -145,9 +161,14 @@ class ForegroundAppService : AccessibilityService() {
             var x = (cx - half).coerceAtLeast(0)
             val xEnd = (cx + half).coerceAtMost(bmp.width - 1)
             while (x <= xEnd) {
-                val c = bmp.getPixel(x, y)
-                sum += (0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)) / 255.0
-                n++
+                val dx = (x - cx).toFloat()
+                val dy = (y - cy).toFloat()
+                val d2 = dx * dx + dy * dy
+                if (d2 <= in2 || d2 >= out2) {
+                    val c = bmp.getPixel(x, y)
+                    sum += (0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)) / 255.0
+                    n++
+                }
                 x += 6
             }
             y += 6

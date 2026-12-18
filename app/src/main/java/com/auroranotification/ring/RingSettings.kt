@@ -532,6 +532,48 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_ADAPTIVE_BG, value).apply()
     }
 
+    // ---- F78: Aurora Ambient ----
+    private const val KEY_AMBIENT = "aurora_ambient"
+
+    /**
+     * Aurora Ambient (sello de Aurora Ring): el ring decide su color según
+     * el fondo real (contraste ≥3:1 manteniendo el matiz del tema), en
+     * horizontal los puntos se recogen y el anillo se encoge, y las apps
+     * elegidas se ocultan SIEMPRE (estricto, aunque auto_hide esté apagado).
+     */
+    fun ambientEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AMBIENT, false)
+
+    fun setAmbientEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AMBIENT, value).apply()
+    }
+
+    // ---- F79: opciones del menú Aurora Ambient (ON por defecto) ----
+
+    /** Adaptar los colores del anillo al fondo (algoritmo de contraste). */
+    fun ambientColor(context: Context): Boolean =
+        prefs(context).getBoolean("ambient_color", true)
+
+    fun setAmbientColor(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("ambient_color", value).apply()
+    }
+
+    /** Encoger el anillo en horizontal (los puntos se recogen). */
+    fun ambientShrink(context: Context): Boolean =
+        prefs(context).getBoolean("ambient_shrink", true)
+
+    fun setAmbientShrink(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("ambient_shrink", value).apply()
+    }
+
+    /** Ocultado estricto de las apps elegidas (aunque auto_hide esté apagado). */
+    fun ambientStrict(context: Context): Boolean =
+        prefs(context).getBoolean("ambient_strict", true)
+
+    fun setAmbientStrict(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("ambient_strict", value).apply()
+    }
+
     // ---- F16: escenas (presets) ----
 
     /** Guarda una escena con nombre (JSON con todos los ajustes visuales). */

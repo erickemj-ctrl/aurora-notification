@@ -643,6 +643,42 @@ class MainActivity : Activity() {
                 { RingSettings.adaptiveBackground(this) }
             ) { on ->
                 RingSettings.setAdaptiveBackground(this, on)
+                RingEvents.onSettingsChanged?.invoke()   // F78: aplica al instante
+            })
+            // F79: menú de Aurora Ambient — el usuario elige qué usar
+            card.addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(10), 0, dp(10))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    hapticIfEnabled()
+                    startActivity(Intent(this@MainActivity, AmbientSettingsActivity::class.java))
+                }
+                val navTexts = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                }
+                navTexts.addView(TextView(this@MainActivity).apply {
+                    text = getString(R.string.ambient_name)
+                    textSize = 14f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(RingTheme.TEXT_PRIMARY)
+                })
+                navTexts.addView(TextView(this@MainActivity).apply {
+                    text = getString(R.string.ambient_menu_hint)
+                    textSize = 11f
+                    setTextColor(RingTheme.TEXT_SECONDARY)
+                })
+                addView(navTexts)
+                addView(TextView(this@MainActivity).apply {
+                    text = "›"
+                    textSize = 20f
+                    setTextColor(RingTheme.TEXT_SECONDARY)
+                })
             })
             card.addView(toggleRow(
                 getString(R.string.haptics_name),
@@ -976,6 +1012,7 @@ class MainActivity : Activity() {
                 { RingSettings.autoHideEnabled(this) }
             ) { on ->
                 RingSettings.setAutoHideEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()   // F78: re-evalúa el ocultado ya
             })
             val countView = TextView(this).apply {
                 textSize = 12f

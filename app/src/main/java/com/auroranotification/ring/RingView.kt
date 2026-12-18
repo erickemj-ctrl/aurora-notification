@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
+import android.content.res.Configuration
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
@@ -48,7 +49,55 @@ class RingView(context: Context) : View(context) {
     /** F31: fondo claro tras el ring (medido por accesibilidad): se oscurecen los colores. */
     private var lightBg = false
 
+    // ---------- F78: Aurora Ambient ----------
+    /**
+     * Aurora Ambient: el ring decide su color según el fondo real (≥3:1 de
+     * contraste, matiz del usuario intacto — ver [AuroraAmbient]). La
+     * semilla inicial es el modo oscuro del sistema hasta la primera muestra.
+     */
+    var ambientEnabled: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) {
+                val night = (resources.configuration.uiMode and
+                    Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                ambientStab.seed(if (night) 0.1f else 0.9f, night, SystemClock.uptimeMillis())
+                ambientY = ambientStab.smoothed
+                ambientDark = ambientStab.isDark
+                ambientReady = true
+                ambientCache.clear()
+            } else {
+                ambientReady = false
+                lightBg = false      // el legacy (F31) arranca limpio
+                ambientCache.clear()
+            }
+            invalidate()
+        }
+
+    private val ambientStab = AuroraAmbient.LuminanceStabilizer()
+    private var ambientY = 0.9f
+    private var ambientDark = true
+    private var ambientReady = false
+    private var ambientKey = ""
+    private val ambientCache = HashMap<Int, Int>()
+
+    // F78: encogido en horizontal (0 = normal,1 = recogido)
+    private var ambientShrink = 0f
+    private var shrinkAnim: ValueAnimator? = null
+    /** true mientras el ring está encogido (horizontal con Ambient). */
+    var isAmbientShrunk = false
+        private set
+
     fun setLightBackground(luminance: Float) {
+        if (ambientEnabled) {
+            ambientStab.onSample(luminance, SystemClock.uptimeMillis())
+            ambientY = ambientStab.smoothed
+            ambientDark = ambientStab.isDark
+            ambientReady = true
+            invalidate()
+            return
+        }
         val v = luminance > 0.62f
         if (v != lightBg) {
             lightBg = v
@@ -56,8 +105,64 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    private fun adaptColor(c: Int): Int =
-        if (lightBg) blendColor(c, Color.rgb(18, 24, 32), 0.55f) else c
+    /**
+     * F78: color adaptado — con Ambient mantiene el MATIZ y ajusta la
+     * luminancia hasta ≥3:1 contra el fondo medido (caché por color; la
+     * clave incluye el tema para vaciarse al cambiar de tema). Sin Ambient
+     * sigue el comportamiento legacy F31.
+     */
+    private fun adaptColor(c: Int): Int {
+        if (ambientEnabled && ambientReady) {
+            val key = "${ambientDark}:${(ambientY * 20).toInt()}:${RingTheme.current.hashCode()}"
+            if (key != ambientKey) {
+                ambientKey = key
+                ambientCache.clear()
+            }
+            ambientCache[c]?.let { return it }
+            val out = if (ambientDark) {
+                // Fondo oscuro: aclara hasta ≥3:1 solo lo que no cumpla; los
+                // colores translúcidos son tenues por diseño → intactos
+                if (Color.alpha(c) < 200) c
+                else AuroraAmbient.adaptColor(
+                    c, AuroraAmbient.grayFromY(ambientY),
+                    AuroraAmbient.MIN_RING_RATIO, lighten = true, chromaBoost = 0.92f
+                )
+            } else {
+                // Fondo claro: oscurece manteniendo el matiz hasta ≥3:1
+                AuroraAmbient.adaptColor(
+                    c, AuroraAmbient.grayFromY(ambientY),
+                    AuroraAmbient.MIN_RING_RATIO, lighten = false, chromaBoost = 1.25f
+                )
+            }
+            ambientCache[c] = out
+            return out
+        }
+        // F31 legacy (Aurora Ambient apagado)
+        return if (lightBg) blendColor(c, Color.rgb(18, 24, 32), 0.55f) else c
+    }
+
+    /** F78: anima el encogido/desencogido en horizontal (los puntos se recogen). */
+    fun setAmbientShrink(show: Boolean, animated: Boolean = true) {
+        if (isAmbientShrunk == show) return
+        android.util.Log.d("AuroraDbg", "ambientShrink -> $show (animated=$animated)")
+        isAmbientShrunk = show
+        shrinkAnim?.cancel()
+        val target = if (show) 1f else 0f
+        if (!animated) {
+            ambientShrink = target
+            invalidate()
+            return
+        }
+        shrinkAnim = ValueAnimator.ofFloat(ambientShrink, target).apply {
+            duration = 700
+            interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+            addUpdateListener {
+                ambientShrink = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
 
     /** F24: colores con los que se iluminan los puntos al pasar el segmento viajero. */
     private val chargeDotColors = intArrayOf(
@@ -952,6 +1057,7 @@ class RingView(context: Context) : View(context) {
 
     /** F63: capa de la burbuja 💬 con badge de no leídos. */
     private fun drawMsgLayer(canvas: Canvas) {
+        if (ambientShrink > 0.01f) return   // F78: encogido en horizontal → nada debajo
         if (!msgActive) {
             // F74: badge persistente en el punto del ring tras cerrar la burbuja
             if (msgPersist && msgPersistCount > 0) drawPersistBadge(canvas)
@@ -1756,7 +1862,9 @@ class RingView(context: Context) : View(context) {
 
         canvas.save()
         canvas.translate(c, c)
-        canvas.scale(scale, scale)
+        // F78: con Aurora Ambient en horizontal el ring se encoge (55 %)
+        val shrinkK = 1f - 0.45f * ambientShrink
+        canvas.scale(scale * shrinkK, scale * shrinkK)
         if (rotation != 0f) canvas.rotate(rotation)          // F40 spin
         if (transY != 0f) canvas.translate(0f, transY)       // F40 slide
         canvas.translate(-c, -c)
@@ -1924,8 +2032,19 @@ class RingView(context: Context) : View(context) {
                 }
                 else -> base
             }
-            dotPaint.color = withAlpha(adaptColor(dotColor), dotAlphaFinal)
-            canvas.drawCircle(x, y, dotR, dotPaint)
+            // F78: con Aurora Ambient en horizontal los puntos se recogen
+            // hacia el centro y se desvanecen (el anillo se lleva lo suyo)
+            var dx = x
+            var dy = y
+            var dAlpha = dotAlphaFinal
+            if (ambientShrink > 0f) {
+                val rk = 1f - ambientShrink
+                dx = c + (x - c) * rk
+                dy = c + (y - c) * rk
+                dAlpha = dAlpha * rk
+            }
+            dotPaint.color = withAlpha(adaptColor(dotColor), dAlpha)
+            canvas.drawCircle(dx, dy, dotR, dotPaint)
         }
 
         // F68/F69: el rayo VUELVE a recorrer el ring — se dibuja el ÚLTIMO

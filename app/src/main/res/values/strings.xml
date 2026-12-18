@@ -276,4 +276,14 @@
     <string name="lang_spanish">Español</string>
     <string name="lang_english">English</string>
     <string name="lang_hint">El idioma se aplica al instante y se recuerda en este teléfono.</string>
-</resources>
+
+    <string name="ambient_name">Aurora Ambient</string>
+    <string name="ambient_master_name">Activar Aurora Ambient</string>
+    <string name="ambient_master_desc">El sello de Aurora Ring. Las opciones de abajo se aplican solo con este interruptor activado.</string>
+    <string name="ambient_color_name">Adaptar colores al fondo</string>
+    <string name="ambient_color_desc">Con fondo claro el anillo se oscurece y con fondo oscuro se aclara (contraste minimo3:1), manteniendo el matiz de tu tema.</string>
+    <string name="ambient_shrink_name">Encoger en horizontal</string>
+    <string name="ambient_shrink_desc">Al girar el movil los puntos se recogen y el anillo se reduce al55% para no estorbar en pantalla.</string>
+    <string name="ambient_strict_name">Ocultado estricto de apps</string>
+    <string name="ambient_strict_desc">Las apps que elijas ocultan el anillo siempre, aunque «Ocultar el ring en apps protegidas» este apagado.</string>
+    <string name="ambient_menu_hint">Color, horizontal y apps ocultas</string>    <string name="ambient_desc">Sello de Aurora Ring: el anillo decide su color según el fondo (si la pantalla es clara se oscurece y si es oscura se aclara, con contraste mínimo y siempre con el matiz de tu tema). En horizontal los puntos se recogen y el anillo se encoge. Además, las apps que elijas se ocultan siempre.</string></resources>

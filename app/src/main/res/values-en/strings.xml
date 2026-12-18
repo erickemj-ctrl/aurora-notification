@@ -262,4 +262,15 @@
     <string name="lang_spanish">Español</string>
     <string name="lang_english">English</string>
     <string name="lang_hint">Language applies instantly and is remembered on this phone.</string>
+
+    <string name="ambient_name">Aurora Ambient</string>
+    <string name="ambient_master_name">Enable Aurora Ambient</string>
+    <string name="ambient_master_desc">The Aurora Ring signature. The options below apply only while this switch is on.</string>
+    <string name="ambient_color_name">Adapt colors to background</string>
+    <string name="ambient_color_desc">On light backgrounds the ring darkens and on dark ones it lightens (minimum3:1 contrast), keeping the hue of your theme.</string>
+    <string name="ambient_shrink_name">Shrink in landscape</string>
+    <string name="ambient_shrink_desc">When you rotate the phone the dots retract and the ring shrinks to55% so it does not get in the way.</string>
+    <string name="ambient_strict_name">Strict app hiding</string>
+    <string name="ambient_strict_desc">Chosen apps always hide the ring, even if Protect-app hiding is turned off.</string>
+    <string name="ambient_menu_hint">Color, landscape and hidden apps</string>    <string name="ambient_desc">The Aurora Ring signature: the ring decides its color from the background (it darkens on light screens and lightens on dark ones, with minimum contrast and always keeping the hue of your chosen theme). In landscape the dots retract and the ring shrinks. Chosen apps are always hidden too.</string>
 </resources>

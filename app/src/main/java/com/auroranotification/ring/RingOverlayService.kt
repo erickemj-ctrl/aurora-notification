@@ -179,11 +179,11 @@ class RingOverlayService : Service() {
         }
         // F15: asegurar visibilidad (p. ej. al abrir la app tras un ocultado).
         // F17: respeta el ocultado manual del usuario (tile/widget).
+        // F78: usa la condición ÚNICA shouldHide — antes se saltaba
+        // hiddenApps/DND (ocultado estricto de Aurora Ambient).
         RingEvents.onEnsureVisible = {
             mainHandler.post {
-                if (RingSettings.userHidden(this) ||
-                    (RingSettings.hideInLandscape(this) && isLandscape)
-                ) return@post
+                if (shouldHide(currentForegroundPkg)) return@post
                 ensureWindowAttached()
                 ringView?.setRingVisible(true, animated = true)
             }
@@ -296,6 +296,13 @@ class RingOverlayService : Service() {
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
         view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
         view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74
+        // F78/F79: Aurora Ambient (menú con opciones) — color + encogido
+        view.ambientEnabled = RingSettings.ambientEnabled(this) && RingSettings.ambientColor(this)
+        view.setAmbientShrink(
+            RingSettings.ambientEnabled(this) && RingSettings.ambientShrink(this) &&
+                isLandscape && !RingSettings.hideInLandscape(this),
+            animated = false
+        )
         view.onTap = {
             haptic()
             view.hideQuickActionsDots(animated = true)   // F61
@@ -336,12 +343,40 @@ class RingOverlayService : Service() {
         val land = rot == Surface.ROTATION_90 || rot == Surface.ROTATION_270
         if (land != isLandscape) {
             isLandscape = land
-            mainHandler.post { applyForeground(currentForegroundPkg) }
+            mainHandler.post {
+                applyForeground(currentForegroundPkg)
+                // F78/F79: Aurora Ambient — en horizontal el ring se encoge y los
+                // puntos se recogen (si no está configurado para ocultarse
+                // del todo); además se recalcula la posición porque los
+                // bounds cambian al rotar (antes quedaban desactualizados).
+                if (RingSettings.ambientEnabled(this@RingOverlayService) &&
+                    RingSettings.ambientShrink(this@RingOverlayService)
+                ) {
+                    val shrink = land && !RingSettings.hideInLandscape(this@RingOverlayService)
+                    if (shrink) {
+                        ringView?.hideMediaRing(animated = true)
+                        ringView?.hideCompass(animated = true)
+                        ringView?.hideQuickActionsDots(animated = true)
+                        ringView?.hideMessageDot(animated = true)
+                    }
+                    ringView?.setAmbientShrink(shrink)
+                }
+                if (windowAttached) {
+                    applyRingPosition()
+                    // F78: los metrics pueden estar en0 a mitad de la
+                    // rotación → se reaplica cuando esta ya terminó
+                    mainHandler.postDelayed({
+                        if (windowAttached) applyRingPosition()
+                    }, 500)
+                }
+            }
         }
     }
 
     private fun updateLandscapeListener() {
-        val enabled = RingSettings.hideInLandscape(this)
+        // F78: también se escucha la rotación si Aurora Ambient está activo
+        val enabled = RingSettings.hideInLandscape(this) ||
+            RingSettings.ambientEnabled(this)
         val dm = getSystemService(DisplayManager::class.java)
         if (enabled && displayListener == null) {
             val listener = object : DisplayManager.DisplayListener {
@@ -378,8 +413,9 @@ class RingOverlayService : Service() {
 
     private fun detachWindow() {
         val view = ringView ?: return
-        if (!windowAttached) return
-        runCatching { windowManager.removeView(view) }
+        if (!windowAttached) { android.util.Log.d("AuroraDbg", "detachWindow SKIP (no adjunta)"); return }
+        val r = runCatching { windowManager.removeView(view) }
+        android.util.Log.d("AuroraDbg", "detachWindow ok=${r.isSuccess} err=${r.exceptionOrNull()?.message}")
         windowAttached = false
     }
 
@@ -398,6 +434,13 @@ class RingOverlayService : Service() {
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
         view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
         view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74
+        // F78/F79: Aurora Ambient (menú con opciones) — color + encogido
+        view.ambientEnabled = RingSettings.ambientEnabled(this) && RingSettings.ambientColor(this)
+        view.setAmbientShrink(
+            RingSettings.ambientEnabled(this) && RingSettings.ambientShrink(this) &&
+                isLandscape && !RingSettings.hideInLandscape(this),
+            animated = false
+        )
         applyTouchMode()
         applyRingPosition()
     }
@@ -411,6 +454,9 @@ class RingOverlayService : Service() {
         val params = ringParams ?: return
         val ringPx = view.ringSizePx.toInt()
         val bounds = windowManager.currentWindowMetrics.bounds
+        // F78: durante la animación de rotación los metrics pueden llegar en0
+        // — no se reubica con basura (se re-aplica al terminar la rotación)
+        if (bounds.width() <= 0 || bounds.height() <= 0) return
         // F16: zona segura superior (barra de estado / cámara perforada)
         val topInset = runCatching {
             windowManager.currentWindowMetrics.windowInsets
@@ -696,11 +742,13 @@ class RingOverlayService : Service() {
 
     private val pendingMainHide = Runnable {
         overlayHiding = false
+        android.util.Log.d("AuroraDbg", "pendingMainHide -> setRingVisible(false)")
         ringView?.setRingVisible(false, animated = true) { detachWindow() }
     }
 
     private fun startAnimatedHide() {
-        if (overlayHiding) return
+        if (overlayHiding) { android.util.Log.d("AuroraDbg", "startAnimatedHide SKIP (overlayHiding)"); return }
+        android.util.Log.d("AuroraDbg", "startAnimatedHide ->")
         mainHandler.removeCallbacks(pendingMainHide)
         val view = ringView ?: return
         var retracted = false
@@ -739,6 +787,7 @@ class RingOverlayService : Service() {
     }
 
     private fun showRingAnimated() {
+        android.util.Log.d("AuroraDbg", "showRingAnimated ->")
         mainHandler.removeCallbacks(pendingMainHide)
         overlayHiding = false
         val view = ringView ?: return
@@ -755,12 +804,24 @@ class RingOverlayService : Service() {
         }
     }
 
-    private fun applyForeground(pkg: String) {
-        currentForegroundPkg = pkg
-        val hide = RingSettings.userHidden(this) ||
+    /**
+     * F78: condición ÚNICA de ocultado (antes duplicada en4 sitios:
+     * applyForeground, scheduleTick, glanceAllowedHere y onEnsureVisible).
+     * Con Aurora Ambient las apps elegidas se ocultan SIEMPRE (estricto),
+     * aunque auto_hide esté apagado.
+     */
+    private fun shouldHide(pkg: String?): Boolean =
+        RingSettings.userHidden(this) ||
             (RingSettings.hideInLandscape(this) && isLandscape) ||
             RingSettings.inDndWindow(this) ||
-            (RingSettings.autoHideEnabled(this) && RingSettings.hiddenApps(this).contains(pkg))
+            ((RingSettings.autoHideEnabled(this) ||
+                (RingSettings.ambientEnabled(this) && RingSettings.ambientStrict(this))) &&
+                RingSettings.hiddenApps(this).contains(pkg))
+
+    private fun applyForeground(pkg: String) {
+        currentForegroundPkg = pkg
+        val hide = shouldHide(pkg)
+        android.util.Log.d("AuroraDbg", "applyForeground pkg=$pkg hide=$hide autoHide=${RingSettings.autoHideEnabled(this)} ambient=${RingSettings.ambientEnabled(this)}")
         if (hide) {
             startAnimatedHide()
         } else {
@@ -782,12 +843,8 @@ class RingOverlayService : Service() {
                     haptic()
                 }
             }
-            val hideForUser = RingSettings.userHidden(this@RingOverlayService) ||
-                (RingSettings.hideInLandscape(this@RingOverlayService) && isLandscape)
-            val hideForDnd = RingSettings.inDndWindow(this@RingOverlayService)
-            val hideForApp = RingSettings.autoHideEnabled(this@RingOverlayService) &&
-                RingSettings.hiddenApps(this@RingOverlayService).contains(currentForegroundPkg)
-            if (hideForUser || hideForDnd || hideForApp) {
+            // F78: condición única (incluye el modo estricto de Aurora Ambient)
+            if (shouldHide(currentForegroundPkg)) {
                 if (windowAttached) {
                     startAnimatedHide()
                 }
@@ -832,6 +889,7 @@ class RingOverlayService : Service() {
     /** Llegó un mensaje de una app permitida con la vista previa activada. */
     private fun onMessagePosted(pkg: String) {
         val view = ringView ?: return
+        if (view.isAmbientShrunk) return   // F78: encogido en horizontal → no molestar
         if (!RingSettings.msgPreviewEnabled(this)) return
         if (!windowAttached) return                 // ring oculto → no animar
         if (view.mediaActive || view.quickActionsShowing()) return  // no interrumpir
@@ -1384,13 +1442,11 @@ class RingOverlayService : Service() {
 
     // ---------- F30: modo vistazo (destellos breves) ----------
 
+    // F78: condición única + nada de vistazos/burbujas mientras está encogido
     private fun glanceAllowedHere(): Boolean =
         windowAttached &&
-            !RingSettings.userHidden(this) &&
-            !(RingSettings.hideInLandscape(this) && isLandscape) &&
-            !RingSettings.inDndWindow(this) &&
-            !(RingSettings.autoHideEnabled(this) &&
-                RingSettings.hiddenApps(this).contains(currentForegroundPkg))
+            !shouldHide(currentForegroundPkg) &&
+            ringView?.isAmbientShrunk != true
 
     private fun triggerGlance(kind: String, text: String) {
         if (!glanceAllowedHere()) return

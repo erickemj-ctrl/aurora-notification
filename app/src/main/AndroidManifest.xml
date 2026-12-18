@@ -89,6 +89,13 @@
             android:label="@string/reubicar_title"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- F79: menú de Aurora Ambient (opciones por separado) -->
+        <activity
+            android:name=".AmbientSettingsActivity"
+            android:exported="false"
+            android:label="@string/ambient_name"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- F4: acceso directo en acciones rápidas -->
         <service
             android:name=".ReubicarTileService"
