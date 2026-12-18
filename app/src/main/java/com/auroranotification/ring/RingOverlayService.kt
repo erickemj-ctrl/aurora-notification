@@ -836,9 +836,8 @@ class RingOverlayService : Service() {
         if (!windowAttached) return                 // ring oculto → no animar
         if (view.mediaActive || view.quickActionsShowing()) return  // no interrumpir
         val latest = MessageStore.latest ?: return
-        // F74: color de la app + panel de remitente/texto de la burbuja
+        // F74: color de la app + badge de la burbuja
         view.setMessageAppColor(appColorFor(pkg))
-        view.setMessageText(latest.title, latest.text)
         if (view.messageShowing()) {
             view.setMessageCount(MessageStore.count)
             view.setMessageIcon(latest.icon)         // F63b

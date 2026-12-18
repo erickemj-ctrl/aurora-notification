@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
+import android.view.animation.PathInterpolator
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -156,9 +157,9 @@ class RingView(context: Context) : View(context) {
         if (compassBubble) extra += dp(10f) + ringSizePx
         // F61: dos burbujas de acciones rápidas (⏱ y 🧭) debajo de todo
         if (qaActive) extra += dp(10f) + 2f * ringSizePx + dp(8f)
-        // F63: burbuja de mensaje 💬 (la última de la pila)
-        // F74: + panel de remitente/texto bajo el disco (peor caso:2 líneas)
-        if (msgActive) extra += dp(10f) + ringSizePx + dp(68f)
+        // F63: burbuja de mensaje 💬 (la última de la pila) — F77: solo el
+        // disco (sin panel de texto), el contenido se ve al tocar
+        if (msgActive) extra += dp(10f) + ringSizePx
         return extra
     }
 
@@ -169,9 +170,9 @@ class RingView(context: Context) : View(context) {
      * abajo (anclada arriba) y el hueco es transparente.
      */
     fun pctExtraPx(): Float {
-        if (!status.charging) return 0f   // F70/F75: solo mientras carga
+        if (!status.charging && !msgPersist) return 0f   // F70/F75/F76
         var extra = 0f
-        if (dotsMode == 2) {
+        if (dotsMode == 2 && status.charging) {
             val saved = textPaint.textSize
             textPaint.textSize = ringSizePx * 0.40f            // peor caso del slider
             val off = -(textPaint.descent() + textPaint.ascent()) / 2f
@@ -182,9 +183,27 @@ class RingView(context: Context) : View(context) {
         }
         if (msgPersist) {
             // F75: hueco para el badge debajo del % (peor caso: pos1,0 y size0,40)
+            // — solo mientras carga (F76: si no, se queda en su slot)
             val c2 = ringSizePx / 2f
             val arcR2 = c2 - ringSizePx * strokeRatio / 2f
-            val pctPy = c2 + arcR2                        // % en la altura máxima
+            val br = ringSizePx * 0.055f
+            if (status.charging) {
+                val pctPy = c2 + arcR2                        // % en la altura máxima
+                val glyphHalf = ringSizePx * 0.40f * 0.36f
+                val belowBottom = pctPy + glyphHalf + br * 2f + dp(4f)
+                extra = max(extra, belowBottom - ringSizePx + dp(3f))
+            }
+            // F76: también en su SLOT aunque no cargue — en el punto de100°
+            // el badge bajaba1,3 px por debajo del borde y se cortaba
+            val slotBottom = c2 + arcR2 * 0.985f + br      // sin(80°)=0.985
+            extra = max(extra, slotBottom - ringSizePx + dp(3f))
+        }
+        // F76: durante la animación de vuelta al slot sigue haciendo falta
+        // el hueco "debajo del %" (la ventana no debe encoger a mitad de vuelo)
+        if (msgPersist && msgBadgeAnim?.isRunning == true) {
+            val c2 = ringSizePx / 2f
+            val arcR2 = c2 - ringSizePx * strokeRatio / 2f
+            val pctPy = c2 + arcR2
             val glyphHalf = ringSizePx * 0.40f * 0.36f
             val br = ringSizePx * 0.055f
             val belowBottom = pctPy + glyphHalf + br * 2f + dp(4f)
@@ -736,7 +755,7 @@ class RingView(context: Context) : View(context) {
     private var msgUntil = 0L
     private var pendingMsg = false  // dedo sobre la burbuja en DOWN
     private var msgIcon: Bitmap? = null // F63b: icono de la app emisora
-    // F74: cola de burbuja — texto, color de app, gestos y badge persistente
+    // F74/F75/F76: badge mientras carga y su animación
     var msgAutoCloseS: Int = 30          // -1 = no cerrar sola
     var msgBadgePersistent: Boolean = true
     private var msgAppColor: Int? = null // color de marca (null = acento tema)
@@ -744,10 +763,6 @@ class RingView(context: Context) : View(context) {
     private var msgPersist = false       // badge en el punto tras cerrar
     private var msgPersistCount = 0
     private var msgDownY = 0f            // gesto: arrastre sobre la burbuja
-    private var msgSender: String = ""   // remitente del panel
-    private var msgBody: String = ""     // texto del panel
-    // F75: mientras carga, el badge vive debajo del % y vuelve a su punto
-    // con una animación al desconectar (0 = debajo del %,1 = en el slot)
     private var msgBadgeT = 1f
     private var msgBadgeAnim: ValueAnimator? = null
     private var msgAnimator: ValueAnimator? = null
@@ -838,13 +853,6 @@ class RingView(context: Context) : View(context) {
     /** F63b: icono de la app emisora que se muestra en la burbuja 💬. */
     fun setMessageIcon(icon: Bitmap?) {
         msgIcon = icon
-        if (msgActive) invalidate()
-    }
-
-    /** F74: remitente y texto para el panel bajo el disco. */
-    fun setMessageText(sender: String, body: String) {
-        msgSender = sender
-        msgBody = body
         if (msgActive) invalidate()
     }
 
@@ -939,11 +947,7 @@ class RingView(context: Context) : View(context) {
         val dx = x - cx
         val dy = y - cy
         val hit = ringSizePx / 2f
-        if (dx * dx + dy * dy <= hit * hit) return true
-        // F74: también el panel de remitente/texto bajo el disco
-        val panelTop = cy + hit + dp(6f)
-        return y >= panelTop && y <= panelTop + dp(66f) &&
-            Math.abs(dx) <= (ringSizePx - dp(4f)) / 2f
+        return dx * dx + dy * dy <= hit * hit
     }
 
     /** F63: capa de la burbuja 💬 con badge de no leídos. */
@@ -1041,10 +1045,6 @@ class RingView(context: Context) : View(context) {
                     canvas.drawText(txt, bx, baseline, textPaint)
                 }
             }
-            // F74: panel con remitente + texto bajo el disco
-            if (glyphAlpha > 0.01f && (msgSender.isNotBlank() || msgBody.isNotBlank())) {
-                drawMsgPanel(canvas, cx, cy + r + dp(6f), r, glyphAlpha, accent)
-            }
             canvas.restore()
         }
     }
@@ -1055,18 +1055,21 @@ class RingView(context: Context) : View(context) {
         val stroke = ringSizePx * strokeRatio
         val arcR = ringSizePx / 2f - stroke / 2f
         val cx = ringSizePx / 2f
-        val rad = Math.toRadians((60.0 + msgSource * 20))
-        val slotX = cx + (arcR * cos(rad)).toFloat()
-        val slotY = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+        val slotAngle = 60.0 + msgSource * 20
         val br = ringSizePx * 0.055f
         // F75: posición "debajo del %" (respeta los sliders F67) — mientras
         // carga el badge no se superpone al %; al desconectar vuelve al slot
         val pctPy = ringSizePx / 2f + arcR * pctTextPos
         val glyphHalf = ringSizePx * pctTextSize * 0.36f
         val belowY = pctPy + glyphHalf + br + dp(4f)
+        // F76: recorrido CURVO — el badge se desliza por el arco del ring
+        // (radio y ángulo interpolados) en vez de cruzar en línea recta
         val k = msgBadgeT
-        val x = cx + (slotX - cx) * k
-        val y = belowY + (slotY - belowY) * k
+        val belowR = belowY - ringSizePx / 2f
+        val rr = belowR + (arcR - belowR) * k
+        val ang = Math.toRadians(90.0 + (slotAngle - 90.0) * k)
+        val x = cx + (rr * cos(ang)).toFloat()
+        val y = ringSizePx / 2f + (rr * sin(ang)).toFloat()
         fillPaint.color = withAlpha(msgAppColor ?: adaptColor(t.dotOn), 0.95f)
         canvas.drawCircle(x, y, br, fillPaint)
         textPaint.textAlign = Paint.Align.CENTER
@@ -1077,97 +1080,25 @@ class RingView(context: Context) : View(context) {
         canvas.drawText(txt, x, baseline, textPaint)
     }
 
-    /** F75: anima el badge entre el % (0) y su punto del ring (1). */
+    /** F75/F76: anima el badge entre el % (0) y su punto del ring (1). */
     private fun moveBadgeTo(target: Float) {
         if (msgBadgeT == target) return
         msgBadgeAnim?.cancel()
         msgBadgeAnim = ValueAnimator.ofFloat(msgBadgeT, target).apply {
-            duration = 650
-            interpolator = DecelerateInterpolator()
+            duration = 1000   // F76: más lenta y sosegada
+            // F76: el mismo easing orgánico que el switch Aurora (fast-out-slow-in)
+            interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
             addUpdateListener {
                 msgBadgeT = it.animatedValue as Float
                 invalidate()
             }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    requestLayout()   // F76: la ventana se ajusta al terminar
+                }
+            })
             start()
         }
-    }
-
-    /**
-     * F74: panel de texto bajo el disco — remitente (color de la app) y el
-     * mensaje en hasta2 líneas con puntos suspensivos.
-     */
-    private fun drawMsgPanel(
-        canvas: Canvas, cx: Float, top: Float, r: Float, alpha: Float, accent: Int,
-    ) {
-        val pad = dp(5f)
-        val panelW = minOf(ringSizePx - dp(4f), r * 3.6f)
-        val left = cx - panelW / 2f
-        val innerW = (panelW - pad * 2).toInt().coerceAtLeast(40)
-        val align = textPaint.textAlign
-        // Remitente (con corte si no cabe)
-        textPaint.textAlign = Paint.Align.LEFT
-        textPaint.textSize = dp(10.5f)
-        var sender = msgSender
-        while (sender.length > 1 && textPaint.measureText(sender) > innerW) {
-            sender = sender.dropLast(1)
-        }
-        if (sender != msgSender && sender.isNotEmpty()) sender = sender.dropLast(1) + "…"
-        // Cuerpo en2 líneas con puntos suspensivos (medido a mano)
-        textPaint.textSize = dp(10f)
-        textPaint.color = withAlpha(RingTheme.TEXT_PRIMARY, alpha)
-        val bodyTop = top + pad + dp(14f)
-        val lines = if (msgBody.isBlank()) emptyList<String>() else fitLines(msgBody, innerW, 2)
-        val lineH = dp(10f) * 1.22f
-        val bodyH = if (lines.isEmpty()) dp(2f)
-        else lines.size * lineH + (lines.size - 1) * dp(1.5f)
-        val panelH = pad + dp(14f) + bodyH + pad
-        // Fondo + borde en el color de la app
-        val panelRect = RectF(left, top, left + panelW, top + panelH)
-        fillPaint.color = withAlpha(Color.rgb(16, 21, 31), alpha * 0.97f)
-        canvas.drawRoundRect(panelRect, dp(10f), dp(10f), fillPaint)
-        trackPaint.strokeWidth = dp(1f)
-        trackPaint.color = withAlpha(accent, 0.45f * alpha)
-        canvas.drawRoundRect(panelRect, dp(10f), dp(10f), trackPaint)
-        // Textos
-        var ly = bodyTop
-        for (ln in lines) {
-            canvas.drawText(ln, left + pad, ly - textPaint.ascent(), textPaint)
-            ly += lineH + dp(1.5f)
-        }
-        textPaint.textSize = dp(10.5f)
-        textPaint.color = withAlpha(accent, alpha)
-        canvas.drawText(sender, left + pad, top + pad - textPaint.ascent(), textPaint)
-        textPaint.textAlign = align
-    }
-
-    /** F74: parte el texto en hasta [max] líneas que quepan en [width] px. */
-    private fun fitLines(src: String, width: Int, max: Int): List<String> {
-        val normalized = src.replace(Regex("\\s+"), " ").trim()
-        if (normalized.isEmpty()) return emptyList()
-        val words = normalized.split(" ")
-        val lines = mutableListOf<String>()
-        var cur = ""
-        for (w in words) {
-            val cand = if (cur.isEmpty()) w else "$cur $w"
-            if (cur.isEmpty() || textPaint.measureText(cand) <= width) {
-                cur = cand
-            } else {
-                lines.add(cur)
-                cur = w
-                if (lines.size == max) break
-            }
-        }
-        if (lines.size < max && cur.isNotEmpty()) lines.add(cur)
-        // Si aún queda texto, la última línea termina en "…"
-        val shown = lines.joinToString(" ")
-        if (lines.size >= max && shown.length < normalized.length) {
-            var last = lines[lines.size - 1]
-            while (last.isNotEmpty() && textPaint.measureText("$last…") > width) {
-                last = last.dropLast(1)
-            }
-            lines[lines.size - 1] = if (last.isEmpty()) "…" else "$last…"
-        }
-        return lines
     }
 
     /** F63: glifo de burbuja de chat — rect redondeado + cola + tres puntos. */

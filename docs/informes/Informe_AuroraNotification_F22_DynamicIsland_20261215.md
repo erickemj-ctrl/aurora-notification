@@ -542,6 +542,20 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Verificado en Pixel** (0 crashes): cargando → **ventana105×146** + badge a **90 px** en filas231-249 (debajo del %, sin superponerse) ✓; `dumpsys battery set status3` → **ventana105×105** (hueco retirado) + badge **en su slot** (relleno89 px + centro oscuro24 px = dígito) ✓, con **frame intermedio capturado** (filas215-222, a mitad de camino entre234-246 y212-226) ✓; reconectar → **146 + badge abajo otra vez (90 px)** ✓.
 - **Incidencia durante las pruebas (F74)**: un toque erróneo aplicó el preset «Favoritah» (size54, glyph1, posición reset) — **restaurado todo**: `ring_size_dp=40.0`, `ring_glyph_scale=1.5`, `ring_pos_x=0.919024` + `ring_pos_y=0.0535` (frame **(896,118) TOP START**, idéntico al original) vía broadcast `posx/posy` tras comprobar que `run-as` no puede reescribir prefs (SELinux). Capturas `F75_01_cargando_badge.png`, `F75_03_slot.png`, `F75_04_vuelve_cargando.png`, `41_anim_mitad.png` + scripts `F75_test.ps1`, `F75_restore.ps1`.
 
+### F76 — Animación del badge más suave y punto sin recortar (feedback del usuario)
+
+- Feedback: «la animación del punto al desconectar que sea suave y orgánica como las demás, no tan rápido y el punto con la notificación se ve cortado un poco».
+- **Animación** (`moveBadgeTo`): **650 →1000 ms**, `DecelerateInterpolator` → **`PathInterpolator(0.4,0,0.2,1)`** (el mismo easing orgánico *fast-out-slow-in* del switch Aurora) y **recorrido curvo**: se interpolan **radio y ángulo** (de la posición baja a la del slot siguiendo el arco del ring) en lugar de una recta — el badge se desliza por el anillo. Al terminar hace `requestLayout()` para ajustar la ventana.
+- **Punto cortado**: diagnóstico — en el slot de **100°** el borde inferior del badge caía en **106,3 px** contra una ventana de **105** → **1,3 px cortados**. `pctExtraPx()` ahora reserva también el hueco del **slot** (`sin(80°)=0,985`) cuando `msgPersist` aunque **no cargue** (ventana105 → **114**), y durante la animación mantiene el hueco hasta que termina (no debe encoger a mitad de vuelo). Además se encontró y corrigió un **bug de la propia F76**: el hueco «debajo del %» dentro de `msgPersist` quedó sin condicionar a la carga → ventana fantasma de146 sin cargar (`if (status.charging)`).
+- **Verificado en Pixel**: sin cargar → **h=114** y **fila224 =84 px visibles** (antes la ventana cortaba en223) ✓; cargando → **h=146** + badge debajo del % (30 px) ✓; al desconectar con captura encadenada → **14 px en filas226-238 a t≈0,3 s** = badge **a mitad de camino** (zona donde solo puede estar él) ✓; final → **h=114** con el badge ya en su slot ✓; **0 crashes**. Capturas `F77_11_slot.png`, `F77_12_abajo.png`, `F77_13_vuelo.png`, `F77_14_final.png` + script `F77_test2.ps1`.
+
+### F77 — La burbuja muestra solo el icono (preview de texto retirado)
+
+- Feedback: «quita el preview del mensaje, solo que salga el icono y que al tocarlo se vea».
+- **Retirado**: el panel de texto bajo el disco — `drawMsgPanel()`, `fitLines()`, campos `msgSender/msgBody`, `setMessageText()` (+ su llamada en el servicio), el hit-test del panel y los **+68 dp** de ventana (`mediaExtraPx` vuelve a `dp(10) + ringSizePx`).
+- **Se conserva todo lo demás**: la burbuja es el **disco con el icono real de la app + badge + cola + destello** (F63b/F74); **al tocar se abre la tarjeta** con el mensaje completo (lista/detalle, respuestas y acciones F74 intactos); gestos ↑/↓, cierre automático, badge persistente y F75/F76 sin cambios.
+- **Verificado en Pixel**: burbuja → **panel bg=0, blancos=0** y **h=266** (antes334 con el panel) ✓; toque → **tarjeta `card=40079`** ✓; ✕ → cerrada (`23520` = fondo de ajustes) ✓; **0 crashes**. Capturas `F77_01_burbuja_sin_panel.png`, `F77_02_tarjeta.png`, `F77_10_burbuja.png`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
