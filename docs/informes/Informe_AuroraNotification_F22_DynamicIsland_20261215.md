@@ -458,6 +458,14 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - Se aplican en vivo (`onSettingsChanged` + `refreshPreview`) y se propagan en los tres puntos (`RingView.pctTextSize/pctTextPos` en `refreshPreview`, `createRingView` y `applyRingSize`).
 - **Verificado en Pixel** (cargando al87 %): subiendo tamaño a máximo → **+26 % de px** en las filas del texto (mismo texto, más denso = escala mayor ✓); moviendo la altura de `1,00` a `0,55` → el texto **sube** (termina en la fila211 en vez de223 ✓); visibilidad **False en Clásico / True en Porcentaje** ✓; preferencias leídas del `shared_prefs` en cada paso (`0,4`/`1,0`/`0,55`) y **restauradas a la base** (`0,2825`/`0,8695` ≈ `0,281`/`0,86`). Capturas `17_pct_base.png`, `18_pct_min_pos.png`, `19_pct_max_pos.png` + script `F67_sliders.ps1`.
 
+### F68 — Vuelve el rayo viajero (se había perdido en F65) + glow suave en el %
+
+- Feedback: «recuerdas que antes había un rayo que pasaba por el medio del aro y cuando llegaba a los puntos estos se iluminaban de colores? Vuelve a agregarlo; para el modo porcentaje, cuando llegue al porcentaje este se iluminará con el glow blanco despacio y suave al entrar por un lado y el rayo saldrá por el otro».
+- **Diagnóstico**: en F65 el dibujo del segmento viajero se eliminó del bloque de carga y solo se dejó un comentario — **el rayo dejó de dibujarse en todos los modos** (Clásico, Nivel y Porcentaje). Se **restaura** con su aspecto original (segmento blanco de20°, alpha0,55, vuelta cada3,24 s).
+- **Dibujado el ÚLTIMO** de la pista (tras el porcentaje y los puntos): entra por un lado de los números, los atraviesa y sale por el otro; en Clásico/Nivel vuelve a encender los puntos con su estela de colores F24 (código no tocado).
+- **Glow suave y despacio** (solo modo Porcentaje): envolvente **smoothstep** centrada en el cruce (±45° = ~0,8 s de subida y0,8 s de bajada) sobre el centro del segmento — el % se enciende en blanco gradualmente al entrar por un lado y se apaga al salir, sin golpes de brillo (antes era una potencia cuadrada más seca, y el cálculo de fase tenía un desfase de10° ajeno al rayo dibujado: ahora fase y rayo usan la misma fórmula).
+- **Verificado en Pixel** (cargando al96 %, modo Porcentaje): ráfaga de8 capturas — el **pico de brillo barre el ring** (108°→171°→270°→0°→108°→213°→303°→33° = el rayo en movimiento ✓) y en el fotograma en que cruza el porcentaje (@108°) la zona del texto salta de0 a **326 px blancos** (glow encendido) y vuelve a0 al salir ✓. Capturas `20_rayo_1..6.png`, `21_burst_1..8.png`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

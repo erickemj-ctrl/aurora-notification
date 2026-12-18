@@ -1599,8 +1599,8 @@ class RingView(context: Context) : View(context) {
                 glowPaint.strokeWidth = stroke * 0.35f
                 canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
             }
-            // F65: el segmento viajero se dibuja AL FINAL (tras los números)
-            // para que atraviese el porcentaje y complete el circuito.
+            // F68: el segmento viajero se dibuja AL FINAL (tras puntos y
+            // números) para que atraviese el porcentaje y complete el circuito.
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
@@ -1624,14 +1624,15 @@ class RingView(context: Context) : View(context) {
         if (dotsAsPct) {
             val pctAlpha = (appear / 0.4f).coerceIn(0f, 1f)
             val now = SystemClock.uptimeMillis()
-            // F65: glow multicolor — el % se ilumina cuando el rayo (que da la
-            // vuelta en3,24 s) pasa por encima (90° = abajo, donde están los números)
-            val travelHead = ((arcStart + (now / 9f) % 360f + 10f) % 360f + 360f) % 360f
-            val dRaw = if (travelHead > 90f) travelHead - 90f else 90f - travelHead
+            // F65/F68: el rayo (una vuelta cada3,24 s) cruza el % en90°
+            // (abajo). F68: al entrar por un lado el glow sube DESPACIO y
+            // SUAVE (smoothstep) y baja al salir por el otro extremo.
+            val segCenter = ((arcStart + (now / 9f) + 10f) % 360f + 360f) % 360f
+            val dRaw = if (segCenter > 90f) segCenter - 90f else 90f - segCenter
             val dist = min(dRaw, 360f - dRaw)
-            val rayGlow = if (status.charging && chargeAnimOn) {
-                val g = ((45f - dist) / 45f).coerceIn(0f, 1f)
-                g * g
+            val rayGlow = if (status.charging && chargeAnimOn && dist < 45f) {
+                val u = dist / 45f
+                1f - u * u * (3f - 2f * u)   // smoothstep: sube y baja sin saltos
             } else 0f
             textPaint.textAlign = Paint.Align.CENTER
             textPaint.textSize = ringSizePx * pctTextSize        // F67: ajustable (base0,281)
@@ -1696,6 +1697,18 @@ class RingView(context: Context) : View(context) {
             }
             dotPaint.color = withAlpha(adaptColor(dotColor), dotAlphaFinal)
             canvas.drawCircle(x, y, dotR, dotPaint)
+        }
+
+        // F68: el rayo VUELVE a recorrer el ring (se perdió en F65) — se
+        // dibuja el ÚLTIMO de la pista, sobre los puntos y sobre el %: entra
+        // por un lado de los números, los enciende con el glow blanco y sale
+        // por el otro (en Clásico/Nivel enciende los puntos como siempre).
+        if (status.charging && chargeAnimOn) {
+            val travelRay = (SystemClock.uptimeMillis() / 9f) % 360f
+            glowPaint.strokeCap = Paint.Cap.ROUND
+            glowPaint.color = withAlpha(Color.WHITE, 0.55f * ringAlpha)
+            glowPaint.strokeWidth = stroke * 0.45f
+            canvas.drawArc(rect, arcStart + travelRay, 20f, false, glowPaint)
         }
 
         // 3b. Estilo "circle": el hueco se cierra con el acento del tema
