@@ -450,6 +450,14 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **La línea que rodeaba el ring**: en esta fase se había hecho círculo completo, pero el feedback del usuario fue «el ring debe ser igual que antes, no un aro completo» → **revertido**: la pista vuelve a su `arcSweep` original con el hueco (igual que siempre) y sin `strokeCap` añadido (que además afectaba a las pistas de las burbujas). Verificado con captura en modo Nivel: luminancia **0** en el centro del hueco a90° (antes82 con la línea cruzando).
 - Estado final: `dots_mode=2` (Porcentaje). Capturas `12_glow_1..3.png`, `13_linea_completa.png`, `16_hueco_restaurado.png` en `evidencias/F64_20261217/`.
 
+### F67 — Dos niveles de ajuste del porcentaje (solo modo Porcentaje)
+
+- Feedback: «para el porcentaje y solo para el porcentaje, diseña dos niveles que permitan cambiar el tamaño y la posición vertical si el usuario lo elige».
+- **Fila «Tamaño del porcentaje»** (slider `pct_text_size`, rango **15–40 %** del radio, base **28,1 %**) y **fila «Altura del porcentaje»** (slider `pct_text_pos`, rango **55–100 %** de `arcR`, base **86 %**, «mayor = más abajo»), ambas en Apariencia justo debajo del selector «Puntos mientras carga».
+- **Solo en modo Porcentaje**: el bloque de sliders se **oculta automáticamente** al elegir Clásico/Nivel (`syncPctControls` dentro de `refreshDotsMode`) — «solo para el porcentaje».
+- Se aplican en vivo (`onSettingsChanged` + `refreshPreview`) y se propagan en los tres puntos (`RingView.pctTextSize/pctTextPos` en `refreshPreview`, `createRingView` y `applyRingSize`).
+- **Verificado en Pixel** (cargando al87 %): subiendo tamaño a máximo → **+26 % de px** en las filas del texto (mismo texto, más denso = escala mayor ✓); moviendo la altura de `1,00` a `0,55` → el texto **sube** (termina en la fila211 en vez de223 ✓); visibilidad **False en Clásico / True en Porcentaje** ✓; preferencias leídas del `shared_prefs` en cada paso (`0,4`/`1,0`/`0,55`) y **restauradas a la base** (`0,2825`/`0,8695` ≈ `0,281`/`0,86`). Capturas `17_pct_base.png`, `18_pct_min_pos.png`, `19_pct_max_pos.png` + script `F67_sliders.ps1`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

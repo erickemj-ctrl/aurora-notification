@@ -439,6 +439,24 @@ object RingSettings {
         prefs(context).edit().putInt(KEY_DOTS_MODE, value).apply()
     }
 
+    // ---- F67: ajuste fino del porcentaje (solo modo Porcentaje) ----
+
+    /** Tamaño del % como fracción del radio del ring (0,15..0,40; base0,281). */
+    fun pctTextSize(context: Context): Float =
+        prefs(context).getFloat("pct_text_size", 0.281f).coerceIn(0.15f, 0.40f)
+
+    fun setPctTextSize(context: Context, value: Float) {
+        prefs(context).edit().putFloat("pct_text_size", value).apply()
+    }
+
+    /** Posición vertical del % como fracción de arcR (0,55..1,00; mayor = más abajo). */
+    fun pctTextPos(context: Context): Float =
+        prefs(context).getFloat("pct_text_pos", 0.86f).coerceIn(0.55f, 1.00f)
+
+    fun setPctTextPos(context: Context, value: Float) {
+        prefs(context).edit().putFloat("pct_text_pos", value).apply()
+    }
+
     /** F61b: cuánto dura la brújula en pantalla (por defecto 8 s — antes 6 fijos). */
     fun compassDurationMs(context: Context): Long =
         prefs(context).getInt(KEY_COMPASS_DUR_S, 8).coerceIn(3, 60) * 1000L

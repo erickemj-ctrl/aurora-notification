@@ -481,6 +481,61 @@ class MainActivity : Activity() {
             // F64/F65: qué muestran los puntos mientras carga (3 opciones)
             card.addView(label(getString(R.string.dots_mode_label)))
             card.addView(body(getString(R.string.dots_mode_desc)))
+            // F67: controles del % (solo visibles en modo Porcentaje)
+            val pctControls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            fun syncPctControls() {
+                pctControls.visibility =
+                    if (RingSettings.dotsMode(this@MainActivity) == 2) View.VISIBLE else View.GONE
+            }
+            fun pctSlider(
+                title: String,
+                fmt: (Float) -> String,
+                range: ClosedFloatingPointRange<Float>,
+                get: () -> Float,
+                set: (Float) -> Unit,
+            ): LinearLayout {
+                val valueLabel = TextView(this@MainActivity).apply {
+                    textSize = 13f
+                    setTextColor(RingTheme.TEXT_SECONDARY)
+                }
+                fun refresh() { valueLabel.text = fmt(get()) }
+                refresh()
+                return LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(label(title))
+                    addView(valueLabel)
+                    addView(SeekBar(this@MainActivity).apply {
+                        tintSeekBar(this)
+                        max = 100
+                        progress = (((get() - range.start) / (range.endInclusive - range.start)) * 100).toInt()
+                        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                            override fun onProgressChanged(sb: SeekBar?, v: Int, u: Boolean) {
+                                set(range.start + (range.endInclusive - range.start) * v / 100f)
+                                refresh()
+                                RingEvents.onSettingsChanged?.invoke()
+                                refreshPreview()
+                            }
+                            override fun onStartTrackingTouch(sb: SeekBar?) {}
+                            override fun onStopTrackingTouch(sb: SeekBar?) { hapticIfEnabled() }
+                        })
+                    })
+                }
+            }
+            pctControls.addView(pctSlider(
+                getString(R.string.pct_size_title),
+                { getString(R.string.pct_size_value, it * 100f) },
+                0.15f..0.40f,
+                { RingSettings.pctTextSize(this) },
+                { RingSettings.setPctTextSize(this, it) },
+            ))
+            pctControls.addView(pctSlider(
+                getString(R.string.pct_pos_title),
+                { getString(R.string.pct_pos_value, it * 100f) },
+                0.55f..1.00f,
+                { RingSettings.pctTextPos(this) },
+                { RingSettings.setPctTextPos(this, it) },
+            ))
+            card.addView(pctControls)
             val dotsButtons = mutableListOf<Button>()
             fun refreshDotsMode() {
                 val sel = RingSettings.dotsMode(this@MainActivity)
@@ -489,6 +544,7 @@ class MainActivity : Activity() {
                     btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
                     btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
                 }
+                syncPctControls()
             }
             card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1725,6 +1781,8 @@ class MainActivity : Activity() {
         ring.glyphScaleFactor = RingSettings.glyphScale(this)
         ring.showBatteryPct = RingSettings.showBatteryPct(this)
         ring.dotsMode = RingSettings.dotsMode(this)   // F64/F65
+        ring.pctTextSize = RingSettings.pctTextSize(this)   // F67
+        ring.pctTextPos = RingSettings.pctTextPos(this)     // F67
         ring.animStyleId = RingSettings.animStyle(this)
         ring.animDurationMs = RingSettings.animDurationMs(this)
         val pct = when (previewMode) {

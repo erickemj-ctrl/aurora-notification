@@ -294,6 +294,8 @@ class RingOverlayService : Service() {
         // F16: gestos y opciones
         view.showBatteryPct = RingSettings.showBatteryPct(this)
         view.dotsMode = RingSettings.dotsMode(this)   // F64/F65
+        view.pctTextSize = RingSettings.pctTextSize(this)   // F67
+        view.pctTextPos = RingSettings.pctTextPos(this)     // F67
         view.onTap = {
             haptic()
             view.hideQuickActionsDots(animated = true)   // F61
@@ -392,6 +394,8 @@ class RingOverlayService : Service() {
         view.animDurationMs = RingSettings.animDurationMs(this)
         view.showBatteryPct = RingSettings.showBatteryPct(this)
         view.dotsMode = RingSettings.dotsMode(this)   // F64/F65
+        view.pctTextSize = RingSettings.pctTextSize(this)   // F67
+        view.pctTextPos = RingSettings.pctTextPos(this)     // F67
         applyTouchMode()
         applyRingPosition()
     }

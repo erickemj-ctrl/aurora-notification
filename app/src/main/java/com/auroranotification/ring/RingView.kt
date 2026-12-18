@@ -100,6 +100,9 @@ class RingView(context: Context) : View(context) {
      * 0 = clásico (estela) ·1 = nivel (1 punto por 25 %) ·2 = porcentaje + glow.
      */
     var dotsMode: Int = 0
+    /** F67: ajuste fino del % (solo modo Porcentaje): tamaño y altura. */
+    var pctTextSize: Float = 0.281f
+    var pctTextPos: Float = 0.86f
         set(value) {
             field = value
             invalidate()
@@ -1631,8 +1634,8 @@ class RingView(context: Context) : View(context) {
                 g * g
             } else 0f
             textPaint.textAlign = Paint.Align.CENTER
-            textPaint.textSize = ringSizePx * 0.281f   // F66: +45 % sobre el0,19375
-            val py = c + arcR * 0.86f                   // F65: en la senda del rayo
+            textPaint.textSize = ringSizePx * pctTextSize        // F67: ajustable (base0,281)
+            val py = c + arcR * pctTextPos                       // F67: ajustable (base0,86)
             val pctBaseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
             val pctText = "${status.batteryPct}%"
             // Base: color semántico de batería (los colores NO cambian)
