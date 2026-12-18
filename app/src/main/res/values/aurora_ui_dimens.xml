@@ -1,0 +1,17 @@
+<resources>
+    <dimen name="aurora_slider_track_h">4dp</dimen>
+    <dimen name="aurora_slider_track_r">2dp</dimen>
+    <dimen name="aurora_slider_thumb">18dp</dimen>
+    <dimen name="aurora_slider_thumb_drag">22dp</dimen>
+    <dimen name="aurora_slider_halo">8dp</dimen>
+    <dimen name="aurora_slider_canvas">38dp</dimen>
+    <dimen name="aurora_switch_w">44dp</dimen>
+    <dimen name="aurora_switch_h">24dp</dimen>
+    <dimen name="aurora_switch_thumb">20dp</dimen>
+    <dimen name="aurora_switch_pad">2dp</dimen>
+    <dimen name="aurora_switch_glow">6dp</dimen>
+    <dimen name="aurora_switch_c_w">36dp</dimen>
+    <dimen name="aurora_switch_c_h">20dp</dimen>
+    <dimen name="aurora_switch_c_thumb">16dp</dimen>
+    <dimen name="aurora_switch_c_glow">5dp</dimen>
+</resources>

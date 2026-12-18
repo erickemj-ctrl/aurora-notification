@@ -1,0 +1,25 @@
+<resources>
+    <color name="aurora_bg">#070A0F</color>
+    <color name="aurora_surface">#0E141B</color>
+    <color name="aurora_icon">#E6EDF5</color>
+    <color name="aurora_icon_muted">#8A97A6</color>
+    <color name="aurora_theme_warm">#F5B544</color>
+    <color name="aurora_ok">#34D399</color>
+    <color name="aurora_alert">#F87171</color>
+    <color name="aurora_accent">#38BDF8</color>
+    <color name="aurora_accent_end">#7C3AED</color>
+    <color name="aurora_track_base">#1C2530</color>
+    <color name="aurora_track_disabled">#141A22</color>
+    <color name="aurora_glow_40">#6638BDF8</color>
+    <color name="aurora_glow_100">#FF38BDF8</color>
+    <color name="aurora_glow_0">#0038BDF8</color>
+    <color name="aurora_thumb_disabled">#4D38BDF8</color>
+    <color name="aurora_ring_disabled">#4DFFFFFF</color>
+    <color name="aurora_switch_off">#2A3441</color>
+    <color name="aurora_switch_off_thumb">#8A97A6</color>
+    <color name="aurora_switch_on_start">#38BDF8</color>
+    <color name="aurora_switch_on_end">#6AD0FB</color>
+    <color name="aurora_switch_dis_track">#1B222B</color>
+    <color name="aurora_switch_dis_thumb">#4A5565</color>
+    <color name="aurora_switch_dis_on">#4D38BDF8</color>
+</resources>

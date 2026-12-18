@@ -1,0 +1,21 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <selector>
+            <item android:state_enabled="false"><shape><corners android:radius="@dimen/aurora_slider_track_r"/><solid android:color="@color/aurora_track_disabled"/><size android:height="@dimen/aurora_slider_track_h"/></shape></item>
+            <item><shape><corners android:radius="@dimen/aurora_slider_track_r"/><solid android:color="@color/aurora_track_base"/><size android:height="@dimen/aurora_slider_track_h"/></shape></item>
+        </selector>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <selector>
+                <item android:state_enabled="false"><shape><corners android:radius="@dimen/aurora_slider_track_r"/><solid android:color="@color/aurora_switch_off"/><size android:height="@dimen/aurora_slider_track_h"/></shape></item>
+                <item>
+                    <shape><corners android:radius="@dimen/aurora_slider_track_r"/>
+                        <gradient android:type="linear" android:angle="0"
+                            android:startColor="@color/aurora_accent" android:endColor="@color/aurora_accent_end"/>
+                        <size android:height="@dimen/aurora_slider_track_h"/></shape>
+                </item>
+            </selector>
+        </clip>
+    </item>
+</layer-list>

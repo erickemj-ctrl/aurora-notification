@@ -23,13 +23,13 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -52,7 +52,7 @@ class MainActivity : Activity() {
     private val stateProviders = mutableMapOf<TextView, () -> String>()
 
     // ---- F36: rediseño de ajustes (preview, switches, buscador, chips) ----
-    private val switchProviders = mutableListOf<Pair<Switch, () -> Boolean>>()
+    private val switchProviders = mutableListOf<Pair<AuroraSwitch, () -> Boolean>>()
     private val chipProviders = mutableListOf<Pair<Button, () -> Boolean>>()
     // F37: píldoras de tema (contenedor, texto, tema del que muestra los colores)
     private val themeChipProviders = mutableListOf<Triple<LinearLayout, TextView, RingThemeData>>()
@@ -450,8 +450,8 @@ class MainActivity : Activity() {
                         }
                     }
 
-                    override fun onStartTrackingTouch(sb: SeekBar?) {}
-                    override fun onStopTrackingTouch(sb: SeekBar?) {}
+                    override fun onStartTrackingTouch(sb: SeekBar?) { seekTouch(sb, true) }
+                    override fun onStopTrackingTouch(sb: SeekBar?) { seekTouch(sb, false) }
                 })
             })
 
@@ -482,8 +482,8 @@ class MainActivity : Activity() {
                         }
                     }
 
-                    override fun onStartTrackingTouch(sb: SeekBar?) {}
-                    override fun onStopTrackingTouch(sb: SeekBar?) {}
+                    override fun onStartTrackingTouch(sb: SeekBar?) { seekTouch(sb, true) }
+                    override fun onStopTrackingTouch(sb: SeekBar?) { seekTouch(sb, false) }
                 })
             })
 
@@ -577,8 +577,8 @@ class MainActivity : Activity() {
                                 RingEvents.onSettingsChanged?.invoke()
                                 refreshPreview()
                             }
-                            override fun onStartTrackingTouch(sb: SeekBar?) {}
-                            override fun onStopTrackingTouch(sb: SeekBar?) { hapticIfEnabled() }
+                            override fun onStartTrackingTouch(sb: SeekBar?) { seekTouch(sb, true) }
+                            override fun onStopTrackingTouch(sb: SeekBar?) { seekTouch(sb, false); hapticIfEnabled() }
                         })
                     })
                 }
@@ -1702,13 +1702,6 @@ class MainActivity : Activity() {
         return btn
     }
 
-    /** F37: oscurece/clara un color multiplicando sus canales (para degradados). */
-    private fun shadeColor(color: Int, factor: Float): Int = Color.rgb(
-        (Color.red(color) * factor).toInt().coerceIn(0, 255),
-        (Color.green(color) * factor).toInt().coerceIn(0, 255),
-        (Color.blue(color) * factor).toInt().coerceIn(0, 255)
-    )
-
     /** F37: bolita ovalada de muestra de color para las píldoras de tema. */
     private fun colorDot(color: Int, sizeDp: Int = 11): View = View(this).apply {
         background = GradientDrawable().apply {
@@ -1784,46 +1777,31 @@ class MainActivity : Activity() {
     }
 
     /** F36: slider teñido con el acento del tema (antes salía rosa por defecto). */
+    /**
+     * F73: estilo Aurora del slider — track con gradiente cian→violeta del
+     * set y thumb animado (disco con halo,18→22 dp al arrastrar). El
+     * gradiente se re-tinta con el acento del tema en cada refresco.
+     */
     private fun tintSeekBar(sb: SeekBar) {
-        val tint = ColorStateList.valueOf(UiAccent.get(this))
-        sb.progressTintList = tint
-        sb.thumbTintList = tint
-        if (!seekBars.contains(sb)) seekBars.add(sb)
+        if (!seekBars.contains(sb)) {
+            sb.splitTrack = false
+            runCatching {
+                sb.progressDrawable = ContextCompat.getDrawable(this, R.drawable.aurora_slider_track)
+                sb.thumb = AuroraThumbDrawable(resources.displayMetrics.density)
+            }
+            seekBars.add(sb)
+        }
+        runCatching { sb.setAuroraAccent(UiAccent.get(this), Color.rgb(124, 58, 237)) }
     }
 
-    /**
-     * F36: estilo del switch con drawables propios (pill del acento con alfa
-     * completa al estar ON; el tinte de framework quedaba lavado por el alfa
-     * del track del tema).
-     */
-    private fun applySwitchStyle(sw: Switch, on: Boolean) {
-        val accent = UiAccent.get(this)
-        // F37: píldora más fina (48×28) con degradado vertical y thumb
-        // inset de 22 dp con borde sutil — más ligero y pulido que en F36.
-        sw.trackDrawable = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            if (on) intArrayOf(accent, shadeColor(accent, 0.72f))
-            else intArrayOf(Color.rgb(62, 73, 90), Color.rgb(40, 49, 63))
-        ).apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(14).toFloat()
-            setSize(dp(48), dp(28))
-        }
-        sw.thumbDrawable = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            if (on) intArrayOf(Color.WHITE, Color.rgb(219, 228, 238))
-            else intArrayOf(Color.rgb(203, 213, 225), Color.rgb(148, 163, 184))
-        ).apply {
-            shape = GradientDrawable.OVAL
-            setStroke(
-                dp(1),
-                if (on) shadeColor(accent, 0.8f) else Color.rgb(100, 112, 128)
-            )
-            setSize(dp(22), dp(22))
-        }
-        sw.setPadding(0, 0, 0, 0)
-        sw.minWidth = dp(48)
-        sw.minimumHeight = dp(28)
+    /** F73: hace crecer el thumb del slider (18→22 dp,150 ms) mientras se arrastra. */
+    private fun seekTouch(sb: SeekBar?, down: Boolean) {
+        val d = sb?.thumb as? AuroraThumbDrawable ?: return
+        ValueAnimator.ofFloat(d.t, if (down) 1f else 0f).apply {
+            duration = 150
+            interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+            addUpdateListener { d.t = it.animatedValue as Float }
+        }.start()
     }
 
     /**
@@ -1858,20 +1836,20 @@ class MainActivity : Activity() {
             setTextColor(RingTheme.TEXT_SECONDARY)
         })
         row.addView(texts)
-        val sw = Switch(this).apply {
-            isChecked = isOn()
-            applySwitchStyle(this, isChecked)
-            setOnCheckedChangeListener { _, checked ->
-                if (syncingSwitches) return@setOnCheckedChangeListener
-                applySwitchStyle(this, checked)
-                onToggle(checked)
-                refreshStates()
+        // F73: switch Aurora del set (glow + animación200 ms, auto-dibujado)
+        val sw = AuroraSwitch(this).apply {
+            check(isOn(), animate = false)
+            onCheckedChange = { checked ->
+                if (!syncingSwitches) {
+                    onToggle(checked)
+                    refreshStates()
+                }
             }
         }
         row.addView(sw, LinearLayout.LayoutParams(
-            dp(50), dp(30)
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { marginStart = dp(12) })
-        row.setOnClickListener { sw.isChecked = !sw.isChecked }
+        row.setOnClickListener { sw.check(!sw.checked) }
         switchProviders.add(sw to isOn)
         return row
     }
@@ -2076,12 +2054,11 @@ class MainActivity : Activity() {
         for ((view, provider) in stateProviders) {
             view.text = provider()
         }
-        // F36: switches y chips siguen a la fuente de verdad (RingSettings)
+        // F36/F73: switches siguen a la fuente de verdad (RingSettings)
         syncingSwitches = true
         for ((sw, provider) in switchProviders) {
             val on = provider()
-            if (sw.isChecked != on) sw.isChecked = on
-            applySwitchStyle(sw, on)
+            if (sw.checked != on) sw.check(on, animate = false)
         }
         syncingSwitches = false
         for ((btn, provider) in chipProviders) styleChip(btn, provider())
@@ -2173,8 +2150,8 @@ class MainActivity : Activity() {
                             onChange(p)
                             refreshDots()
                         }
-                        override fun onStartTrackingTouch(sb: SeekBar?) {}
-                        override fun onStopTrackingTouch(sb: SeekBar?) {}
+                        override fun onStartTrackingTouch(sb: SeekBar?) { seekTouch(sb, true) }
+                        override fun onStopTrackingTouch(sb: SeekBar?) { seekTouch(sb, false) }
                     })
                 })
             }
