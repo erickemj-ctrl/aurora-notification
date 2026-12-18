@@ -478,6 +478,13 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
   - tragado: **0 px en el anillo** con el % a **628 px blancos** (nada visible por detrás ✓);
   - reaparece por el otro lado y el glow baja a0. Restaurados `pct_text_pos=0,8695`, `pct_text_size=0,2825`. Capturas `22_consume_1..12.png`.
 
+### F70 — El % ya no se corta a la máxima altura (feedback del usuario)
+
+- Feedback: «si llevo el toggle de altura de porcentaje a máximo el porcentaje se corta».
+- **Diagnóstico**: la ventana del overlay media `105×105` (frame `[896,118]-[1001,223]`, verificado con `dumpsys window`) y a `pct_text_pos=1,0` la línea base del texto caía en la **229** → **6 px de dígitos cortados** por el borde del canvas. No se puede agrandar la ventana a lo bruto: es *touchable* cuando los gestos del ring están activos (un hueco invisible se comería los toques).
+- **Solución**: `RingView.pctExtraPx()` reserva debajo del ring el **peor caso** posible (posición1,0 × tamaño0,40) **+ el bloom del glow + margen** ≈ **30 px**, solo en **modo Porcentaje y mientras carga**; la ventana crece hacia abajo (anclada arriba) con el hueco transparente. `onMeasure` lo suma, el setter de `dotsMode` hace `requestLayout()` y `update()` re-mide al **empezar/parar de cargar**. Además, **clamp de seguridad**: la línea base nunca supera el borde inferior (`min(base, height)`). `applyRingPosition` (clamp `maxY`) y la `y` de la tarjeta de mensaje consideran el hueco.
+- **Verificado en Pixel** (cargando al100 %): ventana **105 → 135 px** en Porcentaje ✓; con el slider de altura a **máximo (1,0)** el texto llega a la fila **227** con frame inferior en **253** (antes: corte en223) ✓; al pasar a **Clásico** la ventana vuelve a **105** y a Porcentaje otra vez a **135** ✓ (re-medido en vivo). Preferencias restauradas (`pos=0,8695`, `size=0,2825`, `dots_mode=2`). Captura `23_altura_max.png`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

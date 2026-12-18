@@ -420,8 +420,10 @@ class RingOverlayService : Service() {
         val maxX = (bounds.width() - ringPx).coerceAtLeast(0)
         // F51: con el ring de media activo la ventana es más alta; el clamp
         // considera la altura total para que el ring de media no se salga.
+        // F70: idem con el hueco del % (modo Porcentaje).
         val maxY = (bounds.height() - ringPx -
-            (ringView?.mediaExtraPx() ?: 0f)).toInt().coerceAtLeast(0)
+            (ringView?.mediaExtraPx() ?: 0f) -
+            (ringView?.pctExtraPx() ?: 0f)).toInt().coerceAtLeast(0)
         val relX = RingSettings.posX(this)
         val relY = RingSettings.posY(this)
         if (relX == RingSettings.DEFAULT_POS || relY == RingSettings.DEFAULT_POS) {
@@ -1022,7 +1024,7 @@ class RingOverlayService : Service() {
             gravity = Gravity.TOP or Gravity.END
             x = dp(10)
             y = (ringParams?.y ?: dp(10)) + ring.ringSizePx.toInt() +
-                ring.mediaExtraPx().toInt() + dp(8)
+                ring.mediaExtraPx().toInt() + ring.pctExtraPx().toInt() + dp(8)
         }
         val addRes = runCatching { windowManager.addView(root, params) }
         if (addRes.isFailure) android.util.Log.e("AuroraDbg", "CARD addView FAIL", addRes.exceptionOrNull())

@@ -102,6 +102,11 @@ class RingView(context: Context) : View(context) {
      * 0 = clásico (estela) ·1 = nivel (1 punto por 25 %) ·2 = porcentaje + glow.
      */
     var dotsMode: Int = 0
+        set(value) {
+            field = value
+            requestLayout()   // F70: el hueco del % aparece/desaparece
+            invalidate()
+        }
     /** F67: ajuste fino del % (solo modo Porcentaje): tamaño y altura. */
     var pctTextSize: Float = 0.281f
     var pctTextPos: Float = 0.86f
@@ -154,6 +159,23 @@ class RingView(context: Context) : View(context) {
         // F63: burbuja de mensaje 💬 (la última de la pila)
         if (msgActive) extra += dp(10f) + ringSizePx
         return extra
+    }
+
+    /**
+     * F70 — Hueco bajo el ring para que el porcentaje (solo modo Porcentaje)
+     * no se corte a la máxima altura: se reserva el peor caso (altura1,0 y
+     * tamaño0,40) más el bloom del glow y margen. La ventana crece hacia
+     * abajo (anclada arriba) y el hueco es transparente.
+     */
+    fun pctExtraPx(): Float {
+        if (dotsMode != 2 || !status.charging) return 0f   // F70: solo mientras carga
+        val saved = textPaint.textSize
+        textPaint.textSize = ringSizePx * 0.40f            // peor caso del slider
+        val off = -(textPaint.descent() + textPaint.ascent()) / 2f
+        textPaint.textSize = saved
+        val stroke = ringSizePx * strokeRatio
+        // base máxima = c + arcR + off; la ventana mide2c → off - stroke/2
+        return max(0f, off - stroke / 2f + ringSizePx * 0.085f) + dp(4f)
     }
 
     /**
@@ -1421,6 +1443,9 @@ class RingView(context: Context) : View(context) {
     }
 
     fun update(newStatus: RingStatus) {
+        // F70: al empezar/parar de cargar (modo Porcentaje) la ventana cambia
+        // de alto para que el % no se corte
+        if (status.charging != newStatus.charging) requestLayout()
         status = newStatus
         chargeAnimOn = RingSettings.chargingAnimEnabled(context)   // F40
         // F51: el icono del ring de media sigue el estado de reproducción
@@ -1437,7 +1462,8 @@ class RingView(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // F51: con el ring de media activo la ventana crece hacia abajo
-        val h = (ringSizePx + mediaExtraPx()).toInt()
+        // F70: y con el modo Porcentaje, para que el % no se corte
+        val h = (ringSizePx + mediaExtraPx() + pctExtraPx()).toInt()
         setMeasuredDimension(ringSizePx.toInt(), h)
     }
 
@@ -1632,8 +1658,15 @@ class RingView(context: Context) : View(context) {
             val now = SystemClock.uptimeMillis()
             textPaint.textAlign = Paint.Align.CENTER
             textPaint.textSize = ringSizePx * pctTextSize        // F67: ajustable (base0,281)
-            val py = c + arcR * pctTextPos                       // F67: ajustable (base0,86)
-            val pctBaseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
+            val pyRaw = c + arcR * pctTextPos                    // F67: ajustable (base0,86)
+            val baseOff = (textPaint.descent() + textPaint.ascent()) / 2f
+            // F70: los dígitos y el % no tienen descendente — la tinta acaba
+            // en la línea base. A la máxima altura la línea base se salía de
+            // la vista y el canvas cortaba el número por la mitad: se limita
+            // la línea base al borde inferior (sin agrandar la ventana del
+            // overlay, que además es touchable).
+            val pctBaseline = min(pyRaw - baseOff, height.toFloat())
+            val py = pctBaseline + baseOff
             val pctText = "${status.batteryPct}%"
             // F69: ángulos de los extremos del texto vistos desde el centro
             // (se recalculan solos si cambian el tamaño o la posición)
