@@ -1562,10 +1562,13 @@ class RingView(context: Context) : View(context) {
             return
         }
 
-        // 1. Pista de batería
+        // 1. Pista de batería — F66: CÍRCULO COMPLETO (antes dejaba un hueco
+        // donde estaban los puntos) con terminaciones redondeadas: la línea
+        // rodea todo el ring, también por detrás del porcentaje.
         trackPaint.strokeWidth = stroke
+        trackPaint.strokeCap = Paint.Cap.ROUND
         trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
-        canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, trackPaint)
+        canvas.drawArc(rect, arcStart, 360f * sweepIn, false, trackPaint)
 
         // 2. Batería (color semántico por nivel; glow al cargar)
         val pct = status.batteryPct.coerceIn(0, 100)
@@ -1630,19 +1633,18 @@ class RingView(context: Context) : View(context) {
                 g * g
             } else 0f
             textPaint.textAlign = Paint.Align.CENTER
-            textPaint.textSize = ringSizePx * 0.19375f   // F65: +25 % sobre el0,155
+            textPaint.textSize = ringSizePx * 0.281f   // F66: +45 % sobre el0,19375
             val py = c + arcR * 0.86f                   // F65: en la senda del rayo
             val pctBaseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
             val pctText = "${status.batteryPct}%"
-            // Base: color semántico de batería
+            // Base: color semántico de batería (los colores NO cambian)
             textPaint.clearShadowLayer()
             textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
             canvas.drawText(pctText, c, pctBaseline, textPaint)
-            // F65: al pasar el rayo, glow multicolor (matiz que gira) + bloom
+            // F66: al pasar el rayo, glow BLANCO encima (sin alterar el color base)
             if (rayGlow > 0.01f) {
-                val rainbow = Color.HSVToColor(floatArrayOf((now / 5f) % 360f, 0.85f, 1f))
-                textPaint.setShadowLayer(ringSizePx * 0.07f, 0f, 0f, rainbow)
-                textPaint.color = withAlpha(rainbow, rayGlow * pctAlpha)
+                textPaint.setShadowLayer(ringSizePx * 0.085f, 0f, 0f, Color.WHITE)
+                textPaint.color = withAlpha(Color.WHITE, rayGlow * 0.8f * pctAlpha)
                 canvas.drawText(pctText, c, pctBaseline, textPaint)
                 textPaint.clearShadowLayer()
             }

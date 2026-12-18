@@ -443,6 +443,13 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Selector de3 modos** (feedback: «que quien quiera la antigua pueda tenerla o la nueva»): fila **«Puntos mientras carga»** en Apariencia con botones **Clásico · Nivel · Porcentaje** → preferencia `dots_mode` (0/1/2) con **migración** desde las booleanas previas (`dots_pct_charging`→2, `dots_battery_level`→1), así tu elección anterior se conserva. Clásico = estela F24 original; Nivel =1 punto por25 % (F64 v1); Porcentaje = el nuevo con glow.
 - **Verificado en Pixel** (cargando al70%): **Porcentaje** →971 px de color en la zona del % con histograma **rosa560 + morado194 + verdes** = glow arcoíris capturado; **Nivel** →3 encendidos (60/80/100°) +1 apagado (120°) = `techo(70/25)=3` ✓; **Clásico** → hash de la zona del ring distinto entre dos capturas2 s separadas = estela en movimiento ✓; vuelta a **Porcentaje** y `dots_mode=2` como estado final. Capturas `06_modo_porcentaje.png` … `11_clasico_b.png`.
 
+### F66 — % +45 %, glow blanco y línea del ring completa (feedback del usuario)
+
+- **Tamaño**: `0,19375 → 0,281` del radio (**+45 %** sobre la versión anterior). Verificado: la franja alta del texto (y197-203) recoge83 px coloreados en F66 vs89 en F65 — y la zona completa pasa de971 px (con arcoíris) a **1528 px de color base solo** (≈2× de área = +45 % de escala ✓).
+- **Glow blanco**: se elimina el arcoíris («que los colores no cambian») — el % conserva su color semántico y al cruzar el rayo recibe solo **bloom blanco** (`shadowLayer` + capa blanca al80 %). Verificado: **348-354 px blancos** en las capturas donde el rayo pasa, con la base de color intacta (1390-1528 px).
+- **La línea que rodea el ring**: ahora se dibuja como **círculo completo** (`360° × sweepIn`, antes `arcSweep` con hueco) con **terminaciones redondeadas** — la línea gris cruza por completo el hueco inferior, también por detrás del porcentaje. Verificado con captura en modo Nivel (sin texto): **2/3 muestras grises en el hueco a90°** (antes esa zona estaba vacía).
+- Estado final: `dots_mode=2` (Porcentaje). Capturas `12_glow_1..3.png`, `13_linea_completa.png` en `evidencias/F64_20261217/`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
