@@ -583,6 +583,34 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Gates re-escritos**: `view.ambientEnabled = master && color`; encogido = `master && shrink && landscape && !hide_landscape`; `shouldHide` usa `autoHide || (master && strict)`; muestreo usa `adaptive || (master && color)`.
 - **Verificado en Pixel**: menú abre con las4 filas y **4 switches** ✓ · tocar «Encoger en horizontal» → `ambient_shrink=false→true` persistido ✓ · **gate en horizontal**: log `ambientShrink -> true` + **radio33 sobre fondo negro** (vs51 completo) = encogido controlado desde el menú ✓ · en vertical no encoge (correcto) ✓ · restauración de ajustes: `hide_landscape=true`, `auto_hide=true`, `icon_pack=default(aurora)`, `ring_size_dp=40`, `glyph=1.5`, posición intacta, ambient4×ON · **0 crashes**. Capturas `F79_menu_ambient.png`, `F79_gate_off/on.png`, `F79_shrink_clean.png` + scripts `F79_toggle.ps1`, `F79_restore.ps1`.
 
+### F80 — Sets 3-6 de iconos con sus nombres reales + kit de botones Aurora (feedback del usuario)
+
+- Feedback: «incorporar los Sets 3,4,5 y 6 de iconos a la app y añadir los botones»; tras ver la primera versión: «dentro de los set deben estar sus nombres reales».
+- **Análisis de los zips** (extraídos a `Iconos/Set N/`):
+  - **Set 3 = «Aurora Ring v2»** (README):141 vectores (variantes `*_anim`/`*_ring` + glow) — se integran solo las27 claves base mono.
+  - **Set 4 = «Aurora Origin8.0»** (README.txt):34 iconos (68 SVG +68 VectorDrawable) + **70 componentes UI** (botones/chips heredados de Singularity 7.0).
+  - **Set 5 = «Eclipse 5.0»**: **copia BYTE-IDÉNTICA del Set 1** (mismo SHA-256 `603B17EB…`,236 archivos, **0 diferencias**) → **no se duplica** en el selector.
+  - **Set 6 = «Aurora Singularity 7.0»**:34 iconos + **70 componentes UI** (origen del kit de botones).
+  - Cobertura: los cuatro traen las **27 claves** del catálogo F72 (0 faltantes).
+- **Integración**:
+  - **81 iconos mono** copiados a `res/drawable/` como `ic_set3_*` / `ic_set4_*` / `ic_set6_*` (27×3; Set 5 descartado por duplicado), con `android:tint="?attr/colorControlNormal"` eliminado de las copias; las variantes **glow quedan en `Iconos/`**.
+  - **Kit de botones de Set 6**: `aurora_button_primary/secondary/ghost/danger/icon` (selector + `normal/pressed/disabled` =20 drawables) + `aurora_chip` (+4 estados) — **0 conflictos** con lo existente.
+  - `MenuIcons.kt` ampliado a **5 paquetes ×27 claves** (`eclipse`, `aurora`, `set3`, `set4`, `set6`) con `ORDER`/`PACKS` y fallback a Aurora.
+  - **Selector con nombres reales en2 filas** (chunked3) en Apariencia → «Iconos del menú»: **Eclipse5.0 · Aurora Ring · Aurora Ring v2** / **Aurora Origin8.0 · Aurora Singularity7.0**; strings ES/EN `icon_pack_*` actualizados (la descripción ya no dice «Eclipse o Aurora»).
+  - **`styleKitButton(btn, kind)`** en `MainActivity`: **primary** (degradado cian, texto negro) → botón **Crear tema**; **secondary** (navy + borde cian) → **Reproducir animación** y **Demo completa**; los selectors del kit traen estados pressed/disabled.
+- **Verificado en el Xiaomi** (`bab28ac9`, build **release0.3.1-beta** firmado con `aurora-beta.jks`, `install -r` sobre la firma previa = **datos intactos**, versionName0.3.1-beta / lastUpdateTime18/12):
+  - **5/5 nombres reales** visibles en las2 filas ✓;
+  - tap **Aurora Origin8.0** → el resaltado se mueve y **los5 iconos de muestra cambian** (hash de la zona `0da63047… → 7aa6ce99…`) ✓; tap **Aurora Ring** → vuelve al paquete por defecto ✓ (capturas `12_origin8.png`, `13_restaurado.png`);
+  - estilo **secondary**: `navy=106413 + cian=5820 px` en Demo completa ✓; estilo **primary**: `cian=102666` (navy=112) en Crear tema ✓ (captura `15_primary_crear_tema.png`);
+  - **0 crashes** en todas las pasadas.
+- **Incidencias**:
+  - **Set 5 = duplicado exacto del Set 1** (Eclipse5.0): si el usuario quería otro set, falta reenviarlo;
+  - MIUI pinta los botones del kit en **MAYÚSCULAS** (`textAllCaps`) → `uiautomator` reporta «SET 4»: regex case-insensitive;
+  - el **2º install** limpió la accesibilidad (I-019) → **reactivada** (`settings put secure enabled_accessibility_services …`);
+  - el Xiaomi estaba en **horizontal** con auto-rotación → forzado vertical para las pruebas; **`accelerometer_rotation=1` restaurada** al final (el dispositivo queda en landscape físico, como se encontró);
+  - en `Iconos/` aparecieron **5 archivos borrados** (banner/ICO/PNG) + los zips sin trackear: **no se tocaron** (limpieza ajena; copias en `backups/_SNAPSHOT_PRE_F6*` y `banner_aurora.png` sigue en `res/drawable-nodpi/`).
+- Capturas `evidencias/F80_xiaomi/` (`09_antes`, `11_antes_set3`, `12_origin8`, `13_restaurado`, `15_primary_crear_tema`…) + script `F80_xiaomi_test.ps1` (`evidencias/` está en `.gitignore`).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

@@ -286,6 +286,7 @@ class MainActivity : Activity() {
             card.addView(Button(this).apply {
                 text = getString(R.string.preview_replay_anim)
                 textSize = 12f
+                styleKitButton(this, "secondary")   // F80
                 setCompoundIcon(this, "play")   // F72
                 setOnClickListener { refreshPreview(replay = true) }
             })
@@ -329,6 +330,7 @@ class MainActivity : Activity() {
             card.addView(Button(this).apply {
                 text = getString(R.string.preview_demo)
                 textSize = 12f
+                styleKitButton(this, "secondary")   // F80
                 setCompoundIcon(this, "demo")   // F72
                 setOnClickListener { runPreviewDemo() }
             })
@@ -379,38 +381,50 @@ class MainActivity : Activity() {
             fun refreshPack() {
                 val sel = RingSettings.iconPack(this@MainActivity)
                 packButtons.forEachIndexed { idx, btn ->
-                    val on = (if (idx == 0) "eclipse" else "aurora") == sel
+                    val on = MenuIcons.ORDER.getOrElse(idx) { "aurora" } == sel
                     btn.background = roundedBg(
                         if (on) UiAccent.get(this@MainActivity) else Color.rgb(45, 55, 70)
                     )
                     btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
                 }
             }
-            card.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                val packs = listOf(
-                    getString(R.string.icon_pack_eclipse) to "eclipse",
-                    getString(R.string.icon_pack_aurora) to "aurora",
-                )
-                packs.forEachIndexed { i, (txt, key) ->
-                    val btn = Button(this@MainActivity).apply {
-                        text = txt
-                        textSize = 11.5f
-                        minHeight = 0
-                        minimumHeight = 0
+            // F80:6 paquetes en2 filas de3 (Eclipse · Aurora · Set3 / Set4 · Set5 · Set6)
+            val packLabels = listOf(
+                getString(R.string.icon_pack_eclipse) to "eclipse",
+                getString(R.string.icon_pack_aurora) to "aurora",
+                getString(R.string.icon_pack_set3) to "set3",
+                getString(R.string.icon_pack_set4) to "set4",
+                getString(R.string.icon_pack_set6) to "set6",
+            )
+            packLabels.chunked(3).forEachIndexed { rowIdx, rowPacks ->
+                card.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    if (rowIdx > 0) {
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(8) }
                     }
-                    btn.setOnClickListener {
-                        RingSettings.setIconPack(this@MainActivity, key)
-                        refreshPack()
-                        refreshMenuIcons()   // todo el menú cambia al instante
-                        hapticIfEnabled()
+                    rowPacks.forEachIndexed { i, (txt, key) ->
+                        val btn = Button(this@MainActivity).apply {
+                            text = txt
+                            textSize = 11f
+                            minHeight = 0
+                            minimumHeight = 0
+                        }
+                        btn.setOnClickListener {
+                            RingSettings.setIconPack(this@MainActivity, key)
+                            refreshPack()
+                            refreshMenuIcons()   // todo el menú cambia al instante
+                            hapticIfEnabled()
+                        }
+                        packButtons.add(btn)
+                        addView(btn, LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        ).apply { if (i > 0) marginStart = dp(8) })
                     }
-                    packButtons.add(btn)
-                    addView(btn, LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                    ).apply { if (i > 0) marginStart = dp(8) })
-                }
-            })
+                })
+            }
             // Muestra en vivo de5 iconos del set activo
             card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -526,6 +540,7 @@ class MainActivity : Activity() {
             // F50: creador de temas (acentos elegidos por el usuario)
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_create_theme)
+                styleKitButton(this, "primary")   // F80
                 setCompoundIcon(this, "theme")   // F72
                 setOnClickListener { showThemeCreator() }
             })
@@ -1766,6 +1781,23 @@ class MainActivity : Activity() {
             v.imageTintList = accent
         }
         for ((b, name) in compoundIconButtons) setCompoundIcon(b, name)
+    }
+
+    /**
+     * F80: botón con el estilo del kit Aurora (Sets4-6): primary (degradado
+     * cian, texto negro), secondary (navy + borde cian) o ghost (casi negro).
+     * Los selectores del kit ya traen estados pressed/disabled.
+     */
+    private fun styleKitButton(btn: Button, kind: String) {
+        btn.setBackgroundResource(
+            when (kind) {
+                "primary" -> R.drawable.aurora_button_primary
+                "ghost" -> R.drawable.aurora_button_ghost
+                else -> R.drawable.aurora_button_secondary
+            }
+        )
+        btn.setTextColor(if (kind == "primary") Color.BLACK else Color.WHITE)
+        btn.setPadding(dp(14), dp(10), dp(14), dp(10))
     }
 
     /** F72: definición de un chip de la vista previa (icono + texto + estado). */

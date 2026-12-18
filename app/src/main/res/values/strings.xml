@@ -120,9 +120,12 @@
     <string name="dots_mode_level">Nivel</string>
     <string name="dots_mode_pct">Porcentaje</string>
     <string name="icon_pack_label">Iconos del menú</string>
-    <string name="icon_pack_desc">Elige qué set de iconos usa todo el menú de ajustes (Eclipse o Aurora). Se aplica al instante.</string>
-    <string name="icon_pack_eclipse">Eclipse</string>
-    <string name="icon_pack_aurora">Aurora</string>
+    <string name="icon_pack_desc">Elige qué set de iconos usa todo el menú de ajustes. Se aplica al instante.</string>
+    <string name="icon_pack_eclipse">Eclipse5.0</string>
+    <string name="icon_pack_aurora">Aurora Ring</string>
+    <string name="icon_pack_set3">Aurora Ring v2</string>
+    <string name="icon_pack_set4">Aurora Origin8.0</string>
+    <string name="icon_pack_set6">Aurora Singularity7.0</string>
     <string name="pct_size_title">Tamaño del porcentaje</string>
     <string name="pct_size_value">Tamaño: %.0f %%</string>
     <string name="pct_pos_title">Altura del porcentaje</string>

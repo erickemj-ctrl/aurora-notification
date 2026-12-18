@@ -111,9 +111,12 @@
     <string name="dots_mode_level">Level</string>
     <string name="dots_mode_pct">Percent</string>
     <string name="icon_pack_label">Menu icons</string>
-    <string name="icon_pack_desc">Choose which icon set the whole settings menu uses (Eclipse or Aurora). Applied instantly.</string>
-    <string name="icon_pack_eclipse">Eclipse</string>
-    <string name="icon_pack_aurora">Aurora</string>
+    <string name="icon_pack_desc">Choose which icon set the whole settings menu uses. Applied instantly.</string>
+    <string name="icon_pack_eclipse">Eclipse5.0</string>
+    <string name="icon_pack_aurora">Aurora Ring</string>
+    <string name="icon_pack_set3">Aurora Ring v2</string>
+    <string name="icon_pack_set4">Aurora Origin8.0</string>
+    <string name="icon_pack_set6">Aurora Singularity7.0</string>
     <string name="pct_size_title">Percentage size</string>
     <string name="pct_size_value">Size: %.0f %%</string>
     <string name="pct_pos_title">Percentage height</string>
