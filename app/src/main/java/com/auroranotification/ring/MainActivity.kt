@@ -1026,13 +1026,6 @@ class MainActivity : Activity() {
                 }
                 RingEvents.onSettingsChanged?.invoke()
             })
-            card.addView(toggleRow(
-                getString(R.string.moments_name),
-                getString(R.string.moments_desc),
-                { RingSettings.glanceMoments(this) }
-            ) { on ->
-                RingSettings.setGlanceMoments(this, on)
-            })
 
             card.addView(label(getString(R.string.timer_label)))
             card.addView(body(getString(R.string.timer_desc)))

@@ -376,7 +376,6 @@ object RingSettings {
     // ---- F30: modo vistazo (destellos breves en el centro del ring) ----
     private const val KEY_GLANCE_CLOCK = "ring_glance_clock"
     private const val KEY_GLANCE_WEATHER = "ring_glance_weather"
-    private const val KEY_GLANCE_MOMENTS = "ring_glance_moments"
     private const val KEY_GLANCE_INTERVAL = "ring_glance_interval_min"
     private const val KEY_COUNTDOWN_MIN = "ring_countdown_minutes"
     // F61b: duración de la brújula en pantalla (segundos)
@@ -397,13 +396,6 @@ object RingSettings {
 
     fun setGlanceWeather(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_GLANCE_WEATHER, value).apply()
-    }
-
-    fun glanceMoments(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_GLANCE_MOMENTS, true)
-
-    fun setGlanceMoments(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean(KEY_GLANCE_MOMENTS, value).apply()
     }
 
     fun glanceIntervalMin(context: Context): Int =

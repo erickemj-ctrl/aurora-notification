@@ -171,8 +171,6 @@
     <string name="interval_2h">2 hours</string>
     <string name="weather_name">Weather</string>
     <string name="weather_desc">A little cloud with the temperature every 1–2 h (Open-Meteo, free and keyless). Needs internet and location — only if you enable it; the rest of the app stays offline</string>
-    <string name="moments_name">Special moments</string>
-    <string name="moments_desc">Flashes when you plug in the charger, reach 100%%, and when battery is low (20%%)</string>
     <string name="timer_label">Timer</string>
     <string name="timer_desc">The countdown shows in the center of the ring. Start it here or by long-pressing the ring (⏱ button).</string>
     <string name="countdown_start_btn">Start countdown</string>

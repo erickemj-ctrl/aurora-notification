@@ -79,8 +79,6 @@ class RingOverlayService : Service() {
     // F30: modo vistazo (destellos) + cuenta atrás
     private var lastGlanceAt = 0L
     private var glanceRotation = 0
-    private var prevPctSvc = 100
-    private var prevChargingSvc = false
     private var countdownEndAt = 0L
 
     // F51: segundo ring de multimedia — se oculta a los 60 s sin reproducción
@@ -1203,19 +1201,9 @@ class RingOverlayService : Service() {
 
     private fun publish() {
         val status = buildStatus()
-        // F30: momentos especiales (destellos al conectar, 100% y batería baja)
-        if (RingSettings.glanceMoments(this)) {
-            when {
-                status.charging && status.batteryPct >= 100 && prevPctSvc < 100 ->
-                    triggerGlance("full", "100%")
-                status.charging && !prevChargingSvc ->
-                    triggerGlance("charging", "${status.batteryPct}%")
-                !status.charging && status.batteryPct <= 20 && prevPctSvc > 20 ->
-                    triggerGlance("low", "${status.batteryPct}%")
-            }
-        }
-        prevChargingSvc = status.charging
-        prevPctSvc = status.batteryPct
+        // F71: se eliminan los destellos de porcentaje al conectar/desconectar
+        // el cargador, al llegar al100%% y con batería baja — el único % es el
+        // del modo Porcentaje (F64-F70). El resto de vistazos siguen iguales.
         ringView?.let { it.post { it.update(status) } }
     }
 
