@@ -114,8 +114,11 @@
     <string name="divider_scenes">Escenas</string>
     <string name="pct_name">Mostrar porcentaje de batería</string>
     <string name="pct_desc">Cifra dentro del ring, con el color del nivel - solo si lo activas</string>
-    <string name="batt_dots_name">Porcentaje en los puntos</string>
-    <string name="batt_dots_desc">Mientras carga, los puntos del ring se sustituyen por el porcentaje de carga, justo en su sitio. El rayo central y la animación de carga no cambian. Desactivado: los puntos se encienden como hasta ahora.</string>
+    <string name="dots_mode_label">Puntos mientras carga</string>
+    <string name="dots_mode_desc">Elige qué muestran los cuatro puntos del ring cuando el teléfono está cargando: la estela clásica, el nivel de batería o el porcentaje con glow multicolor.</string>
+    <string name="dots_mode_classic">Clásico</string>
+    <string name="dots_mode_level">Nivel</string>
+    <string name="dots_mode_pct">Porcentaje</string>
     <string name="adaptive_name">Adaptar al fondo</string>
     <string name="adaptive_desc">Si el fondo tras el ring es claro (apps blancas), el ring oscurece sus colores para verse bien. Solo mide el brillo, sin guardar capturas</string>
     <string name="haptics_name">Feedback háptico</string>

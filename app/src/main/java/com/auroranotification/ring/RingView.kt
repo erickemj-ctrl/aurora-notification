@@ -95,8 +95,11 @@ class RingView(context: Context) : View(context) {
 
     /** F16: mostrar el porcentaje de batería dentro del ring. */
     var showBatteryPct: Boolean = false
-    /** F64: mientras carga, la fila de puntos muestra el porcentaje (opción). */
-    var dotsShowPct: Boolean = false
+    /**
+     * F64/F65: qué muestra la fila de puntos mientras carga:
+     * 0 = clásico (estela) ·1 = nivel (1 punto por 25 %) ·2 = porcentaje + glow.
+     */
+    var dotsMode: Int = 0
         set(value) {
             field = value
             invalidate()
@@ -1592,12 +1595,8 @@ class RingView(context: Context) : View(context) {
                 glowPaint.strokeWidth = stroke * 0.35f
                 canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
             }
-            // F24: el segmento recorre el círculo completo (360°) y
-            // al llegar al hueco enciende los puntos uno por uno (abajo).
-            val travel = (now / 9f) % 360f
-            glowPaint.color = withAlpha(Color.WHITE, 0.55f * ringAlpha)
-            glowPaint.strokeWidth = stroke * 0.45f
-            canvas.drawArc(rect, arcStart + travel, 20f, false, glowPaint)
+            // F65: el segmento viajero se dibuja AL FINAL (tras los números)
+            // para que atraviese el porcentaje y complete el circuito.
         }
         canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
 
@@ -1616,15 +1615,37 @@ class RingView(context: Context) : View(context) {
         // F64 (opción): mientras carga, la fila de puntos se sustituye por el
         // PORCENTAJE de carga, justo donde estaban los puntos. El rayo central,
         // el porcentaje del centro y la animación de carga no cambian.
-        val dotsAsPct = status.charging && dotsShowPct
+        val chargeMode = if (status.charging) dotsMode else 0
+        val dotsAsPct = chargeMode == 2
         if (dotsAsPct) {
             val pctAlpha = (appear / 0.4f).coerceIn(0f, 1f)
+            val now = SystemClock.uptimeMillis()
+            // F65: glow multicolor — el % se ilumina cuando el rayo (que da la
+            // vuelta en3,24 s) pasa por encima (90° = abajo, donde están los números)
+            val travelHead = ((arcStart + (now / 9f) % 360f + 10f) % 360f + 360f) % 360f
+            val dRaw = if (travelHead > 90f) travelHead - 90f else 90f - travelHead
+            val dist = min(dRaw, 360f - dRaw)
+            val rayGlow = if (status.charging && chargeAnimOn) {
+                val g = ((45f - dist) / 45f).coerceIn(0f, 1f)
+                g * g
+            } else 0f
             textPaint.textAlign = Paint.Align.CENTER
-            textPaint.textSize = ringSizePx * 0.155f
-            textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
-            val py = c + arcR * 0.72f
+            textPaint.textSize = ringSizePx * 0.19375f   // F65: +25 % sobre el0,155
+            val py = c + arcR * 0.86f                   // F65: en la senda del rayo
             val pctBaseline = py - (textPaint.descent() + textPaint.ascent()) / 2f
-            canvas.drawText("${status.batteryPct}%", c, pctBaseline, textPaint)
+            val pctText = "${status.batteryPct}%"
+            // Base: color semántico de batería
+            textPaint.clearShadowLayer()
+            textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
+            canvas.drawText(pctText, c, pctBaseline, textPaint)
+            // F65: al pasar el rayo, glow multicolor (matiz que gira) + bloom
+            if (rayGlow > 0.01f) {
+                val rainbow = Color.HSVToColor(floatArrayOf((now / 5f) % 360f, 0.85f, 1f))
+                textPaint.setShadowLayer(ringSizePx * 0.07f, 0f, 0f, rainbow)
+                textPaint.color = withAlpha(rainbow, rayGlow * pctAlpha)
+                canvas.drawText(pctText, c, pctBaseline, textPaint)
+                textPaint.clearShadowLayer()
+            }
         }
         if (!dotsAsPct) for (i in 0 until 4) {
             // F51: el punto 2 es el que "baja" a formar el ring de multimedia;
@@ -1652,16 +1673,24 @@ class RingView(context: Context) : View(context) {
             // F24: mientras carga, el segmento viajero enciende cada punto
             // de su color al pasar (estela ancha de 85° con curva fuerte).
             var dotAlphaFinal = dotAlpha
-            val dotColor = if (status.charging && chargeAnimOn) {   // F40
-                val nowC = SystemClock.uptimeMillis()
-                val head = ((arcStart + (nowC / 9f) % 360f) % 360f + 360f) % 360f
-                val behind = ((head - angleDeg) % 360f + 360f) % 360f
-                val inten = if (behind < 85f) Math.pow((1f - behind / 85f).toDouble(), 0.7).toFloat() else 0f
-                if (inten > 0f) {
-                    dotAlphaFinal = maxOf(dotAlpha, inten)
-                    blendColor(base, chargeDotColors[i], inten)
-                } else base
-            } else base
+            val dotColor = when {
+                // F64: modo "nivel" — un punto por cada 25 % de carga
+                chargeMode == 1 -> {
+                    val lit = ((status.batteryPct + 24) / 25).coerceIn(0, 4)   // techo(pct/25)
+                    if (i < lit) batteryColor() else t.dotOff
+                }
+                status.charging && chargeAnimOn -> {   // F40: estela clásica
+                    val nowC = SystemClock.uptimeMillis()
+                    val head = ((arcStart + (nowC / 9f) % 360f) % 360f + 360f) % 360f
+                    val behind = ((head - angleDeg) % 360f + 360f) % 360f
+                    val inten = if (behind < 85f) Math.pow((1f - behind / 85f).toDouble(), 0.7).toFloat() else 0f
+                    if (inten > 0f) {
+                        dotAlphaFinal = maxOf(dotAlpha, inten)
+                        blendColor(base, chargeDotColors[i], inten)
+                    } else base
+                }
+                else -> base
+            }
             dotPaint.color = withAlpha(adaptColor(dotColor), dotAlphaFinal)
             canvas.drawCircle(x, y, dotR, dotPaint)
         }

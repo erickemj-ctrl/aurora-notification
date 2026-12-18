@@ -420,22 +420,23 @@ object RingSettings {
         prefs(context).edit().putInt(KEY_COUNTDOWN_MIN, value).apply()
     }
 
-    // ---- F64: porcentaje en la fila de puntos mientras carga (opcional) ----
-    private const val KEY_BATT_DOTS = "dots_pct_charging"
+    // ---- F64/F65: modo de los puntos mientras carga (opcional) ----
+    private const val KEY_DOTS_MODE = "dots_mode"
 
-    /**
-     * Mientras carga, la fila de puntos del ring se sustituye por el porcentaje
-     * de carga, justo donde estaban los puntos (preferencia heredada de la
-     * primera versión de F64: `dots_battery_level`).
-     */
-    fun dotsShowPct(context: Context): Boolean {
+    /**0 = clásico (estela de colores) ·1 = nivel (1 punto por 25 %) ·2 = porcentaje + glow */
+    fun dotsMode(context: Context): Int {
         val p = prefs(context)
-        return if (p.contains(KEY_BATT_DOTS)) p.getBoolean(KEY_BATT_DOTS, false)
-        else p.getBoolean("dots_battery_level", false)
+        if (p.contains(KEY_DOTS_MODE)) return p.getInt(KEY_DOTS_MODE, 0)
+        // Migración desde las versiones previas de F64 (booleanos sueltos)
+        return when {
+            p.getBoolean("dots_pct_charging", false) -> 2
+            p.getBoolean("dots_battery_level", false) -> 1
+            else -> 0
+        }
     }
 
-    fun setDotsShowPct(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean(KEY_BATT_DOTS, value).apply()
+    fun setDotsMode(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_DOTS_MODE, value).apply()
     }
 
     /** F61b: cuánto dura la brújula en pantalla (por defecto 8 s — antes 6 fijos). */

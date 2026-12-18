@@ -478,16 +478,46 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
                 refreshPreview()
             })
-            // F64: mientras carga, los puntos = nivel de batería (opción)
-            card.addView(toggleRow(
-                getString(R.string.batt_dots_name),
-                getString(R.string.batt_dots_desc),
-                { RingSettings.dotsShowPct(this) }
-            ) { on ->
-                RingSettings.setDotsShowPct(this, on)
-                RingEvents.onSettingsChanged?.invoke()
-                refreshPreview()
+            // F64/F65: qué muestran los puntos mientras carga (3 opciones)
+            card.addView(label(getString(R.string.dots_mode_label)))
+            card.addView(body(getString(R.string.dots_mode_desc)))
+            val dotsButtons = mutableListOf<Button>()
+            fun refreshDotsMode() {
+                val sel = RingSettings.dotsMode(this@MainActivity)
+                dotsButtons.forEachIndexed { idx, btn ->
+                    val on = sel == idx
+                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                val labels = listOf(
+                    getString(R.string.dots_mode_classic),
+                    getString(R.string.dots_mode_level),
+                    getString(R.string.dots_mode_pct),
+                )
+                labels.forEachIndexed { idx, txt ->
+                    val btn = Button(this@MainActivity).apply {
+                        text = txt
+                        textSize = 11.5f
+                        minHeight = 0
+                        minimumHeight = 0
+                    }
+                    btn.setOnClickListener {
+                        RingSettings.setDotsMode(this@MainActivity, idx)
+                        refreshDotsMode()
+                        RingEvents.onSettingsChanged?.invoke()
+                        refreshPreview()
+                        hapticIfEnabled()
+                    }
+                    dotsButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(8) })
+                }
             })
+            refreshDotsMode()
             // F31: adaptar los colores del ring al fondo (claro/oscuro)
             card.addView(toggleRow(
                 getString(R.string.adaptive_name),
@@ -1694,7 +1724,7 @@ class MainActivity : Activity() {
         ring.ringSizePx = RingSettings.sizeDp(this) * 1.9f * density
         ring.glyphScaleFactor = RingSettings.glyphScale(this)
         ring.showBatteryPct = RingSettings.showBatteryPct(this)
-        ring.dotsShowPct = RingSettings.dotsShowPct(this)   // F64
+        ring.dotsMode = RingSettings.dotsMode(this)   // F64/F65
         ring.animStyleId = RingSettings.animStyle(this)
         ring.animDurationMs = RingSettings.animDurationMs(this)
         val pct = when (previewMode) {

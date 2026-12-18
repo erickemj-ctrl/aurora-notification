@@ -105,8 +105,11 @@
     <string name="divider_scenes">Scenes</string>
     <string name="pct_name">Show battery percentage</string>
     <string name="pct_desc">Number inside the ring, colored by level - only when enabled</string>
-    <string name="batt_dots_name">Percentage on the dots</string>
-    <string name="batt_dots_desc">While charging, the ring dots are replaced by the battery percentage, right where they were. The center bolt and the charging animation stay the same. Off: dots light up like before.</string>
+    <string name="dots_mode_label">Dots while charging</string>
+    <string name="dots_mode_desc">Choose what the four ring dots show while your phone charges: the classic trail, the battery level, or the percentage with multicolor glow.</string>
+    <string name="dots_mode_classic">Classic</string>
+    <string name="dots_mode_level">Level</string>
+    <string name="dots_mode_pct">Percent</string>
     <string name="adaptive_name">Adapt to background</string>
     <string name="adaptive_desc">If the background behind the ring is light (white apps), the ring darkens its colors to stay visible. It only measures brightness, without saving screenshots</string>
     <string name="haptics_name">Haptic feedback</string>

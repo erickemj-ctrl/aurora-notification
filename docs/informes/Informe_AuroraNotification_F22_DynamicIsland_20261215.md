@@ -436,6 +436,13 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - Se propaga en vivo desde los tres puntos de configuración (`RingView.dotsShowPct` en `refreshPreview`, `createRingView` y `applyRingSize()` — esta la llama `onSettingsChanged`), así que el interruptor actualiza la vista previa y el overlay al instante.
 - **Verificado en Pixel** (con carga forzada `dumpsys battery set level`): **100%** → los puntos ausentes (0 px blancos en sus posiciones) y **87 px azules** de texto en la zona exacta de la fila; **55%** → **106 px** (texto distinto = dinámico ✓); batería restaurada. Interruptor conmutado vía UI hasta `dots_pct_charging=true` (queda ON). Capturas `04_porcentaje100.png` / `05_porcentaje55.png` en `evidencias/F64_20261217/`.
 
+### F65 — Glow multicolor al cruzar el rayo + selector de3 modos (feedback del usuario)
+
+- **El % crece un25 %** (`0,155 → 0,19375` del radio del ring) y se recoloca en la senda del rayo (`py = c + arcR·0,86`), de modo que **el segmento viajero atraviesa los números** — para ello el rayo se dibuja **el último** (antes estaba debajo de los puntos): recorre los360° en3,24 s, cruza el porcentaje y **completa el circuito**.
+- **Al pasar el rayo por los números** (ventana de±45° sobre90°), el % se enciende con **glow multicolor**: color de matiz que gira (`HSV` a200°/s) superpuesto al color semántico + bloom por `shadowLayer`; al alejarse el rayo el glow vuelve a0 y queda solo el color base.
+- **Selector de3 modos** (feedback: «que quien quiera la antigua pueda tenerla o la nueva»): fila **«Puntos mientras carga»** en Apariencia con botones **Clásico · Nivel · Porcentaje** → preferencia `dots_mode` (0/1/2) con **migración** desde las booleanas previas (`dots_pct_charging`→2, `dots_battery_level`→1), así tu elección anterior se conserva. Clásico = estela F24 original; Nivel =1 punto por25 % (F64 v1); Porcentaje = el nuevo con glow.
+- **Verificado en Pixel** (cargando al70%): **Porcentaje** →971 px de color en la zona del % con histograma **rosa560 + morado194 + verdes** = glow arcoíris capturado; **Nivel** →3 encendidos (60/80/100°) +1 apagado (120°) = `techo(70/25)=3` ✓; **Clásico** → hash de la zona del ring distinto entre dos capturas2 s separadas = estela en movimiento ✓; vuelta a **Porcentaje** y `dots_mode=2` como estado final. Capturas `06_modo_porcentaje.png` … `11_clasico_b.png`.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
