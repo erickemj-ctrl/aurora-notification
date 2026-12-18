@@ -114,6 +114,8 @@
     <string name="divider_scenes">Escenas</string>
     <string name="pct_name">Mostrar porcentaje de batería</string>
     <string name="pct_desc">Cifra dentro del ring, con el color del nivel - solo si lo activas</string>
+    <string name="pct_top_name">Porcentaje arriba (anel partido)</string>
+    <string name="pct_top_desc">El número se ve arriba en el hueco del anillo, siempre; al conectar el cargador rueda hasta abajo a su sitio y el anillo se vuelve a unir. Solo si lo activas.</string>
     <string name="dots_mode_label">Puntos mientras carga</string>
     <string name="dots_mode_desc">Elige qué muestran los cuatro puntos del ring cuando el teléfono está cargando: la estela clásica, el nivel de batería o el porcentaje con glow multicolor.</string>
     <string name="dots_mode_classic">Clásico</string>

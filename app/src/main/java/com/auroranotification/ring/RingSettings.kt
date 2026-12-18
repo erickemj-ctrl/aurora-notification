@@ -305,6 +305,18 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_SHOW_PCT, value).apply()
     }
 
+    // ---- F81: porcentaje ARRIBA con anillo partido (opción del usuario) ----
+    // Default OFF: si el usuario no lo elige, todo sigue igual que siempre.
+    private const val KEY_PCT_TOP = "pct_top"
+
+    fun pctTop(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PCT_TOP, false)
+
+    fun setPctTop(context: Context, value: Boolean) {
+        android.util.Log.d("AuroraDbg", "setPctTop=$value")
+        prefs(context).edit().putBoolean(KEY_PCT_TOP, value).apply()
+    }
+
     /** Modo "No molestar" por horario (minutos desde medianoche). */
     fun dndEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_DND_ENABLED, false)
@@ -624,6 +636,8 @@ object RingSettings {
             put("animStyle", animStyle(context))
             put("animSpeed", animSpeed(context))
             put("showPct", showBatteryPct(context))
+            // F81: pctTop NO se guarda en presets — es una elección viva del
+            // usuario y la auto-aplicación de presets (widget/escena) la pisaba
         }
     }
 
@@ -648,6 +662,8 @@ object RingSettings {
             setAnimStyle(context, data.optString("animStyle", ANIM_UNFOLD))
             setAnimSpeed(context, data.optString("animSpeed", SPEED_NORMAL))
             setShowBatteryPct(context, data.optBoolean("showPct", false))
+            // F81: pctTop queda fuera de los presets (si la clave vieja existe
+            // en un preset antiguo, tampoco se apaga el % arriba elegido ya)
             applyTheme(context)
         }
     }

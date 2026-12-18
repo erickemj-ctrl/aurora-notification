@@ -651,6 +651,17 @@ class MainActivity : Activity() {
                 }
             })
             refreshDotsMode()
+            // F81: porcentaje arriba con anillo partido (opción elegible)
+            card.addView(toggleRow(
+                getString(R.string.pct_top_name),
+                getString(R.string.pct_top_desc),
+                { RingSettings.pctTop(this) }
+            ) { on ->
+                RingSettings.setPctTop(this, on)
+                RingEvents.onSettingsChanged?.invoke()   // aplica al instante
+                refreshPreview()
+                hapticIfEnabled()
+            })
             // F31: adaptar los colores del ring al fondo (claro/oscuro)
             card.addView(toggleRow(
                 getString(R.string.adaptive_name),
@@ -1984,6 +1995,7 @@ class MainActivity : Activity() {
         ring.showBatteryPct = RingSettings.showBatteryPct(this)
         ring.dotsMode = RingSettings.dotsMode(this)   // F64/F65
         ring.pctTextSize = RingSettings.pctTextSize(this)   // F67
+        ring.pctTop = RingSettings.pctTop(this)   // F81
         ring.pctTextPos = RingSettings.pctTextPos(this)     // F67
         ring.animStyleId = RingSettings.animStyle(this)
         ring.animDurationMs = RingSettings.animDurationMs(this)

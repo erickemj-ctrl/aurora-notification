@@ -42,6 +42,9 @@ class RingView(context: Context) : View(context) {
 
     // Geometría del anillo (proporciones de la referencia)
     private val strokeRatio = 0.067f
+    // F81: geometría del número arriba (fracción de ringSizePx / de arcR)
+    private val pctTopSize = 0.22f
+    private val pctTopRadius = 0.86f
 
     /** F22b/F24: azul eléctrico de carga para el arco y el rayo central. */
     private val chargeColor = Color.rgb(56, 189, 248)
@@ -221,6 +224,83 @@ class RingView(context: Context) : View(context) {
             invalidate()
         }
 
+    // ---------- F81: porcentaje ARRIBA con anillo partido ----------
+    /**
+     * Opt-in (default OFF — si el usuario no lo elige, todo sigue igual):
+     * el número de batería (solo dígitos) se ve ARRIBA en un hueco que parte
+     * el anillo en dos. Al conectar el cargador el número RUEDA por el arco
+     * hasta su sitio de abajo y el anillo se vuelve a unir detrás; al
+     * desconectar, la animación inversa.
+     */
+    var pctTop: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()   // F81: el hueco del % de abajo aparece/desaparece
+            syncPctTop(rollAnimate = false)
+        }
+    private var pctGap = 0f        // 0..1 apertura del hueco superior
+    private var pctRoll = 0f       // 0 = número arriba · 1 = abajo (rodando)
+    private var pctNumAlpha = 0f   // 0..1 visibilidad del número
+    private var pctGapAnim: ValueAnimator? = null
+    private var pctRollAnim: ValueAnimator? = null
+    private var pctAlphaAnim: ValueAnimator? = null
+    private var lastPctTopLog = 0L
+
+    /**
+     * F81: mueve hueco/rodada/alpha hacia su objetivo con animación suave
+     * (PathInterpolator0,4/0/0,2/1 igual que Ambient y el badge).
+     * [rollAnimate]=true rueda el número (conectar/desconectar cargador);
+     * al activarlo desde el menú el número aparece ya en su sitio.
+     */
+    private fun syncPctTop(rollAnimate: Boolean) {
+        val gapT = if (pctTop && !status.charging) 1f else 0f
+        val alphaT = if (pctTop) 1f else 0f
+        val rollT = if (pctTop && status.charging) 1f else 0f
+        android.util.Log.d(
+            "AuroraDbg",
+            "F81 sync top=$pctTop chg=${status.charging} anim=$rollAnimate -> gap=$gapT alpha=$alphaT roll=$rollT"
+        )
+        val ease = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+        // F40: con las animaciones del ring desactivadas, cambio instantáneo
+        if (!RingSettings.animEnabled(context)) {
+            pctGapAnim?.cancel(); pctRollAnim?.cancel(); pctAlphaAnim?.cancel()
+            pctGap = gapT; pctNumAlpha = alphaT
+            if (pctTop) pctRoll = rollT
+            invalidate()
+            return
+        }
+        pctAlphaAnim?.cancel()
+        pctAlphaAnim = ValueAnimator.ofFloat(pctNumAlpha, alphaT).apply {
+            duration = 450; interpolator = ease
+            addUpdateListener { pctNumAlpha = it.animatedValue as Float; invalidate() }
+            start()
+        }
+        pctGapAnim?.cancel()
+        pctGapAnim = ValueAnimator.ofFloat(pctGap, gapT).apply {
+            // abrir = suave y pausado (como Ambient); cerrar = más rápido,
+            // se "come" el número mientras el aro se une
+            duration = if (gapT > pctGap) 700 else 550
+            interpolator = ease
+            addUpdateListener { pctGap = it.animatedValue as Float; invalidate() }
+            start()
+        }
+        if (rollAnimate) {
+            pctRollAnim?.cancel()
+            pctRollAnim = ValueAnimator.ofFloat(pctRoll, rollT).apply {
+                duration = 900; interpolator = ease
+                addUpdateListener { pctRoll = it.animatedValue as Float; invalidate() }
+                start()
+            }
+        } else {
+            // al activar desde el menú: coloca el número ya en su sitio
+            // (arriba, o abajo si está cargando); al desactivar se queda
+            // donde esté — se dibuja con alpha0 en nada
+            pctRollAnim?.cancel()
+            if (pctTop) pctRoll = rollT
+        }
+    }
+
     /** F16: gestos — tocar abre la configuración; mantener = acciones rápidas. */
     var onTap: (() -> Unit)? = null
     var onLongPress: (() -> Unit)? = null
@@ -277,7 +357,9 @@ class RingView(context: Context) : View(context) {
     fun pctExtraPx(): Float {
         if (!status.charging && !msgPersist) return 0f   // F70/F75/F76
         var extra = 0f
-        if (dotsMode == 2 && status.charging) {
+        // F81: con el % arriba el número también ocupa el sitio de abajo
+        // mientras carga — la ventana debe reservar su hueco igual
+        if ((dotsMode == 2 || pctTop) && status.charging) {
             val saved = textPaint.textSize
             textPaint.textSize = ringSizePx * 0.40f            // peor caso del slider
             val off = -(textPaint.descent() + textPaint.ascent()) / 2f
@@ -1731,6 +1813,9 @@ class RingView(context: Context) : View(context) {
         if (msgPersist && wasCharging != newStatus.charging) {
             moveBadgeTo(if (newStatus.charging) 0f else 1f)
         }
+        // F81: al conectar/desconectar el cargador el número RUEDA por el
+        // arco hasta su sitio y el hueco superior se cierra/abre detrás
+        if (pctTop && wasCharging != newStatus.charging) syncPctTop(rollAnimate = true)
         chargeAnimOn = RingSettings.chargingAnimEnabled(context)   // F40
         // F51: el icono del ring de media sigue el estado de reproducción
         if (mediaActive) setMediaPlayingIcon(newStatus.musicPlaying)
@@ -1880,11 +1965,53 @@ class RingView(context: Context) : View(context) {
             return
         }
 
+        // F81: hueco superior — parte el anillo en dos mientras el número
+        // está arriba. Cabe el texto con margen (medido en vivo) y se abre
+        // con el appear (sweepIn) para que entre en la animación normal.
+        var gapHalf = 0f
+        if (pctGap > 0.001f) {
+            val savedSize = textPaint.textSize
+            val savedBold = textPaint.isFakeBoldText
+            textPaint.textSize = ringSizePx * pctTopSize
+            textPaint.isFakeBoldText = true
+            val numW = textPaint.measureText("${status.batteryPct}")
+            textPaint.textSize = savedSize
+            textPaint.isFakeBoldText = savedBold
+            val rTop = arcR * pctTopRadius
+            // margen: que el hueco respire alrededor de los dígitos (F81)
+            val want = Math.toDegrees(
+                atan2((numW / 2f + stroke + ringSizePx * 0.03f).toDouble(), rTop.toDouble())
+            ).toFloat()
+            gapHalf = max(18f, want) * pctGap * sweepIn
+        }
+        // F81: dibuja un arco respetando el hueco superior (si no, igual que
+        // siempre — con la opción apagada gapHalf=0 y nada cambia)
+        fun arcGap(start: Float, sweepArc: Float, paint: Paint) {
+            if (sweepArc <= 0f) return
+            if (gapHalf < 0.5f) {
+                canvas.drawArc(rect, start, sweepArc, false, paint)
+                return
+            }
+            // F81: trasladar el hueco al MARCO del arco (arcStart=-210,8 es
+            // negativo;270° es -90° en ese marco — sin esta corrección el
+            // corte nunca alcanzaba al arco y no se partía)
+            var g0 = 270f - gapHalf
+            while (g0 < start) g0 += 360f
+            while (g0 >= start + 360f) g0 -= 360f
+            val g1 = g0 + 2f * gapHalf
+            val end = start + sweepArc
+            if (start < g0) canvas.drawArc(rect, start, min(sweepArc, g0 - start), false, paint)
+            if (end > g1) {
+                val st = max(start, g1)
+                canvas.drawArc(rect, st, end - st, false, paint)
+            }
+        }
+
         // 1. Pista de batería (F66: se revierte el círculo completo — el ring
         // vuelve a tener su hueco original, igual que siempre)
         trackPaint.strokeWidth = stroke
         trackPaint.color = withAlpha(adaptColor(t.batteryTrack), ringAlpha)
-        canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, trackPaint)
+        arcGap(arcStart, arcSweep * sweepIn, trackPaint)
 
         // 2. Batería (color semántico por nivel; glow al cargar)
         val pct = status.batteryPct.coerceIn(0, 100)
@@ -1900,7 +2027,7 @@ class RingView(context: Context) : View(context) {
             glowPaint.strokeCap = Paint.Cap.ROUND
             glowPaint.color = withAlpha(adaptColor(chargeColor), pulse * ringAlpha)
             glowPaint.strokeWidth = stroke + dp(2f)
-            canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
+            arcGap(arcStart, sweep, glowPaint)
             // Destello breve al completar cada vuelta del segmento (3,24 s)
             val lap = (now / 3240).toInt()
             if (lap != lastChargeLap) {
@@ -1912,12 +2039,12 @@ class RingView(context: Context) : View(context) {
                 val fa = 0.20f * (1f - sinceFlash / 450f)
                 glowPaint.color = withAlpha(Color.WHITE, fa * ringAlpha)
                 glowPaint.strokeWidth = stroke * 0.35f
-                canvas.drawArc(rect, arcStart, sweep, false, glowPaint)
+                arcGap(arcStart, sweep, glowPaint)
             }
             // F68: el segmento viajero se dibuja AL FINAL (tras puntos y
             // números) para que atraviese el porcentaje y complete el circuito.
         }
-        canvas.drawArc(rect, arcStart, sweep, false, batteryPaint)
+        arcGap(arcStart, sweep, batteryPaint)
 
         // F50: destello de notificación — halo del color del tema que se desvanece
         val pulseLeft = notifPulseUntil - SystemClock.uptimeMillis()
@@ -1926,7 +2053,7 @@ class RingView(context: Context) : View(context) {
             glowPaint.strokeCap = Paint.Cap.ROUND
             glowPaint.color = withAlpha(adaptColor(t.dotOn), 0.55f * pf * pf * ringAlpha)
             glowPaint.strokeWidth = stroke + dp(3f)
-            canvas.drawArc(rect, arcStart, arcSweep * sweepIn, false, glowPaint)
+            arcGap(arcStart, arcSweep * sweepIn, glowPaint)
         }
 
         // 3. Puntos de señal — en "Folding" aparecen uno a uno
@@ -1936,11 +2063,19 @@ class RingView(context: Context) : View(context) {
         // el porcentaje del centro y la animación de carga no cambian.
         val chargeMode = if (status.charging) dotsMode else 0
         val dotsAsPct = chargeMode == 2
+        // F81: con el % arriba activo, el número F81 es el dueño del sitio
+        // de abajo mientras carga: los puntos se ocultan, el rayo se come la
+        // ventana y el % clásico (modo Porcentaje) no se dibuja (mismo
+        // sitio, mismo texto — se evita el duplicado).
+        val pctTopBottom = pctTop && status.charging
+        val drawClassicBottom = dotsAsPct && !pctTop
+        val bottomPctActive = drawClassicBottom || pctTopBottom
+        val hideDots = dotsAsPct || pctTopBottom
         // F69: ventana angular que ocupa el % sobre la pista — el rayo se la
         // "come" en lugar de cruzar por detrás de los números.
         var pctWinStart = 50f
         var pctWinEnd = 130f
-        if (dotsAsPct) {
+        if (bottomPctActive) {
             val pctAlpha = (appear / 0.4f).coerceIn(0f, 1f)
             val now = SystemClock.uptimeMillis()
             textPaint.textAlign = Paint.Align.CENTER
@@ -1962,33 +2097,101 @@ class RingView(context: Context) : View(context) {
             val endAng = Math.toDegrees(atan2(dY.toDouble(), tw2.toDouble())).toFloat()
             pctWinStart = min(endAng - 3f, 85f)
             pctWinEnd = max(180f - endAng + 3f, 95f)
-            // F69: glow por fases — sube DESPACIO mientras el % se come el
-            // rayo, se mantiene mientras lo traga y baja al salir por el
-            // otro lado (smoothstep en ambos bordes).
-            val h = ((arcStart + (now / 9f)) % 360f + 360f) % 360f
-            val rise0 = pctWinStart - 20f
-            val hold0 = (pctWinStart + pctWinEnd) / 2f - 10f
-            val fall0 = pctWinEnd - 20f
-            val rayGlow = if (status.charging && chargeAnimOn) when {
-                h < rise0 -> 0f
-                h < hold0 -> { val u = (h - rise0) / (hold0 - rise0); u * u * (3f - 2f * u) }
-                h < fall0 -> 1f
-                h < fall0 + 40f -> { val u = (h - fall0) / 40f; 1f - u * u * (3f - 2f * u) }
-                else -> 0f
-            } else 0f
-            // Base: color semántico de batería (los colores NO cambian)
-            textPaint.clearShadowLayer()
-            textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
-            canvas.drawText(pctText, c, pctBaseline, textPaint)
-            // F66/F69: glow BLANCO encima (sin alterar el color base)
-            if (rayGlow > 0.01f) {
-                textPaint.setShadowLayer(ringSizePx * 0.085f, 0f, 0f, Color.WHITE)
-                textPaint.color = withAlpha(Color.WHITE, rayGlow * 0.8f * pctAlpha)
-                canvas.drawText(pctText, c, pctBaseline, textPaint)
+            if (drawClassicBottom) {
+                // F69: glow por fases — sube DESPACIO mientras el % se come el
+                // rayo, se mantiene mientras lo traga y baja al salir por el
+                // otro lado (smoothstep en ambos bordes).
+                val h = ((arcStart + (now / 9f)) % 360f + 360f) % 360f
+                val rise0 = pctWinStart - 20f
+                val hold0 = (pctWinStart + pctWinEnd) / 2f - 10f
+                val fall0 = pctWinEnd - 20f
+                val rayGlow = if (status.charging && chargeAnimOn) when {
+                    h < rise0 -> 0f
+                    h < hold0 -> { val u = (h - rise0) / (hold0 - rise0); u * u * (3f - 2f * u) }
+                    h < fall0 -> 1f
+                    h < fall0 + 40f -> { val u = (h - fall0) / 40f; 1f - u * u * (3f - 2f * u) }
+                    else -> 0f
+                } else 0f
+                // Base: color semántico de batería (los colores NO cambian)
                 textPaint.clearShadowLayer()
+                textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
+                canvas.drawText(pctText, c, pctBaseline, textPaint)
+                // F66/F69: glow BLANCO encima (sin alterar el color base)
+                if (rayGlow > 0.01f) {
+                    textPaint.setShadowLayer(ringSizePx * 0.085f, 0f, 0f, Color.WHITE)
+                    textPaint.color = withAlpha(Color.WHITE, rayGlow * 0.8f * pctAlpha)
+                    canvas.drawText(pctText, c, pctBaseline, textPaint)
+                    textPaint.clearShadowLayer()
+                }
             }
         }
-        if (!dotsAsPct) for (i in 0 until 4) {
+        // F81: el número (SOLO dígitos) — arriba en el hueco mientras no
+        // carga; al conectar el cargador RUEDA por el arco hasta abajo a su
+        // sitio de carga, donde muestra también el "%". Color semántico de
+        // batería y negrita, como en la imagen del usuario.
+        if (pctNumAlpha > 0.01f || pctGap > 0.01f) {
+            val tlog = SystemClock.uptimeMillis()
+            if (tlog - lastPctTopLog > 1200) {
+                lastPctTopLog = tlog
+                android.util.Log.d(
+                    "AuroraDbg",
+                    "F81 draw a=$pctNumAlpha g=$pctGap gh=$gapHalf sw=$sweepIn roll=$pctRoll top=$pctTop ring=$ringSizePx c=$c"
+                )
+            }
+        }
+        if (pctNumAlpha > 0.01f) {
+            val numAlpha = (appear / 0.4f).coerceIn(0f, 1f) * pctNumAlpha
+            val ang = 270f + 180f * pctRoll          //270°=arriba ·450°=abajo
+            val rTop = arcR * pctTopRadius
+            val rBot = arcR * pctTextPos             // F67: sitio de carga (ajustable)
+            val r = rTop + (rBot - rTop) * pctRoll
+            val rad = Math.toRadians(ang.toDouble())
+            val nx = c + (r * cos(rad)).toFloat()
+            val ny = c + (r * sin(rad)).toFloat()
+            // tamaño: morfa del arriba (0,22) al ajustable F67 al llegar abajo
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.textSize = ringSizePx * (pctTopSize + (pctTextSize - pctTopSize) * pctRoll)
+            textPaint.isFakeBoldText = true
+            val digits = "${status.batteryPct}"
+            val baseOff = (textPaint.descent() + textPaint.ascent()) / 2f
+            // F70: misma guarda que el % clásico — nunca bajo el borde
+            val baseline = min(ny - baseOff, height.toFloat())
+            val dw = textPaint.measureText(digits)
+            textPaint.clearShadowLayer()
+            textPaint.color = withAlpha(adaptColor(batteryColor()), numAlpha)
+            canvas.drawText(digits, nx, baseline, textPaint)
+            // el "%" aparece al llegar abajo (roll>0,75) sin mover los dígitos
+            if (pctRoll > 0.75f) {
+                val pa = ((pctRoll - 0.75f) / 0.25f) * numAlpha
+                val pw = textPaint.measureText("%")
+                textPaint.color = withAlpha(adaptColor(batteryColor()), pa)
+                canvas.drawText("%", nx + dw / 2f + pw / 2f, baseline, textPaint)
+            }
+            // F66/F69: glow blanco del rayo al pasar (mismo envolvente que el
+            // % clásico) cuando el número está asentado abajo
+            if (status.charging && chargeAnimOn && pctRoll > 0.5f) {
+                val now = SystemClock.uptimeMillis()
+                val h = ((arcStart + (now / 9f)) % 360f + 360f) % 360f
+                val rise0 = pctWinStart - 20f
+                val hold0 = (pctWinStart + pctWinEnd) / 2f - 10f
+                val fall0 = pctWinEnd - 20f
+                val rayGlow = when {
+                    h < rise0 -> 0f
+                    h < hold0 -> { val u = (h - rise0) / (hold0 - rise0); u * u * (3f - 2f * u) }
+                    h < fall0 -> 1f
+                    h < fall0 + 40f -> { val u = (h - fall0) / 40f; 1f - u * u * (3f - 2f * u) }
+                    else -> 0f
+                }
+                if (rayGlow > 0.01f) {
+                    textPaint.setShadowLayer(ringSizePx * 0.085f, 0f, 0f, Color.WHITE)
+                    textPaint.color = withAlpha(Color.WHITE, rayGlow * 0.8f * numAlpha)
+                    canvas.drawText(digits, nx, baseline, textPaint)
+                    textPaint.clearShadowLayer()
+                }
+            }
+            textPaint.isFakeBoldText = false
+        }
+        if (!hideDots) for (i in 0 until 4) {
             // F51: el punto 2 es el que "baja" a formar el ring de multimedia;
             // F52: al mantener pulsado, los puntos 1 y 3 también bajan (skip);
             // F58: el punto 0 baja para formar la burbuja de la brújula
@@ -2058,7 +2261,7 @@ class RingView(context: Context) : View(context) {
             glowPaint.strokeCap = Paint.Cap.ROUND
             glowPaint.color = withAlpha(Color.WHITE, 0.55f * ringAlpha)
             glowPaint.strokeWidth = stroke * 0.45f
-            val overlapsWindow = chargeMode == 2 &&
+            val overlapsWindow = bottomPctActive &&
                 hRay < pctWinEnd && hRay + 20f > pctWinStart
             if (overlapsWindow) {
                 // Parte del segmento ANTES de la ventana (se va comiendo)

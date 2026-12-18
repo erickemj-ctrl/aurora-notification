@@ -293,6 +293,7 @@ class RingOverlayService : Service() {
         view.showBatteryPct = RingSettings.showBatteryPct(this)
         view.dotsMode = RingSettings.dotsMode(this)   // F64/F65
         view.pctTextSize = RingSettings.pctTextSize(this)   // F67
+        view.pctTop = RingSettings.pctTop(this)   // F81
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
         view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
         view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74
@@ -431,6 +432,7 @@ class RingOverlayService : Service() {
         view.showBatteryPct = RingSettings.showBatteryPct(this)
         view.dotsMode = RingSettings.dotsMode(this)   // F64/F65
         view.pctTextSize = RingSettings.pctTextSize(this)   // F67
+        view.pctTop = RingSettings.pctTop(this)   // F81
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
         view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
         view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74

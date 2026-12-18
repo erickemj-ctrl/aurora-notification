@@ -105,6 +105,8 @@
     <string name="divider_scenes">Scenes</string>
     <string name="pct_name">Show battery percentage</string>
     <string name="pct_desc">Number inside the ring, colored by level - only when enabled</string>
+    <string name="pct_top_name">Battery % at top (split ring)</string>
+    <string name="pct_top_desc">The number shows at the top in the ring\'s gap, always; when you plug in it rolls down to its spot and the ring joins back. Only when enabled.</string>
     <string name="dots_mode_label">Dots while charging</string>
     <string name="dots_mode_desc">Choose what the four ring dots show while your phone charges: the classic trail, the battery level, or the percentage with multicolor glow.</string>
     <string name="dots_mode_classic">Classic</string>
