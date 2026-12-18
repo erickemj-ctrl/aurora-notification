@@ -485,6 +485,19 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Solución**: `RingView.pctExtraPx()` reserva debajo del ring el **peor caso** posible (posición1,0 × tamaño0,40) **+ el bloom del glow + margen** ≈ **30 px**, solo en **modo Porcentaje y mientras carga**; la ventana crece hacia abajo (anclada arriba) con el hueco transparente. `onMeasure` lo suma, el setter de `dotsMode` hace `requestLayout()` y `update()` re-mide al **empezar/parar de cargar**. Además, **clamp de seguridad**: la línea base nunca supera el borde inferior (`min(base, height)`). `applyRingPosition` (clamp `maxY`) y la `y` de la tarjeta de mensaje consideran el hueco.
 - **Verificado en Pixel** (cargando al100 %): ventana **105 → 135 px** en Porcentaje ✓; con el slider de altura a **máximo (1,0)** el texto llega a la fila **227** con frame inferior en **253** (antes: corte en223) ✓; al pasar a **Clásico** la ventana vuelve a **105** y a Porcentaje otra vez a **135** ✓ (re-medido en vivo). Preferencias restauradas (`pos=0,8695`, `size=0,2825`, `dots_mode=2`). Captura `23_altura_max.png`.
 
+### F72 — Paquetes de iconos elegibles en el menú (Sets 1 y 2 del usuario)
+
+- Feedback: «en la carpeta Iconos hay dos carpetas Set 1 y Set 2 … me gustaría que estén disponibles en la app, o sea que el usuario pueda elegir … (solo el menú de configuración)».
+- **Origen**: `Iconos/Set 1.zip` = **«Aurora Eclipse 5.0»** (27 iconos ×2: SVG + VectorDrawable, tokens Celestial, `UI_4.md`) y `Iconos/Set 2.zip` = **«Aurora Ring»** (27 iconos ×2 + `AuroraSwitch.kt`/`AuroraThumbDrawable.kt` + preview HTML). Extraídos a carpetas; **solo se integran las variantes mono** (las glow, de cian fijo, quedan en `Iconos/` por si se quieren ofrecer luego).
+- **Análisis previo**: `minSdk 31` → VectorDrawable nativo; pathData con arcos `A` soportados; **0 conflictos** de nombres (127 nuevos); `android:tint="?attr/colorControlNormal"` eliminado de las copias de Set 2 para no apagar los glow ni pelear con el tinte de ImageView; licencia libre (sin LICENSE, generado para el proyecto).
+- **Integración**:
+  - `res/drawable/`: **27 `ic_eclipse_*`** (Set 1 renombrado) + **27 `ic_aurora_*`** (Set 2) + `MenuIcons.kt` (mapa de27 claves ×2 paquetes con fallback).
+  - Preferencia **`icon_pack`** (`aurora` por defecto · `eclipse`) en `RingSettings`.
+  - **Fila «Iconos del menú»** arriba en Apariencia: botones **Eclipse · Aurora** + **muestra en vivo de5 iconos** — al tocar, `refreshMenuIcons()` cambia **todo el menú al instante** (hub, secciones, chips, botones), sin reiniciar.
+  - Sustitución de emojis por `ImageView` vectorial tintado con el acento del tema: **6 tarjetas del hub** (disco de44 dp), **8 títulos de sección** (18 dp + título en fila), **4 chips** de la vista previa (icono compuesto al inicio del texto) y botones **Demo / Reproducir / Crear tema**; strings ES/EN sin emoji (7 por idioma).
+  - Los iconos siguen el acento en `refreshStates` (cambio de tema en vivo).
+- **Verificado en Pixel**: build ✓ · **0 crashes** · fila y selector visibles (`Iconos del menú`, Eclipse/Aurora) · **preferencia persiste** (`icon_pack=eclipse` tras tocar, vuelve a `aurora` al final) · **el icono del hub cambia** entre paquetes (hash `8451129f…` → `c70aac28…` en la misma caja) con las diferencias **concentradas en las cajas de icono** (37 % del diff total en3 cajas muestreadas, el resto en el header animado) · sección con icono de47 px ✓ · **6 chips/botones sin emoji** y **0 nodos con emoji** en la pantalla · capturas `27_pack_aurora.png`, `29_pack_eclipse_hub.png`, `30_selector_iconos.png`, `31_chips_iconos.png`.
+
 ### F71 — Se elimina el % del destello al conectar/desconectar el cargador
 
 - Feedback: «debajo del rayo aparece, cuando conectas el cargador y cuando lo desconectas, el porcentaje — quítalo, solo debe quedar el que acabamos de diseñar».

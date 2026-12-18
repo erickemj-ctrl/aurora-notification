@@ -93,7 +93,7 @@
     <string name="search_no_results">Nada coincide con tu búsqueda. Prueba con «tema», «batería» o «clima».</string>
     <string name="preview_title">👁  Vista previa en vivo</string>
     <string name="preview_note">Se muestra a tamaño ampliado; el ring real usa tu tamaño elegido.</string>
-    <string name="preview_replay_anim">▶ Reproducir animación</string>
+    <string name="preview_replay_anim">Reproducir animación</string>
     <string name="sim_normal">Normal</string>
     <string name="sim_charging">⚡ Cargando</string>
     <string name="sim_low">🔋 Baja</string>
@@ -119,6 +119,10 @@
     <string name="dots_mode_classic">Clásico</string>
     <string name="dots_mode_level">Nivel</string>
     <string name="dots_mode_pct">Porcentaje</string>
+    <string name="icon_pack_label">Iconos del menú</string>
+    <string name="icon_pack_desc">Elige qué set de iconos usa todo el menú de ajustes (Eclipse o Aurora). Se aplica al instante.</string>
+    <string name="icon_pack_eclipse">Eclipse</string>
+    <string name="icon_pack_aurora">Aurora</string>
     <string name="pct_size_title">Tamaño del porcentaje</string>
     <string name="pct_size_value">Tamaño: %.0f %%</string>
     <string name="pct_pos_title">Altura del porcentaje</string>
@@ -157,11 +161,11 @@
     <string name="cat_permissions_sub">Capacidades que Aurora necesita</string>
     <string name="cat_info_sub">Versión, idioma y ayuda</string>
     <string name="nav_back">Ajustes</string>
-    <string name="preview_demo">✨ Demo completa</string>
-    <string name="chip_media">🎵 Música</string>
-    <string name="chip_skip">⏭ Saltos</string>
-    <string name="chip_compass">🧭 Brújula</string>
-    <string name="chip_quick">⏱ Acciones</string>
+    <string name="preview_demo">Demo completa</string>
+    <string name="chip_media">Música</string>
+    <string name="chip_skip">Saltos</string>
+    <string name="chip_compass">Brújula</string>
+    <string name="chip_quick">Acciones</string>
     <!-- F63: vista previa de mensajes (opcional, apagada por defecto) -->
     <string name="msg_preview_name">Vista previa de mensajes</string>
     <string name="msg_preview_desc">Muestra el texto del último mensaje de WhatsApp y Mensajes en el anillo con opción de responder. Opcional y apagado por defecto: solo se lee en tu teléfono, nunca se envía a ningún sitio ni se guarda en disco.</string>
@@ -233,7 +237,7 @@
     <string name="overlay_missing_notif">Falta el permiso de overlay</string>
     <string name="torch_no_perm_toast">Linterna: concede el permiso de cámara en la app</string>
     <!-- F50: creador de temas -->
-    <string name="btn_create_theme">🎨 Crear tema</string>
+    <string name="btn_create_theme">Crear tema</string>
     <string name="creator_title">Crear tema</string>
     <string name="creator_preview">Así se verá tu ring</string>
     <string name="creator_accent">Color de acento (puntos)</string>

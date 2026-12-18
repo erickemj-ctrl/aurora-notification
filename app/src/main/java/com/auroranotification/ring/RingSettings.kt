@@ -449,6 +449,16 @@ object RingSettings {
         prefs(context).edit().putFloat("pct_text_pos", value).apply()
     }
 
+    // ---- F72: paquete de iconos del menú de ajustes ----
+
+    /** "aurora" (Set 2, por defecto) o "eclipse" (Set 1). */
+    fun iconPack(context: Context): String =
+        prefs(context).getString("icon_pack", "aurora") ?: "aurora"
+
+    fun setIconPack(context: Context, value: String) {
+        prefs(context).edit().putString("icon_pack", value).apply()
+    }
+
     /** F61b: cuánto dura la brújula en pantalla (por defecto 8 s — antes 6 fijos). */
     fun compassDurationMs(context: Context): Long =
         prefs(context).getInt(KEY_COMPASS_DUR_S, 8).coerceIn(3, 60) * 1000L

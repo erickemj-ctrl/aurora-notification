@@ -84,7 +84,7 @@
     <string name="search_no_results">Nothing matches your search. Try “theme”, “battery” or “weather”.</string>
     <string name="preview_title">👁  Live preview</string>
     <string name="preview_note">Shown enlarged; the real ring uses your chosen size.</string>
-    <string name="preview_replay_anim">▶ Replay animation</string>
+    <string name="preview_replay_anim">Replay animation</string>
     <string name="sim_normal">Normal</string>
     <string name="sim_charging">⚡ Charging</string>
     <string name="sim_low">🔋 Low</string>
@@ -110,6 +110,10 @@
     <string name="dots_mode_classic">Classic</string>
     <string name="dots_mode_level">Level</string>
     <string name="dots_mode_pct">Percent</string>
+    <string name="icon_pack_label">Menu icons</string>
+    <string name="icon_pack_desc">Choose which icon set the whole settings menu uses (Eclipse or Aurora). Applied instantly.</string>
+    <string name="icon_pack_eclipse">Eclipse</string>
+    <string name="icon_pack_aurora">Aurora</string>
     <string name="pct_size_title">Percentage size</string>
     <string name="pct_size_value">Size: %.0f %%</string>
     <string name="pct_pos_title">Percentage height</string>
@@ -148,11 +152,11 @@
     <string name="cat_permissions_sub">Capabilities Aurora needs</string>
     <string name="cat_info_sub">Version, language and help</string>
     <string name="nav_back">Settings</string>
-    <string name="preview_demo">✨ Full demo</string>
-    <string name="chip_media">🎵 Music</string>
-    <string name="chip_skip">⏭ Skip</string>
-    <string name="chip_compass">🧭 Compass</string>
-    <string name="chip_quick">⏱ Actions</string>
+    <string name="preview_demo">Full demo</string>
+    <string name="chip_media">Music</string>
+    <string name="chip_skip">Skip</string>
+    <string name="chip_compass">Compass</string>
+    <string name="chip_quick">Actions</string>
     <!-- F63: message preview (optional, off by default) -->
     <string name="msg_preview_name">Message preview</string>
     <string name="msg_preview_desc">Shows the text of the latest WhatsApp or Messages right in the ring, with a reply option. Optional and off by default: it is only read on your phone — never sent anywhere, never saved to disk.</string>
@@ -221,7 +225,7 @@
     <string name="glance_done">Done!</string>
     <string name="overlay_missing_notif">Missing overlay permission</string>
     <string name="torch_no_perm_toast">Torch: grant the camera permission in the app</string>
-    <string name="btn_create_theme">🎨 Create theme</string>
+    <string name="btn_create_theme">Create theme</string>
     <string name="creator_title">Create theme</string>
     <string name="creator_preview">Your ring will look like this</string>
     <string name="creator_accent">Accent color (dots)</string>

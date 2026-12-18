@@ -67,6 +67,9 @@ class MainActivity : Activity() {
     private var stickyBarView: TextView? = null
     private val seekBars = mutableListOf<SeekBar>()
     private val accentTextViews = mutableListOf<TextView>() // F37: títulos de sección/divisores
+    // F72: iconos del menú que siguen el paquete elegido (cambio en vivo)
+    private val menuIconViews = mutableListOf<Pair<ImageView, String>>()
+    private val compoundIconButtons = mutableListOf<Pair<Button, String>>()
 
     // F62: menú por categorías → submenús + demo de la vista previa
     private var hubWrap: LinearLayout? = null
@@ -283,18 +286,20 @@ class MainActivity : Activity() {
             card.addView(Button(this).apply {
                 text = getString(R.string.preview_replay_anim)
                 textSize = 12f
+                setCompoundIcon(this, "play")   // F72
                 setOnClickListener { refreshPreview(replay = true) }
             })
             // F62: chips de los estados nuevos (música, saltos, brújula, acciones)
             // + botón de demo completa que secuencia todas las animaciones.
-            val chipDefs: List<Triple<String, () -> Boolean, () -> Unit>> = listOf(
-                Triple(getString(R.string.chip_media),
+            // F72: cada chip lleva el icono del paquete elegido (antes emoji).
+            val chipDefs = listOf(
+                ChipDef("media", getString(R.string.chip_media),
                     { previewRing?.mediaActive == true }, { togglePreviewMedia() }),
-                Triple(getString(R.string.chip_skip),
+                ChipDef("skip", getString(R.string.chip_skip),
                     { previewRing?.previewSkipRevealed() == true }, { togglePreviewSkip() }),
-                Triple(getString(R.string.chip_compass),
+                ChipDef("compass", getString(R.string.chip_compass),
                     { previewRing?.previewCompassActive() == true }, { togglePreviewCompass() }),
-                Triple(getString(R.string.chip_quick),
+                ChipDef("timer", getString(R.string.chip_quick),
                     { previewRing?.previewQuickActive() == true }, { togglePreviewQuick() }),
             )
             val chipRow = LinearLayout(this).apply {
@@ -304,7 +309,7 @@ class MainActivity : Activity() {
             }
             chipDefs.forEachIndexed { i, def ->
                 val b = Button(this@MainActivity).apply {
-                    text = def.first
+                    text = def.text
                     textSize = 9.5f
                     isSingleLine = true
                     minWidth = 0
@@ -312,9 +317,10 @@ class MainActivity : Activity() {
                     minimumHeight = 0
                     setPadding(dp(6), dp(6), dp(6), dp(6))
                 }
-                b.setOnClickListener { def.third() }
-                previewChips.add(b to def.second)
-                styleChip(b, def.second())
+                b.setOnClickListener { def.action() }
+                previewChips.add(b to def.selected)
+                setCompoundIcon(b, def.icon)
+                styleChip(b, def.selected())
                 chipRow.addView(b, LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                 ).apply { if (i > 0) marginStart = dp(6) })
@@ -323,6 +329,7 @@ class MainActivity : Activity() {
             card.addView(Button(this).apply {
                 text = getString(R.string.preview_demo)
                 textSize = 12f
+                setCompoundIcon(this, "demo")   // F72
                 setOnClickListener { runPreviewDemo() }
             })
             card.addView(TextView(this).apply {
@@ -342,7 +349,8 @@ class MainActivity : Activity() {
         }
 
         // ---------- F62: pantalla de categorías (hub) ----------
-        val hubIcons = listOf("🎨", "✨", "⚡", "📍", "🔐", "ℹ️")
+        // F72: claves de icono del paquete elegido (antes emojis fijos)
+        val hubIcons = listOf("appearance", "animations", "actions", "position", "privacy", "info")
         val hubSubs = listOf(
             getString(R.string.cat_appearance_sub), getString(R.string.cat_animations_sub),
             getString(R.string.cat_actions_sub), getString(R.string.cat_control_sub),
@@ -363,7 +371,60 @@ class MainActivity : Activity() {
         content.addView(hubWrap)
 
         // SECCIÓN: Personalizar (F36: Apariencia + Animación + Escenas en una tarjeta)
-        content.addView(section(getString(R.string.section_personalize), "🎨") { card ->
+        content.addView(section(getString(R.string.section_personalize), "appearance") { card ->
+            // F72: paquete de iconos del menú — elegible en cualquier momento
+            card.addView(label(getString(R.string.icon_pack_label)))
+            card.addView(body(getString(R.string.icon_pack_desc)))
+            val packButtons = mutableListOf<Button>()
+            fun refreshPack() {
+                val sel = RingSettings.iconPack(this@MainActivity)
+                packButtons.forEachIndexed { idx, btn ->
+                    val on = (if (idx == 0) "eclipse" else "aurora") == sel
+                    btn.background = roundedBg(
+                        if (on) UiAccent.get(this@MainActivity) else Color.rgb(45, 55, 70)
+                    )
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                val packs = listOf(
+                    getString(R.string.icon_pack_eclipse) to "eclipse",
+                    getString(R.string.icon_pack_aurora) to "aurora",
+                )
+                packs.forEachIndexed { i, (txt, key) ->
+                    val btn = Button(this@MainActivity).apply {
+                        text = txt
+                        textSize = 11.5f
+                        minHeight = 0
+                        minimumHeight = 0
+                    }
+                    btn.setOnClickListener {
+                        RingSettings.setIconPack(this@MainActivity, key)
+                        refreshPack()
+                        refreshMenuIcons()   // todo el menú cambia al instante
+                        hapticIfEnabled()
+                    }
+                    packButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (i > 0) marginStart = dp(8) })
+                }
+            })
+            // Muestra en vivo de5 iconos del set activo
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(0, dp(8), 0, dp(4))
+                listOf("appearance", "compass", "charging", "message", "timer")
+                    .forEachIndexed { i, n ->
+                        addView(menuIcon(n, 22), LinearLayout.LayoutParams(dp(30), dp(30)).apply {
+                            if (i > 0) marginStart = dp(6)
+                        })
+                    }
+            })
+            refreshPack()
+
             // Tamaño del ring
             val sizeLabel = TextView(this).apply { textSize = 13f }
             fun refreshSizeLabel(v: Float) {
@@ -465,6 +526,7 @@ class MainActivity : Activity() {
             // F50: creador de temas (acentos elegidos por el usuario)
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_create_theme)
+                setCompoundIcon(this, "theme")   // F72
                 setOnClickListener { showThemeCreator() }
             })
 
@@ -602,7 +664,7 @@ class MainActivity : Activity() {
         })
 
         // F62: subpantalla «Animaciones» (antes divisor dentro de Personalizar)
-        content.addView(section(getString(R.string.sec_animations), "✨") { card ->
+        content.addView(section(getString(R.string.sec_animations), "animations") { card ->
             // F40: interruptores de animación (maestro + carga)
             card.addView(toggleRow(
                 getString(R.string.anim_enabled_name),
@@ -699,7 +761,7 @@ class MainActivity : Activity() {
         })
 
         // F62: subpantalla «Acciones» (antes divisor dentro de Personalizar)
-        content.addView(section(getString(R.string.sec_actions), "⚡") { card ->
+        content.addView(section(getString(R.string.sec_actions), "actions") { card ->
             card.addView(body(getString(R.string.scenes_desc)))
             val nameField = EditText(this).apply {
                 hint = getString(R.string.scene_name_hint)
@@ -829,7 +891,7 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Comportamiento (F11/F12) — F36: switches
-        content.addView(section(getString(R.string.section_behavior), "⚙️") { card ->
+        content.addView(section(getString(R.string.section_behavior), "behavior") { card ->
             card.addView(body(getString(R.string.auto_hide_desc)))
             // F17: visibilidad manual del ring (también desde el tile de ajustes rápidos)
             card.addView(toggleRow(
@@ -972,7 +1034,7 @@ class MainActivity : Activity() {
 
         // SECCIÓN: Posición
         // SECCIÓN: De un vistazo (F30) — destellos breves en el centro del ring
-        content.addView(section(getString(R.string.section_glance), "👀") { card ->
+        content.addView(section(getString(R.string.section_glance), "glance") { card ->
             card.addView(body(getString(R.string.glance_intro)))
             card.addView(toggleRow(
                 getString(R.string.glance_clock_name),
@@ -1064,7 +1126,7 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Permisos (F36: incluye detección de apps y cámara, antes en Comportamiento)
-        content.addView(section(getString(R.string.section_permissions), "🔐") { card ->
+        content.addView(section(getString(R.string.section_permissions), "privacy") { card ->
             card.addView(body(getString(R.string.onboarding_hint)))
             card.addView(permRow(
                 getString(R.string.perm_overlay),
@@ -1122,7 +1184,7 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Posición y control (F36: posición + control en una tarjeta)
-        content.addView(section(getString(R.string.section_position_control), "📍") { card ->
+        content.addView(section(getString(R.string.section_position_control), "position") { card ->
             card.addView(Button(this).apply {
                 text = getString(R.string.btn_reubicar)
                 setOnClickListener {
@@ -1164,7 +1226,7 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Información (F16)
-        content.addView(section(getString(R.string.section_info), "ℹ️") { card ->
+        content.addView(section(getString(R.string.section_info), "info") { card ->
             card.addView(body(
                 getString(R.string.app_name) + " · v" + versionName() + " · " +
                     getString(R.string.version_codename)
@@ -1354,16 +1416,25 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(18), 0, 0)
         }
+        // F72: icono vectorial del paquete + título (antes emoji en el texto)
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, 0, dp(8))
+        }
+        titleRow.addView(menuIcon(icon, 18).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) }
+        })
         val titleView = TextView(this).apply {
-            text = "$icon  $title"
+            text = title
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(UiAccent.get(this))
             letterSpacing = 0.05f
-            setPadding(dp(4), 0, 0, dp(8))
         }
         accentTextViews.add(titleView)
-        wrap.addView(titleView)
+        titleRow.addView(titleView)
+        wrap.addView(titleRow)
         val accent = UiAccent.get(this)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1402,10 +1473,8 @@ class MainActivity : Activity() {
             }
             setPadding(dp(14), dp(13), dp(16), dp(13))
             setOnClickListener { hapticIfEnabled(); onClick() }
-            addView(TextView(this@MainActivity).apply {
-                text = icon
-                textSize = 19f
-                gravity = Gravity.CENTER
+            // F72: icono vectorial del paquete elegido (antes emoji) en disco
+            addView(menuIcon(icon, 24).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(Color.argb(48, Color.red(accent), Color.green(accent), Color.blue(accent)))
@@ -1575,7 +1644,49 @@ class MainActivity : Activity() {
         btn.background = roundedBg(if (selected) accent else Color.rgb(38, 48, 62))
         btn.setTextColor(if (selected) Color.BLACK else Color.WHITE)
         btn.setPadding(dp(8), dp(4), dp(8), dp(4))
+        // F72: el icono del chip sigue el color del texto
+        btn.compoundDrawableTintList = ColorStateList.valueOf(btn.currentTextColor)
     }
+
+    // ---------- F72: paquete de iconos del menú ----------
+
+    /** Icono vectorial del menú (se registra para cambiar de paquete en vivo). */
+    private fun menuIcon(name: String, sizeDp: Int = 24): ImageView {
+        val v = ImageView(this)
+        v.setImageResource(MenuIcons.res(this, name))
+        v.scaleType = ImageView.ScaleType.CENTER
+        v.layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+        v.imageTintList = ColorStateList.valueOf(UiAccent.get(this))
+        menuIconViews.add(v to name)
+        return v
+    }
+
+    /** Icono a la izquierda del texto de un botón (chips, replay, demo…). */
+    private fun setCompoundIcon(btn: Button, name: String) {
+        btn.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            MenuIcons.res(this, name), 0, 0, 0
+        )
+        btn.compoundDrawableTintList = ColorStateList.valueOf(btn.currentTextColor)
+        if (!compoundIconButtons.any { it.first === btn }) compoundIconButtons.add(btn to name)
+    }
+
+    /** F72: re-aplica el paquete activo y el tinte a todos los iconos del menú. */
+    private fun refreshMenuIcons() {
+        val accent = ColorStateList.valueOf(UiAccent.get(this))
+        for ((v, name) in menuIconViews) {
+            v.setImageResource(MenuIcons.res(this, name))
+            v.imageTintList = accent
+        }
+        for ((b, name) in compoundIconButtons) setCompoundIcon(b, name)
+    }
+
+    /** F72: definición de un chip de la vista previa (icono + texto + estado). */
+    private class ChipDef(
+        val icon: String,
+        val text: String,
+        val selected: () -> Boolean,
+        val action: () -> Unit,
+    )
 
     /** F36: botón-chip con estado seleccionado que se refresca en [refreshStates]. */
     private fun chipButton(text: String, selected: () -> Boolean, onClick: () -> Unit): Button {
@@ -1980,6 +2091,9 @@ class MainActivity : Activity() {
         headerVersionView?.setTextColor(UiAccent.get(this))
         stickyBarView?.setTextColor(UiAccent.get(this))
         for (v in accentTextViews) v.setTextColor(UiAccent.get(this))
+        // F72: los iconos del menú siguen el acento del tema
+        val accTint = ColorStateList.valueOf(UiAccent.get(this))
+        for ((v, _) in menuIconViews) v.imageTintList = accTint
         for (sb in seekBars) tintSeekBar(sb)
     }
 
