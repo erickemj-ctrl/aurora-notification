@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.3.1-beta · *Colors painting the morning* — 2026-12-19
+El tercer verso de la serie. 🎨
+
+### Novedades principales
+- **Bienvenida con video**: en la primera instalación aparece un popup centrado
+  con la aurora animada, «Bienvenido a Aurora Ring» y música suave — se
+  reproduce una vez y **la ventana se cierra sola**; botón «Iniciar visita
+  guiada» para saltar al tour. También se reproduce desde Acerca de.
+- **Porcentaje arriba**: % de batería sobre el ring con anillo partido y número
+  que rueda hasta su sitio (opcional) + slider para moverlo horizontalmente.
+- **Nuevos sets de iconos**: Sets 3-6 (81 iconos + kit de botones del hub).
+- **About Aurora Ring** con la identidad EMJ Apps y la serie de versiones
+  desplegable (con los features de cada versión).
+- **Ajustes más claros**: «Adaptar al fondo» unificado (Fijo · Suave ·
+  Desactivado), «Ocultar en horizontal» junto a las reglas de Ambient y
+  vista previa reordenada (los chips ya no se cortan).
+- **Reubicar** con coordenadas visibles y sliders X/Y (llega hasta el borde
+  de la barra de estado).
+- **Banner nuevo** en toda la app (WebP, mucho más ligero).
+- **Página web renovada**: pestañas, video de fondo, fuentes propias y
+  contadores de visitas y descargas.
+
+### Corregido
+- La burbuja de mensajes sigue siendo **clickeable con los gestos del ring
+  desactivados** (el ring sigue pasando los toques a la app).
+- Los presets ya no apagan el porcentaje.
+- El % ya no se sale de la pantalla al girar el móvil.
+- La vista previa ya no desborda en Xiaomi/MIUI.
+
+### Privacidad
+Sin permiso de Internet, sin analítica, sin cuentas. El clima sigue siendo la
+única función con red y es opcional. Todo local.
+
 ## v0.3.0-beta · *First light over the horizon* — 2026-12-16
 El segundo verso de la serie. 🌅 Ahora Aurora Ring.
 
