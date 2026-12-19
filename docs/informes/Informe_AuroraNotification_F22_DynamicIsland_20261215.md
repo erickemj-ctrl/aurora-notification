@@ -776,6 +776,14 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Incidencias**: `AboutActivity` **no está exportado** (SecurityException desde `am start`) → navegación por UI (Información → About); `▶` llega como `?` en `uiautomator dump` → buscar el texto sin el glifo; el primer intento falló porque «Información» es una **fila-sección** (con `›`), no el botón About; `ffmpeg -t7` sin espacio da *Option not found* (usar `-t 7`).
 - **Pendiente**: push con autorización + release (ambos fixes F89/F90 entran); banner de Ajustes/Reubicar/Acerca = imagen del frame (esperando el archivo del usuario o extraigo yo uno).
 
+### F91 — Banner nuevo de la app (imagen) en las4 pantallas, optimizado a WebP (pre-release)
+
+- El usuario localizó el archivo: **`beta\Aurora sobre valles al amanecer (1).png`** (2172×724,2,1 MB) — confirmó «este es el banner». (Nota: también movió `Aurora Vid.mp4` a `beta/`, lo que explicó el fallo de origen de ffmpeg de F90.) Decisión previa con el usuario: **imagen para el banner de la app** (el video vive en la bienvenida F90 y en la landing).
+- **Conversión**: recorte a la proporción3:1 + escala **1600×533** (las mismas dimensiones del banner anterior → los4 usos se adaptan sin tocar código) + **WebP calidad85** = **110 KB** (el PNG anterior pesaba **1.688 KB → −1,58 MB de archivo**). Se renombró manteniendo la base **`banner_aurora`** → `R.drawable.banner_aurora` sigue igual en los4 puntos de uso (Ajustes, Onboarding = respaldo del video, Reubicar, Acerca); no hay referencias en XML (solo Kotlin).
+- **Verificación**: dimensiones exactas **1600×533** ✓ · **73,8% de píxeles coloridos** con media superior índigo (48,57,129) = arte de aurora confirmado por estadísticas ✓ · `assembleDebug`/`assembleRelease` compilan ✓ (**release: 10,1 MB**, −0,8 MB vs F90) · instalado en Pixel: cabecera de Ajustes con **47,5% de píxeles coloridos** (banner renderizándose), **0 crashes y0 errores de decodificación WebP** ✓.
+- **Incidencia**: el lector de imágenes del entorno siguió servido el frame adjunto del usuario en todas las lecturas (incluso con nombres únicos) → verificación visual sustituida por **estadísticas de píxeles** (dimensión % colorido RGB medio) — el encadenado ffmpeg (entrada = archivo del usuario) garantiza el contenido.
+- **Pendiente**: push + release de mañana (F89/F90/F91 entran en ella).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
