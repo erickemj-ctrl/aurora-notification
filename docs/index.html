@@ -399,11 +399,51 @@
         <p class="kicker" data-i18n="series_kicker">HISTORIA</p>
         <h2 data-i18n="series_t">La serie de versiones</h2>
         <p class="section-sub" data-i18n="series_sub">Cada versión de Aurora Ring lleva su verso.</p>
+        <p class="series-hint" data-i18n="vf_hint">👆 Toca una versión para ver los features que trajo</p>
         <ol class="series">
-          <li><code>v0.1.0</code><span data-i18n="series_v1">Lights dancing in the sky — primera versión interna</span></li>
-          <li><code>v0.2.0-beta</code><span data-i18n="series_v2">Lights dancing in the sky — primera beta pública</span></li>
-          <li><code>v0.3.0-beta</code><span data-i18n="series_v3">First light over the horizon — nueva identidad Aurora Ring</span></li>
-          <li class="next"><code>v0.3.1-beta</code><span data-i18n="series_v4">Colors painting the morning — <em>próxima versión</em></span></li>
+          <li>
+            <details>
+              <summary><code>v0.1.0</code><span data-i18n="series_v1">Lights dancing in the sky — primera versión interna</span><span class="chev" aria-hidden="true">▾</span></summary>
+              <ul class="ver-feats">
+                <li data-i18n="vf11">Ring base: batería con color por nivel, señal, red e ícono de la app</li>
+                <li data-i18n="vf12">10 temas y ocultado por apps</li>
+                <li data-i18n="vf13">Animaciones configurables y ajustes básicos</li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details>
+              <summary><code>v0.2.0-beta</code><span data-i18n="series_v2">Lights dancing in the sky — primera beta pública</span><span class="chev" aria-hidden="true">▾</span></summary>
+              <ul class="ver-feats">
+                <li data-i18n="vf21">Estado completo: batería, señal, red (Wi‑Fi/4G/5G), música e ícono notificando</li>
+                <li data-i18n="vf22">10 temas + combinación aleatoria 🎲 y Escenas con nombre</li>
+                <li data-i18n="vf23">Gestos opcionales, % de batería y horario «No molestar»</li>
+                <li data-i18n="vf24">Ocultado por apps, tile de Ajustes rápidos, 3 widgets y zona segura</li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details>
+              <summary><code>v0.3.0-beta</code><span data-i18n="series_v3">First light over the horizon — nueva identidad Aurora Ring</span><span class="chev" aria-hidden="true">▾</span></summary>
+              <ul class="ver-feats">
+                <li data-i18n="vf31">Nueva identidad Aurora Ring y ajustes rehechos con vista previa en vivo</li>
+                <li data-i18n="vf32">«De un vistazo»: hora, alarma, clima opcional, momentos y temporizador</li>
+                <li data-i18n="vf33">8 estilos × 4 velocidades (súper lenta) + animación de carga</li>
+                <li data-i18n="vf34">Adaptación al fondo, inglés completo, widgets renovados y fixes de QA</li>
+              </ul>
+            </details>
+          </li>
+          <li class="next">
+            <details>
+              <summary><code>v0.3.1-beta</code><span data-i18n="series_v4">Colors painting the morning — próxima versión</span><span class="chev" aria-hidden="true">▾</span></summary>
+              <ul class="ver-feats">
+                <li data-i18n="vf41">Sets 3-6: 81 iconos nuevos + kit de botones para el hub</li>
+                <li data-i18n="vf42">% de batería arriba con anillo partido + slider horizontal</li>
+                <li data-i18n="vf43">About con EMJ Apps, adaptación unificada y «Ocultar en horizontal»</li>
+                <li data-i18n="vf44">Vista previa sin cortes + Reubicar con coordenadas y sliders X/Y</li>
+              </ul>
+            </details>
+          </li>
         </ol>
         <div class="cta center">
           <a class="btn btn-ghost btn-sm" href="https://github.com/erickemj-ctrl/aurora-notification/releases" data-i18n="all_versions">Ver todas las versiones →</a>
@@ -488,7 +528,10 @@
 
   <!-- ============ FOOTER ============ -->
   <footer>
-    <img src="img/logo.jpg" alt="" class="footer-logo">
+    <div class="footer-logos">
+      <img src="img/logo.jpg" alt="Aurora Ring" class="footer-logo">
+      <img src="img/emj_logo.png" alt="EMJ Apps" class="footer-logo emj">
+    </div>
     <p>Aurora Ring · <em>Colors painting the morning</em></p>
 
     <!-- Contadores: visitas (badge externo) + descargas (API de GitHub) -->
