@@ -33,6 +33,10 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* Párrafos con max-width: la CAJA también debe centrarse (si no, la caja
+   shrink-to-fit se pega a la izquierda y el texto sale descentrado). */
+.section p, .hero-content p, footer p { margin-inline: auto; }
+
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
