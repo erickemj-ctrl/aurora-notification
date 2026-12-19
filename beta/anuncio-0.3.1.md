@@ -1,9 +1,9 @@
-# Anuncio v0.3.1-beta — textos listos para publicar (NO publicados automáticamente)
+﻿# Anuncio v0.3.1 — textos listos para publicar (NO publicados automáticamente)
 
 > Copia y pega cada bloque tal cual. Enlaces:
 > - **Web:** https://erickemj-ctrl.github.io/aurora-notification/
-> - **Release:** https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta
-> - **APK directo:** https://github.com/erickemj-ctrl/aurora-notification/releases/download/v0.3.1-beta/app-release.apk
+> - **Release:** https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1
+> - **APK directo:** https://github.com/erickemj-ctrl/aurora-notification/releases/download/v0.3.1/app-release.apk
 > - **Telegram:** https://t.me/+aqNAxPRv4L0wZWIx
 > - **Repo:** https://github.com/erickemj-ctrl/aurora-notification
 >
@@ -15,11 +15,11 @@
 ## 🐦 X / Twitter — hilo (6 tuits)
 
 **1/6**
-🌅 ¡Nueva versión! Aurora Ring v0.3.1-beta «Colors painting the morning» ya está aquí 🎨
+🌅 ¡Nueva versión! Aurora Ring v0.3.1 «Colors painting the morning» ya está aquí 🎨
 
 Inspired by iPhone · Designed for Android
 
-⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta
+⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1
 🌐 https://erickemj-ctrl.github.io/aurora-notification/
 
 **2/6**
@@ -40,7 +40,7 @@ Inspired by iPhone · Designed for Android
 🔒 Sin Internet por defecto. Sin rastreo. Sin cuentas.
 Android12+ · probada en Pixel y Xiaomi ✅
 
-⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta
+⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1
 💬 https://t.me/+aqNAxPRv4L0wZWIx
 
 #Android #OpenSource
@@ -51,7 +51,7 @@ Android12+ · probada en Pixel y Xiaomi ✅
 
 🎨 ¡Nueva versión de Aurora Ring! ✨
 
-**v0.3.1-beta · Colors painting the morning**
+**v0.3.1 · Colors painting the morning**
 *Inspired by iPhone · Designed for Android*
 
 El ring de estado para tu pantalla, ahora con:
@@ -66,7 +66,7 @@ El ring de estado para tu pantalla, ahora con:
 🔒 Sin Internet por defecto · Sin rastreo · Sin cuentas
 📱 Android12+ · probada en Pixel y Xiaomi ✅
 
-⬇️ Descarga: https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta
+⬇️ Descarga: https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1
 🌐 En vivo: https://erickemj-ctrl.github.io/aurora-notification/
 💬 Testers: https://t.me/+aqNAxPRv4L0wZWIx
 
@@ -79,13 +79,13 @@ El ring de estado para tu pantalla, ahora con:
 ## ✈️ WhatsApp — estado
 
 **Opción A (imagen del banner + caption):**
-🎨 Aurora Ring v0.3.1-beta — *Colors painting the morning*
+🎨 Aurora Ring v0.3.1 — *Colors painting the morning*
 ✨ Bienvenida con video y música · % de batería a tu manera ·81 iconos nuevos
-⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta
+⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1
 
 **Opción B (texto corto):**
-✨ Ya está Aurora Ring v0.3.1-beta — Colors painting the morning 🎨
-⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta
+✨ Ya está Aurora Ring v0.3.1 — Colors painting the morning 🎨
+⬇️ https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1
 
 ---
 
@@ -95,19 +95,19 @@ El ring de estado para tu pantalla, ahora con:
 
 ---
 
-Eres diseñador gráfico senior especializado en banners de lanzamiento de apps. Diseña **un banner de publicación** para la release v0.3.1-beta de Aurora Ring, siguiendo EXCLUSIVAMENTE el siguiente JSON y los assets que adjunto (logo Aurora, logo EMJ Apps y el frame de aurora de referencia). No inventes textos, colores ni logos que no estén en el JSON. Devuélveme el arte final en los4 formatos listados, listo para publicar.
+Eres diseñador gráfico senior especializado en banners de lanzamiento de apps. Diseña **un banner de publicación** para la release v0.3.1 de Aurora Ring, siguiendo EXCLUSIVAMENTE el siguiente JSON y los assets que adjunto (logo Aurora, logo EMJ Apps y el frame de aurora de referencia). No inventes textos, colores ni logos que no estén en el JSON. Devuélveme el arte final en los4 formatos listados, listo para publicar.
 
 ```json
 {
   "project": {
     "name": "Aurora Ring",
     "tagline": "Inspired by iPhone · Designed for Android",
-    "version": "v0.3.1-beta",
+    "version": "v0.3.1",
     "verse": "Colors painting the morning",
     "creator": "EMJ Apps",
     "footer_line": "Designed by EMJ Apps",
     "links": {
-      "download": "https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta",
+      "download": "https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1",
       "web": "https://erickemj-ctrl.github.io/aurora-notification/"
     }
   },
@@ -141,7 +141,7 @@ Eres diseñador gráfico senior especializado en banners de lanzamiento de apps.
   },
   "copy": {
     "kicker": "NUEVA VERSIÓN",
-    "headline": "Aurora Ring v0.3.1-beta",
+    "headline": "Aurora Ring v0.3.1",
     "verse": "Colors painting the morning",
     "bullets": [
       "Bienvenida con video y música",

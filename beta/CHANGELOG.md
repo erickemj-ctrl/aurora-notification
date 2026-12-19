@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.3.1-beta · *Colors painting the morning* — 2026-12-19
+## v0.3.1 · *Colors painting the morning* — 2026-12-19 (estable; la beta se estabilizó)
 El tercer verso de la serie. 🎨
 
 ### Novedades principales

@@ -827,6 +827,23 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Página web actualizada** con lo último (mismo ciclo): columna **«Bienvenida renovada»** en Novedades 0.3.1 (video con letras y música solo en la primera instalación, popup con auto-cierre + botón, reproducible desde Acerca de + banner nuevo) y **`n31_f4`** en «Corregido» (burbuja clickeable con gestos OFF), claves ES/EN verificadas en el navegador (0 errores).
 - **Pendiente**: publicación (push + release `v0.3.1-beta`) — autorizada por el usuario en este mismo ciclo.
 
+### F96 — Publicación de la 0.3.1 y estabilización del nombre (sin «-beta»)
+
+- **Publicación (autorizada por el usuario)**:
+  - **Push a `origin/main`**: el remoto tenía una historia **sin ancestro común** (subida web de la 0.2.0/0.3.0) → merge con `--allow-unrelated-histories -X ours` (nada de force-push: la historia local F1→F95 manda en todos los caminos compartidos y los commits remotos quedan preservados). La merge resucitó3 archivos que limpié: `banner_aurora.png` (duplicado contra el nuevo `.webp` = error AAPT), `docs/live-ring.js` (borrado en F88) y `QuickActionsView.kt` (código muerto de la era0.2.0,0 referencias). **Build verificado post-merge** ✓.
+  - **Release creada con `gh`**: `v0.3.1-beta · Colors painting the morning` con `app-release.apk` (10 MB, `aurora-beta.jks`) y notas desde el CHANGELOG → **https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.1-beta**.
+  - **Contadores verificados**: descargas = API pública de GitHub (3 releases, **35 descargas** base; el `stats.js` de la página suma exactamente eso) ✓ · visitas = badge externo (GitHub no ofrece contador de visitas) ✓ · `releases/latest` →302 → la release nueva (el botón de la web apunta bien) ✓.
+  - **Sitio live desplegado** con lo último (columna «Bienvenida renovada», `n31_f4`, pestañas, fuentes propias) ✓.
+  - **Paquete de anuncios** `beta/anuncio-0.3.1-beta.md`: hilo de X (6 tuits), Threads, estado de WhatsApp + **prompt con JSON para ChatGPT** y diseñar el banner de publicaciones (4 formatos: 1600×900, 1080×1350, 1080×1920, 1200×630; paleta y tipografías del proyecto; assets a adjuntar: logo Aurora + EMJ + frame de aurora).
+- **Estabilización («quita el beta del nombre»)**:
+  - `versionName` → **`0.3.1`** (`versionCode` sigue en4; verificado con `aapt dump badging`) · serie de versiones About ES/EN → `v0.3.1 — Colors painting the morning` (sin «próxima versión»).
+  - **Web**: kicker `V0.3.1`, línea poética, `softwareVersion` del JSON-LD, sección «beta» → **«Descarga la última versión»** (kicker `DESCARGA`, claves `beta_*` reutilizadas), serie → «versión actual». **Cero referencias `0.3.1-beta`** en docs/app/CHANGELOG/anuncio.
+  - **CHANGELOG**: encabezado `## v0.3.1 · … (estable; la beta se estabilizó)`.
+  - **Anuncio renombrado** `beta/anuncio-0.3.1.md` con todos los enlaces apuntando al tag nuevo.
+  - **Release**: nuevo tag **`v0.3.1`** con el APK y las notas actualizadas; se **elimina la release y el tag `v0.3.1-beta`** (horas de vida, sin publicaciones enlazándolo aún — el anuncio se actualizó antes).
+  - **Dispositivos**: APK release → Xiaomi (a11y + listener de MIUI reactivados), APK debug → Pixel (mismo signature, datos intactos) — ambos con `versionName=0.3.1`.
+  - **Serie futura decidida por el usuario**: el próximo verso — **«Golden hour over the hills»** — estrenará la siguiente versión **cuando haya funciones nuevas** (quedó anotado; no se usará en la0.3.1).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
