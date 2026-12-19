@@ -187,18 +187,8 @@ class OnboardingActivity : Activity() {
     private fun buildWelcomePage(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        // F92: kicker + título sobre el cuadro
-        col.addView(TextView(this).apply {
-            text = getString(R.string.ob_welcome_hi)
-            textSize = 13f
-            setTypeface(typeface, Typeface.BOLD)
-            letterSpacing = 0.08f
-            setTextColor(UiAccent.get(this@OnboardingActivity))
-            gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, dp(4))
-        })
-        col.addView(titleText(getString(R.string.app_name)))
-
+        // F93: sin kicker ni título en la UI — el propio video trae las letras
+        // «Bienvenido a Aurora Ring» + eslogan (verificado por OCR en el archivo)
         // F92: CUADRO centrado con el video de bienvenida (antes a pantalla
         // completa): marco blanco redondeado + video9:16 sin deformar, con el
         // banner como respaldo mientras carga o si el video falla.
@@ -238,7 +228,7 @@ class OnboardingActivity : Activity() {
             alpha = 0f
             setOnPreparedListener { mp ->
                 mp.isLooping = true
-                mp.setVolume(0f, 0f)   // F90: sin audio (el de Gemini llegará con música)
+                // F93: el video de Gemini trae la música de bienvenida — sin silenciar
                 videoReady = true
                 updateWelcomeVideo(page == 0)
             }

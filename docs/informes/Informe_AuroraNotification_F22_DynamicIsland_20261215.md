@@ -792,6 +792,20 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Incidencias**: el Pixel se desconectó a mitad de la primera prueba (adb kill/start-server + reconexión del usuario); el script se relanzó completo después ✓.
 - **Pendiente**: push + release; **video de Gemini** (letras + música) cuando el usuario lo genere → sustituir archivo + activar audio.
 
+### F93 — Video de bienvenida generado por Gemini: letras + música, integrado (pre-release)
+
+- El usuario generó el video con el prompt entregado en F92: **`beta\Aurora Welcome.mp4`** — verificado con **OCR de Windows** (`Windows.Media.Ocr` en PowerShell, ya que el lector de imágenes del entorno seguía atascado en el adjunto del usuario):
+  - **Frame a1 s**: «Bienvenido a Aurora Ring» · **Frame a4 s**: «Bienvenido a Aurora Ring / Inspired by iPhone · Designed for Android» (**ortografía impecable**) · **Frame a7 s**: sin texto → el título **se desvanece** (animación limpia).
+  - **Audio**: AAC estéreo48 kHz, media −23,7 dB / pico −7,8 dB (suave) y **fade-out en el último segundo** (−37,6 dB) → el **loop enlaza sin cortes bruscos**.
+  - Specs: **720×1280 =9:16 exacto** (encaja en el cuadro de F92 sin recortar),24 fps,10,03 s.
+- **Optimización**: el original pesaba **4,17 MB** (3,3 Mbps) → recomprimido a **CRF28 + AAC96k =0,91 MB** (incluso más ligero que el archivo mudo de F90); verificado por OCR que **el texto sobrevivió a la compresión** ✓.
+- **Integración**:
+  - `res/raw/aurora_welcome.mp4` sustituido (el de F90 queda en el historial de git).
+  - **Audio activado**: eliminado `mp.setVolume(0f,0f)` en `OnboardingActivity` y en el diálogo de `AboutActivity` (F90 lo había silenciado pensando en archivo mudo) → la música suena en la bienvenida **y** en la repetición desde Acerca de.
+  - **Sin textos duplicados**: eliminados el kicker «Bienvenido a» y el título de la UI de la página0 (el video ya los trae) — la página queda: cuadro → CTA → textos secundarios. (Las claves `ob_welcome_hi`/`ob_start_tour` siguen en strings por si se recuperan.)
+- **Verificado en Pixel (debug)**: página0 sin kicker/título en la UI ✓ · CTA visible ✓ · «Siguiente» oculto ✓ · VideoView `225,120 630×1120` centrado ✓ · frames distintos = reproduciendo ✓ · **`dumpsys audio`: `package:com.auroranotification.ring type:MediaPlayer → event:started`, estéreo48 kHz, `muted source:none` = ¡sonando de verdad!** ✓ · pausa/reanuda con la navegación ✓ · CTA → permisos ✓ · flag restaurada `true` ✓ · **0 crashes** · `assembleRelease` **10 MB**.
+- **Pendiente**: push + release de mañana (F89-F93 entran).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

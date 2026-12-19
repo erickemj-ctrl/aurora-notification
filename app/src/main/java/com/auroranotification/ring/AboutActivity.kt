@@ -182,8 +182,7 @@ class AboutActivity : Activity() {
         val video = VideoView(this)
         video.setOnPreparedListener { mp ->
             mp.isLooping = true
-            mp.setVolume(0f, 0f)   // el archivo sale sin audio
-            video.start()
+            video.start()   // F93: con la música de bienvenida
         }
         video.setVideoURI(Uri.parse("android.resource://$packageName/raw/aurora_welcome"))
         //9:16 centrado, sin deformar (misma cuenta que en el onboarding)
