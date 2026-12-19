@@ -15,10 +15,12 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.VideoView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
@@ -43,13 +45,19 @@ class OnboardingActivity : Activity() {
     private var btnSkip: Button? = null
     private var page = 0
 
+    // F90: video de bienvenida a pantalla completa (solo en la primera
+    // instalación — el gate lo pone RingSettings.onboardingDone).
+    private var welcomeVideo: VideoView? = null
+    private var welcomeFallback: ImageView? = null
+    private var videoReady = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RingSettings.applyTheme(this)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
+            // F90: sin fondo opaco — el wrapper (video + scrim) queda detrás
             setPadding(dp(24), dp(28), dp(24), dp(20))
         }
 
@@ -113,12 +121,97 @@ class OnboardingActivity : Activity() {
         root.addView(nav)
 
         showPage(0)
-        setContentView(root)
+        // F90: fondo de bienvenida — banner de respaldo (si el video falla o
+        // mientras carga) + video a pantalla completa + scrim de legibilidad.
+        // El root transparente encima conserva el flujo de3 páginas intacto.
+        val wrapper = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        welcomeFallback = ImageView(this).apply {
+            setImageResource(R.drawable.banner_aurora)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        welcomeVideo = VideoView(this).apply {
+            alpha = 0f
+            setOnPreparedListener { mp ->
+                mp.isLooping = true
+                mp.setVolume(0f, 0f)   // el archivo ya sale sin audio
+                videoReady = true
+                updateWelcomeVideo(page == 0)
+            }
+            setOnErrorListener { _, _, _ ->
+                videoReady = false
+                visibility = View.GONE
+                welcomeFallback?.visibility = if (page == 0) View.VISIBLE else View.GONE
+                true
+            }
+        }
+        welcomeVideo?.setVideoURI(
+            Uri.parse("android.resource://$packageName/raw/aurora_welcome")
+        )
+        // Vídeo9:16 centrado (sin deformar): letra-caja arriba/abajo que el
+        // propio video (casi negro en los bordes) y el scrim disimulan.
+        val dm = resources.displayMetrics
+        var vW = dm.widthPixels
+        var vH = (vW * 16f / 9f).toInt()
+        if (vH > dm.heightPixels) {
+            vH = dm.heightPixels
+            vW = (vH * 9f / 16f).toInt()
+        }
+        val scrim = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    Color.parseColor("#8C000000"),   // 55% arriba
+                    Color.parseColor("#59000000"),   // 35% centro
+                    Color.parseColor("#D9000000")    // 85% abajo
+                )
+            )
+        }
+        wrapper.addView(welcomeFallback, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        wrapper.addView(welcomeVideo, FrameLayout.LayoutParams(vW, vH, Gravity.CENTER))
+        wrapper.addView(scrim, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        wrapper.addView(root, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(wrapper)
+        updateWelcomeVideo(true)
+    }
+
+    /**
+     * F90: el video de bienvenida solo vive en la página0 (fade de entrada
+     * cuando está listo; en las páginas de permisos se pausa para no
+     * decodificar sin necesidad — y se reanuda al volver).
+     */
+    private fun updateWelcomeVideo(show: Boolean) {
+        val v = welcomeVideo ?: return
+        if (show) {
+            welcomeFallback?.visibility = View.VISIBLE
+            v.visibility = View.VISIBLE
+            if (videoReady) {
+                v.start()
+                if (v.alpha < 0.99f) v.animate().alpha(1f).setDuration(350).start()
+            }
+            // sin preparar aún: el banner respalda y onPrepared hará el fade
+        } else {
+            v.pause()
+            v.animate().alpha(0f).setDuration(250).start()
+            welcomeFallback?.visibility = View.GONE
+        }
     }
 
     override fun onResume() {
         super.onResume()
         refreshStates()
+        if (page == 0) updateWelcomeVideo(true)   // F90
+    }
+
+    override fun onPause() {
+        super.onPause()
+        welcomeVideo?.pause()                     // F90: sin decode en segundo plano
     }
 
     private fun showPage(i: Int) {
@@ -130,6 +223,7 @@ class OnboardingActivity : Activity() {
         btnBack?.visibility = if (page > 0) View.VISIBLE else View.GONE
         btnSkip?.visibility = if (page < pages.lastIndex) View.VISIBLE else View.GONE
         btnNext?.text = if (page < pages.lastIndex) getString(R.string.ob_next) else getString(R.string.ob_start)
+        updateWelcomeVideo(page == 0)             // F90
     }
 
     private fun finishOnboarding() {
@@ -147,12 +241,15 @@ class OnboardingActivity : Activity() {
 
     private fun buildWelcomePage(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(ImageView(this).apply {
-            setImageResource(R.drawable.banner_aurora)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(150)
-            )
+        // F90: sin tira de banner — el video es el fondo; solo el texto con aire
+        col.addView(TextView(this).apply {
+            text = getString(R.string.ob_welcome_hi)
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            letterSpacing = 0.08f
+            setTextColor(UiAccent.get(this@OnboardingActivity))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(64), 0, dp(4))
         })
         col.addView(titleText(getString(R.string.app_name)))
         col.addView(bodyText(getString(R.string.ob_welcome_body)))

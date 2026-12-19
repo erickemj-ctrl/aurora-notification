@@ -232,6 +232,9 @@
     <string name="about_slogan">Una pequeña innovación, mucha imaginación.</string>
     <string name="about_desc_title">Aurora Ring</string>
     <string name="about_desc_body">Aurora Ring es un proyecto independiente de Android diseñado para llevar información útil y actividad cotidiana a una experiencia limpia y minimalista.\n\nReúne información seleccionada — como el estado de la batería, Wi‑Fi, notificaciones y actividad musical — en una experiencia distintiva en la barra de estado.</string>
+    <string name="about_video_title">Video de bienvenida</string>
+    <string name="about_video_desc">La aurora en movimiento con la que Aurora Ring te da la bienvenida en la primera instalación — reprodúcela cuando quieras.</string>
+    <string name="about_video_btn">▶ Ver video de bienvenida</string>
     <string name="about_dev_title">Creado por EMJ Apps</string>
     <string name="about_dev_body">Aurora Ring es un proyecto independiente concebido, dirigido y desarrollado bajo EMJ Apps — la identidad personal de desarrollo detrás de este proyecto y otras ideas originales.</string>
     <string name="about_tools_title">Herramientas de IA y agradecimientos</string>
@@ -251,6 +254,7 @@
     <string name="ob_back">Atrás</string>
     <string name="ob_next">Siguiente</string>
     <string name="ob_start">¡Empezar!</string>
+    <string name="ob_welcome_hi">Bienvenido a</string>
     <string name="ob_welcome_body">Un anillo en la esquina de tu pantalla que muestra tu estado de un vistazo: batería, señal, red (Wi‑Fi / 4G / 5G), música sonando y el ícono de la app que notifica.</string>
     <string name="ob_privacy_title">Privacidad de verdad</string>
     <string name="ob_privacy_body">Aurora no tiene permiso de Internet, no recoge datos y por defecto no lee el contenido de tus notificaciones — solo el nombre de la app que notifica para mostrar su ícono. La vista previa de mensajes es opcional y apagada por defecto. Tus ajustes se quedan en tu teléfono.</string>
