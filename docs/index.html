@@ -31,7 +31,7 @@
     <div class="hero-content">
       <img class="hero-logo" src="img/logo.jpg" alt="Aurora Ring — logo">
       <div class="ring-stage">
-        <canvas id="ringCanvas" width="360" height="360" role="img" aria-label="El ring de Aurora Ring desplegándose con animación"></canvas>
+        <canvas id="ringCanvas" class="aurora-ring" width="360" height="360" role="img" aria-label="El ring de Aurora Ring desplegándose con animación"></canvas>
         <div class="ring-controls" role="group" aria-label="Estilos de animación del ring">
           <button type="button" data-anim="folding" class="active" data-i18n="anim_folding">Folding</button>
           <button type="button" data-anim="suave" data-i18n="anim_soft">Suave</button>
@@ -58,9 +58,9 @@
       </div>
       <h1>Aurora Ring</h1>
       <p class="tagline" data-i18n="tagline">Inspired by iPhone · Designed for Android</p>
-      <p class="poetic">v0.3.0-beta · <em>First light over the horizon</em></p>
+      <p class="poetic">v0.3.1-beta · <em>Colors painting the morning</em></p>
       <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.0-beta" data-i18n="download">⬇ Descargar APK</a>
+        <a class="btn btn-primary" href="https://github.com/erickemj-ctrl/aurora-notification/releases/latest" data-i18n="download">⬇ Descargar APK</a>
         <a class="btn btn-ghost" href="https://t.me/+aqNAxPRv4L0wZWIx" target="_blank" rel="noopener" id="telegram-btn" data-i18n="join_group">💬 Unirme al grupo de Telegram</a>
       </div>
       <p class="hero-note" data-i18n="hero_note">Android 12+ · Sin Internet por defecto · Sin rastreo</p>
@@ -73,44 +73,96 @@
     <p class="section-sub" data-i18n="feat_sub">Discreto, vivo y completamente tuyo.</p>
     <div class="grid">
       <div class="card">
-        <div class="card-icon">🔋</div>
+        <img class="card-ico" src="img/icons/ic_aurora_charging.svg" alt="">
         <h3 data-i18n="f1t">Estado real</h3>
         <p data-i18n="f1">Batería con color semántico, señal, red (Wi‑Fi / 4G / 5G), música sonando y el ícono de la app que notifica — todo en un anillo.</p>
       </div>
       <div class="card">
-        <div class="card-icon">👀</div>
+        <img class="card-ico" src="img/icons/ic_aurora_glance.svg" alt="">
         <h3 data-i18n="f2t">Destellos útiles</h3>
         <p data-i18n="f2">La hora o tu alarma cada cierto tiempo, el clima (opcional), avisos al cargar y un temporizador visible en el centro — sin abrir la app.</p>
       </div>
       <div class="card">
-        <div class="card-icon">🎨</div>
+        <img class="card-ico" src="img/icons/ic_aurora_theme.svg" alt="">
         <h3 data-i18n="f3t">10 temas + aleatorio</h3>
         <p data-i18n="f3">Píldoras con los colores de cada tema, combinaciones 🎲 infinitas y Escenas con nombre para guardar tus favoritas.</p>
       </div>
       <div class="card">
-        <div class="card-icon">✨</div>
+        <img class="card-ico" src="img/icons/ic_aurora_animations.svg" alt="">
         <h3 data-i18n="f4t">Animaciones</h3>
         <p data-i18n="f4">8 estilos (Folding, Suave, Círculo, Rebote, Giro, Desliza, Onda, Pop) y 4 velocidades, hasta la súper lenta — con interruptores maestro y de carga.</p>
       </div>
       <div class="card">
-        <div class="card-icon">👆</div>
+        <img class="card-ico" src="img/icons/ic_aurora_actions.svg" alt="">
         <h3 data-i18n="f5t">Gestos opcionales</h3>
         <p data-i18n="f5">Tocar abre la configuración; mantener muestra acciones rápidas (▶/⏸, linterna y temporizador). ¿Prefieres solo decoración? Desactívalos.</p>
       </div>
       <div class="card">
-        <div class="card-icon">🌙</div>
+        <img class="card-ico" src="img/icons/ic_aurora_privacy.svg" alt="">
         <h3 data-i18n="f6t">Ocultado inteligente</h3>
         <p data-i18n="f6">Se esconde en tus apps bancarias, con horario "No molestar" y en horizontal — sin dejar ventanas que detectar.</p>
       </div>
       <div class="card">
-        <div class="card-icon">🎛️</div>
+        <img class="card-ico" src="img/icons/ic_aurora_check.svg" alt="">
         <h3 data-i18n="f7t">Tile y 3 widgets</h3>
         <p data-i18n="f7">Un toque en Ajustes rápidos para mostrar/ocultar el ring, y widgets renovados en el escritorio: miniatura del ring, interruptor y acciones.</p>
       </div>
       <div class="card">
-        <div class="card-icon">🌗</div>
+        <img class="card-ico" src="img/icons/ic_aurora_brightness.svg" alt="">
         <h3 data-i18n="f8t">Se adapta al fondo</h3>
         <p data-i18n="f8">Oscurece sus colores sobre apps claras para verse siempre bien. Zona segura, feedback háptico, % de batería opcional y app en español e inglés.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOVEDADES 0.3.1 (F80-F86) -->
+  <section class="section section-dark">
+    <h2 data-i18n="n31_h">Novedades de la 0.3.1</h2>
+    <p class="section-sub" data-i18n="n31_sub">Nuevos iconos, tu batería a tu manera y ajustes más claros.</p>
+    <div class="news-grid">
+      <div class="news-col">
+        <h3>🎨 <span data-i18n="n31_icons_t">Nuevos sets de iconos</span></h3>
+        <ul>
+          <li data-i18n="n31_i1">Sets 3, 4, 5 y 6: 81 iconos nuevos + kit de botones para el hub</li>
+          <li data-i18n="n31_i2">Mismo trazo y brillo que el Set 1: la familia completa, unida</li>
+        </ul>
+        <div class="icon-strip" aria-label="Muestra de los nuevos iconos">
+          <img src="img/icons/ic_aurora_charging.svg" alt="Cargando">
+          <img src="img/icons/ic_aurora_glance.svg" alt="Vistazo">
+          <img src="img/icons/ic_aurora_theme.svg" alt="Temas">
+          <img src="img/icons/ic_aurora_animations.svg" alt="Animaciones">
+          <img src="img/icons/ic_aurora_actions.svg" alt="Acciones">
+          <img src="img/icons/ic_aurora_privacy.svg" alt="Privacidad">
+          <img src="img/icons/ic_aurora_position.svg" alt="Posición">
+          <img src="img/icons/ic_aurora_media.svg" alt="Música">
+          <img src="img/icons/ic_aurora_bell.svg" alt="Avisos">
+          <img src="img/icons/ic_aurora_reset.svg" alt="Restablecer">
+        </div>
+      </div>
+      <div class="news-col">
+        <h3>🔋 <span data-i18n="n31_pct_t">Tu batería, a tu manera</span></h3>
+        <ul>
+          <li data-i18n="n31_p1">Porcentaje arriba del ring con anillo partido y número que rueda hasta su sitio (opcional)</li>
+          <li data-i18n="n31_p2">Slider para mover el % horizontalmente, hasta donde quieras</li>
+          <li data-i18n="n31_p3">«Reubicar» con coordenadas visibles y sliders X/Y — sin adivinar</li>
+        </ul>
+      </div>
+      <div class="news-col">
+        <h3>⚙️ <span data-i18n="n31_set_t">Ajustes más claros</span></h3>
+        <ul>
+          <li data-i18n="n31_s1">About Aurora Ring con la identidad EMJ Apps</li>
+          <li data-i18n="n31_s2">«Adaptar al fondo» unificado: Fijo · Suave · Desactivado</li>
+          <li data-i18n="n31_s3">«Ocultar en horizontal» junto al resto de reglas de Ambient</li>
+          <li data-i18n="n31_s4">Vista previa reordenada y con espacio: los chips ya no se cortan</li>
+        </ul>
+      </div>
+      <div class="news-col">
+        <h3>🛠️ <span data-i18n="n31_fix_t">Corregido</span></h3>
+        <ul>
+          <li data-i18n="n31_f1">Los presets ya no apagan el porcentaje</li>
+          <li data-i18n="n31_f2">El número ya no se sale de la pantalla al girar el móvil</li>
+          <li data-i18n="n31_f3">La vista previa ya no desborda en Xiaomi/MIUI</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -179,6 +231,24 @@
     </div>
   </section>
 
+  <!-- ASÍ SE VE EN TU PANTALLA (mockup con la misma animación) -->
+  <section class="section">
+    <h2 data-i18n="phone_h">Así se ve en tu pantalla</h2>
+    <p class="section-sub" data-i18n="phone_sub">La misma animación y los mismos temas, flotando sobre tu móvil — como en la app.</p>
+    <div class="phone-stage">
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="phone-status"><span>9:41</span><span>86%</span></div>
+          <canvas id="phoneCanvas" class="aurora-ring" width="360" height="360" role="img" aria-label="El ring de Aurora Ring desplegándose en la parte superior de la pantalla"></canvas>
+          <div class="phone-clock">9:41</div>
+          <div class="phone-date" data-i18n="phone_date">Viernes, 19 de diciembre</div>
+          <div class="phone-dock" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    </div>
+    <p class="phone-note" data-i18n="phone_note">Los botones de arriba cambian el estilo y el tema también aquí: pruébalos.</p>
+  </section>
+
   <!-- LIVE RING -->
   <section class="section">
     <h2 data-i18n="live_h">El ring, vivo</h2>
@@ -231,7 +301,7 @@
   <!-- BETA -->
   <section class="section section-dark">
     <h2 data-i18n="beta_h">Estás viendo la beta</h2>
-    <p class="section-sub" data-i18n="beta_sub">v0.3.0-beta · First light over the horizon — el segundo verso de la serie.</p>
+    <p class="section-sub" data-i18n="beta_sub">v0.3.1-beta · Colors painting the morning — la tercera entrega de la serie.</p>
     <div class="beta-steps">
       <div class="step"><span>1</span><p data-i18n="s1">Descarga e instala el APK (permite instalar de orígenes desconocidos).</p></div>
       <div class="step"><span>2</span><p data-i18n="s2">Concede los permisos que te pide la app (te explica para qué sirve cada uno).</p></div>
@@ -247,9 +317,32 @@
   <footer>
     <img src="img/logo.jpg" alt="" class="footer-logo">
     <p>Aurora Ring · <em>First light over the horizon</em></p>
+
+    <!-- Contadores: visitas (badge externo) + descargas (API de GitHub) -->
+    <div class="stats" aria-label="Estadísticas de la página">
+      <span class="stat-pill stat-visits">
+        <span data-i18n="st_visits">Visitas</span>
+        <img src="https://visitor-badge.laobi.icu/badge?page_id=aurora-ring-visits" alt="" class="visits-badge" loading="lazy">
+      </span>
+      <span class="stat-pill stat-dl">
+        <span data-i18n="st_downloads">Descargas</span>
+        <b id="dlCount">…</b>
+      </span>
+    </div>
+
+    <!-- Creado por EMJ Apps -->
+    <div class="emj">
+      <img src="img/emj_logo.png" alt="EMJ Apps" class="emj-logo">
+      <div class="emj-info">
+        <h3 data-i18n="emj_t">Creado por EMJ Apps</h3>
+        <p data-i18n="emj_d">EMJ Apps es la identidad personal detrás de Aurora Ring: proyectos Android independientes, hechos con cuidado, sin cuentas y sin rastreo.</p>
+        <p class="emj-by">Designed by EMJ Apps</p>
+      </div>
+    </div>
+
     <p class="footer-links">
       <a href="https://github.com/erickemj-ctrl/aurora-notification" data-i18n="ft_code">Código en GitHub</a> ·
-      <a href="https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.3.0-beta" data-i18n="ft_dl">Descargas</a>
+      <a href="https://github.com/erickemj-ctrl/aurora-notification/releases" data-i18n="ft_dl">Descargas</a>
     </p>
     <p class="footer-note" data-i18n="ft_note">Hecho con ✨ para Android · Requiere Android 12+</p>
   </footer>
@@ -257,6 +350,7 @@
   <script src="i18n.js"></script>
   <script src="ring.js"></script>
   <script src="live-ring.js"></script>
+  <script src="stats.js"></script>
   <script src="reveal.js"></script>
 </body>
 </html>

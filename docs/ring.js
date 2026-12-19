@@ -8,26 +8,22 @@
  *   - Glifo Wi‑Fi: caja de diseño 64 unidades, arcos de 90° desde -135°.
  *   - "appear" con DecelerateInterpolator (1-(1-t)^2), como en Android.
  * Aquí la duración se alarga (suavidad) y los estilos se encadenan en bucle.
+ *
+ * Dibuja en todos los lienzos "aurora-ring" presentes en la página (el del
+ * hero y el del mockup de móvil), sincronizados: mismo estilo, mismo tema.
  */
 (function () {
   "use strict";
 
-  var canvas = document.getElementById("ringCanvas");
-  if (!canvas || !canvas.getContext) return;
-  var ctx = canvas.getContext("2d");
+  /* --- Liénzos destino (hero + mockup de móvil) --- */
+  var targets = [];
+  Array.prototype.forEach.call(document.querySelectorAll("canvas.aurora-ring"), function (cv) {
+    if (cv.getContext) targets.push({ cv: cv, ctx: cv.getContext("2d"), size: cv.width });
+  });
+  if (!targets.length) return;
   var buttons = Array.prototype.slice.call(document.querySelectorAll(".ring-controls button"));
 
-  // --- Geometría (idéntica a RingView) ---
-  var SIZE = canvas.width;                 // el lienzo ES el diámetro del ring
-  var C = SIZE / 2;
-  var STROKE = SIZE * 0.067;               // strokeRatio
-  var ARC_R = C - STROKE / 2;              // radio central del arco
-  var ARC_START = -210.8 * Math.PI / 180;  // arcStart
-  var ARC_SWEEP = 241.6 * Math.PI / 180;   // arcSweep
-  var DOT_R = SIZE * 0.04375;
-  var UNIT = SIZE / 64;                    // baseBoxPx = 64 (unidades de diseño)
   var PCT = 86;                            // batería de la demo
-
   var STYLES = ["folding", "suave", "circulo", "rebote", "giro", "desliza", "onda", "pop"];
 
   /* Temas (colores literales de RingTheme.kt): glifo + rgb de puntos/pista
@@ -92,8 +88,7 @@
       p.ringAlpha = Math.min(1, appear * 1.5);
       p.dotsAlpha = clamp01((p.sweepIn - 0.5) / 0.5);
       p.iconAlpha = clamp01((appear - 0.55) / 0.45);
-    } else if (style === "desliza") {     // F43: entra desde arriba
-      p.transY = -(1 - appear) * SIZE * 0.35;
+    } else if (style === "desliza") {     // F43: entra desde arriba (transY se aplica en drawOne, con el tamaño del lienzo)
       p.ringAlpha = Math.min(1, appear * 1.5);
       p.dotsAlpha = clamp01((appear - 0.35) / 0.5);
       p.iconAlpha = clamp01((appear - 0.45) / 0.55);
@@ -119,8 +114,20 @@
     return p;
   }
 
-  function draw(style, appear, globalAlpha) {
+  /* "desliza" necesita el tamaño del lienzo para el desplazamiento vertical */
+  function drawOne(t, style, appear, globalAlpha) {
+    var SIZE = t.size;
+    var C = SIZE / 2;
+    var STROKE = SIZE * 0.067;               // strokeRatio
+    var ARC_R = C - STROKE / 2;              // radio central del arco
+    var ARC_START = -210.8 * Math.PI / 180;  // arcStart
+    var ARC_SWEEP = 241.6 * Math.PI / 180;   // arcSweep
+    var DOT_R = SIZE * 0.04375;
+    var UNIT = SIZE / 64;                    // baseBoxPx = 64 (unidades de diseño)
+    var ctx = t.ctx;
     var p = params(style, appear);
+    if (style === "desliza") p.transY = -(1 - appear) * SIZE * 0.35;
+
     ctx.clearRect(0, 0, SIZE, SIZE);
     ctx.save();
     ctx.globalAlpha = globalAlpha;
@@ -206,6 +213,10 @@
     ctx.restore();
   }
 
+  function draw(style, appear, globalAlpha) {
+    targets.forEach(function (t) { drawOne(t, style, appear, globalAlpha); });
+  }
+
   /* Secuencia suave (F19c): entra lento y fluido → descansa → se desvanece con calma → siguiente */
   var DUR = 3600, HOLD = 2500, FADE = 850;
   function play(index) {
@@ -257,11 +268,12 @@
     themeButtons.forEach(function (x) {
       x.classList.toggle("active", x.dataset.theme === name);
     });
+    var accent = "";
     var btn = document.querySelector('.ring-themes button[data-theme="' + name + '"]');
-    if (btn) {
-      var accent = getComputedStyle(btn).getPropertyValue("--accent").trim();
-      if (accent) canvas.style.filter = "drop-shadow(0 0 26px " + accent + "73)";
-    }
+    if (btn) accent = getComputedStyle(btn).getPropertyValue("--accent").trim();
+    targets.forEach(function (tg) {
+      if (accent) tg.cv.style.filter = "drop-shadow(0 0 26px " + accent + "73)";
+    });
     if (reduced) { draw(STYLES[current], 1, 1); }
     else { play(current); }
   }
