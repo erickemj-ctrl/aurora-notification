@@ -819,6 +819,14 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Verificado en Pixel (debug, primera instalación simulada)**: popup con **VideoView `681×1212` centrado en x=540** (pantalla1080) ✓ · reproduciendo ✓ · **`dumpsys audio`: nuestro `MediaPlayer event:started`** (música) ✓ · **auto-cierre a los ~13 s** → sin VideoView + página0 con kicker y título ✓ · reabierto → **tap en el botón → tour de permisos**, popup fuera ✓ · «Saltar» → flag restaurada `true` ✓ · **0 crashes** · ventanas en estado estable =2 (ring overlay + activity — el «3» del test era el stack Onboarding+MainActivity transitorio, sin fuga) · `assembleRelease` **10 MB**.
 - **Pendiente**: push + release de mañana (F89-F94 entran).
 
+### F95 — Acerca de reproduce el MISMO popup de la primera instalación (pre-release)
+
+- Feedback del usuario: «En acerca de debe salir igual, arréglalo… quiero ver el mismo popup que cuando se instala por primera vez» — el replay de Acerca de usaba el diálogo **fullscreen** de F90.
+- **Cambio** (`AboutActivity.showWelcomeVideo()`): reescrito para ser **idéntico al popup de F94** — `Dialog` sin título, layout `WRAP_CONTENT`, fondo `GradientDrawable` redondeado26dp `#0B1020` con borde `#33FFFFFF`, `setDimAmount(0.65)`, video **260dp × 9:16** con fade-in, **`isLooping = false` (una vez) y auto-cierre en `onCompletion`**, `onError` cierra, cancelable (Back/toque fuera) y `stopPlayback` en dismiss. Sin botón de tour (es un replay) ni ✕ (cierra solo/back). Eliminado el tema fullscreen, el botón ✕ y el `FrameLayout`.
+- **Verificado en Pixel (debug)**: botón de Acerca de → **ventana `753×1284`** (no `1080×2340`) = **mismo popup que la bienvenida** (mismo cálculo260dp+padding) ✓ · reproduciendo ✓ · **auto-cierre**: ventanas23→24→**23** al terminar ✓ · **0 crashes**. (Nota: el título de la ventana del diálogo es el componente de la activity — por eso se ve como «AboutActivity» de tamaño reducido; el tamaño es lo que lo identifica.)
+- **Página web actualizada** con lo último (mismo ciclo): columna **«Bienvenida renovada»** en Novedades 0.3.1 (video con letras y música solo en la primera instalación, popup con auto-cierre + botón, reproducible desde Acerca de + banner nuevo) y **`n31_f4`** en «Corregido» (burbuja clickeable con gestos OFF), claves ES/EN verificadas en el navegador (0 errores).
+- **Pendiente**: publicación (push + release `v0.3.1-beta`) — autorizada por el usuario en este mismo ciclo.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

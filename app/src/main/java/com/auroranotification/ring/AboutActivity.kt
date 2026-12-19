@@ -9,8 +9,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.Button
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -175,43 +175,49 @@ class AboutActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
-    // ---------- F90: video de bienvenida bajo demanda (diálogo a pantalla completa) ----------
+    // ---------- F95: video bajo demanda — EL MISMO popup que la bienvenida ----------
 
     private fun showWelcomeVideo() {
-        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val video = VideoView(this)
-        video.setOnPreparedListener { mp ->
-            mp.isLooping = true
-            video.start()   // F93: con la música de bienvenida
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+
+        val videoW = dp(260)
+        val videoH = (videoW * 16f / 9f).toInt()   //9:16 exacto, sin deformar
+
+        val video = VideoView(this).apply {
+            alpha = 0f
+            setOnPreparedListener { mp ->
+                mp.isLooping = false              // UNA vez, como en la bienvenida
+                animate().alpha(1f).setDuration(300).start()
+                start()
+            }
+            setOnCompletionListener { runCatching { dialog.dismiss() } }   // fin → sola
+            setOnErrorListener { _, _, _ ->
+                runCatching { dialog.dismiss() }
+                true
+            }
+            layoutParams = LinearLayout.LayoutParams(videoW, videoH)
         }
         video.setVideoURI(Uri.parse("android.resource://$packageName/raw/aurora_welcome"))
-        //9:16 centrado, sin deformar (misma cuenta que en el onboarding)
-        val dm = resources.displayMetrics
-        var vW = dm.widthPixels
-        var vH = (vW * 16f / 9f).toInt()
-        if (vH > dm.heightPixels) {
-            vH = dm.heightPixels
-            vW = (vH * 9f / 16f).toInt()
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            addView(video)
         }
-        val close = Button(this).apply {
-            text = "✕"
-            textSize = 18f
-            setTextColor(Color.WHITE)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(24).toFloat()
-                setColor(Color.parseColor("#66000000"))
-            }
-            setOnClickListener { dialog.dismiss() }
-        }
-        val frame = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-            addView(video, FrameLayout.LayoutParams(vW, vH, Gravity.CENTER))
-            addView(close, FrameLayout.LayoutParams(dp(48), dp(48)).apply {
-                gravity = Gravity.TOP or Gravity.END
-                setMargins(dp(16), dp(28), dp(16), dp(16))
-            })
-        }
-        dialog.setContentView(frame)
+
+        dialog.setContentView(box)
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+            cornerRadius = dp(26).toFloat()
+            setColor(Color.rgb(11, 16, 32))                    // superficie #0B1020
+            setStroke(dp(1), Color.parseColor("#33FFFFFF"))
+        })
+        dialog.window?.setDimAmount(0.65f)
+        dialog.setCancelable(true)                             // Back o toque fuera
         dialog.setOnDismissListener { runCatching { video.stopPlayback() } }
         dialog.show()
     }
