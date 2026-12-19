@@ -1,107 +1,107 @@
 # Changelog
 
-## v0.3.1 · *Colors painting the morning* — 2026-12-19 (estable; la beta se estabilizó)
-El tercer verso de la serie. 🎨
+## v0.3.1 · *Colors painting the morning* — 2026-12-19 (stable; the beta was promoted)
+The third verse of the series. 🎨
 
-### Novedades principales
-- **Bienvenida con video**: en la primera instalación aparece un popup centrado
-  con la aurora animada, «Bienvenido a Aurora Ring» y música suave — se
-  reproduce una vez y **la ventana se cierra sola**; botón «Iniciar visita
-  guiada» para saltar al tour. También se reproduce desde Acerca de.
-- **Porcentaje arriba**: % de batería sobre el ring con anillo partido y número
-  que rueda hasta su sitio (opcional) + slider para moverlo horizontalmente.
-- **Nuevos sets de iconos**: Sets 3-6 (81 iconos + kit de botones del hub).
-- **About Aurora Ring** con la identidad EMJ Apps y la serie de versiones
-  desplegable (con los features de cada versión).
-- **Ajustes más claros**: «Adaptar al fondo» unificado (Fijo · Suave ·
-  Desactivado), «Ocultar en horizontal» junto a las reglas de Ambient y
-  vista previa reordenada (los chips ya no se cortan).
-- **Reubicar** con coordenadas visibles y sliders X/Y (llega hasta el borde
-  de la barra de estado).
-- **Banner nuevo** en toda la app (WebP, mucho más ligero).
-- **Página web renovada**: pestañas, video de fondo, fuentes propias y
-  contadores de visitas y descargas.
+### Highlights
+- **Welcome video**: on first install a centered popup appears with the animated
+  aurora, "Welcome to Aurora Ring" and soft music — it plays **once and the
+  window closes by itself**; a "Start the guided tour" button jumps straight
+  to the tour. It's also replayable from About.
+- **Percentage on top**: battery % above the ring with a split arc and a number
+  that rolls into place (optional) + a slider to move it horizontally.
+- **New icon sets**: Sets 3-6 (81 icons + a button kit for the hub).
+- **About Aurora Ring** with the EMJ Apps identity and a collapsible version
+  series (with the features of each version).
+- **Clearer settings**: unified "Adapt to background" (Fixed · Smooth · Off),
+  "Hide in landscape" next to the Ambient rules and a reordered preview
+  (chips no longer get cut off).
+- **Reposition** with visible coordinates and X/Y sliders (reaches the edge of
+  the status bar).
+- **New banner** across the app (WebP, much lighter).
+- **Renovated website**: tabs, background video, self-hosted fonts and
+  visit/download counters.
 
-### Corregido
-- La burbuja de mensajes sigue siendo **clickeable con los gestos del ring
-  desactivados** (el ring sigue pasando los toques a la app).
-- Los presets ya no apagan el porcentaje.
-- El % ya no se sale de la pantalla al girar el móvil.
-- La vista previa ya no desborda en Xiaomi/MIUI.
+### Fixed
+- The message bubble stays **tappable with ring gestures turned off** (the
+  ring still passes touches to the app below).
+- Presets no longer switch the battery % off.
+- The % no longer overflows the screen when rotating the phone.
+- The preview no longer overflows on Xiaomi/MIUI.
 
-### Privacidad
-Sin permiso de Internet, sin analítica, sin cuentas. El clima sigue siendo la
-única función con red y es opcional. Todo local.
+### Privacy
+No Internet permission, no analytics, no accounts. Weather remains the only
+network feature and it's optional. Everything is local.
 
 ## v0.3.0-beta · *First light over the horizon* — 2026-12-16
-El segundo verso de la serie. 🌅 Ahora Aurora Ring.
+The second verse of the series. 🌅 Now Aurora Ring.
 
-### Novedades principales
-- **Nueva identidad**: la app se llama **Aurora Ring** (banner panorámico del
-  amanecer sin recorte sobre negro, icono nuevo y frase «Inspired by iPhone ·
-  Designed for Android»). El `applicationId` no cambia: actualiza sin perder
-  tus ajustes.
-- **Configuración rediseñada**: buscador de ajustes, **vista previa en vivo**
-  del ring (con simulación de carga y batería baja), interruptores modernos,
-  secciones reordenadas (Personalizar, Comportamiento, De un vistazo, Permisos,
-  Posición y control, Información) y tarjetas con el color de tu tema.
-- **De un vistazo** (nuevo): destellos breves en el centro del ring — hora y
-  alarma cada 15 min–2 h, **clima** con Open-Meteo (solo si lo activas: pide
-  Internet y ubicación solo para eso), momentos especiales (cargador, 100%,
-  batería ≤20%) y **temporizador** visible (1/5/10/15 min).
-- **Animaciones**: 8 estilos (Folding, Suave, Círculo, Rebote, **Giro,
-  Desliza, Onda, Pop**), 4 velocidades (Rápida, Normal, Lenta y **Súper
-  lenta**) e interruptores maestro y de animación de carga.
-- **Adaptación al fondo**: el ring oscurece sus colores sobre apps claras
-  (solo mide el brillo tras el ring, sin guardar capturas).
-- **Carga más sutil**: glow azul suave y destello al completar la vuelta.
-- **Inglés completo en la app**: selector **Sistema / Español / English** en
-  Información, aplicado al instante (la web ya lo era).
-- **Widgets renovados** (fondo degradado, halo y píldoras nuevas).
-- **QA en Pixel y Xiaomi (MIUI 14)** con arreglos: salto de scroll en los
-  ajustes, estado «Ring: activo», muestreo adaptativo reforzado y un crash en
-  bucle de la detección de apps (heredado) corregido.
+### Highlights
+- **New identity**: the app is now **Aurora Ring** (panoramic dawn banner
+  uncropped on black, new icon and the phrase «Inspired by iPhone ·
+  Designed for Android»). The `applicationId` doesn't change: update without
+  losing your settings.
+- **Redesigned settings**: settings search, **live preview** of the ring (with
+  charging and low-battery simulations), modern switches, reordered sections
+  (Customize, Behavior, At a glance, Permissions, Position & control,
+  Information) and cards tinted with your theme color.
+- **At a glance** (new): brief flashes in the ring center — clock and alarm
+  every 15 min–2 h, **weather** with Open-Meteo (only if you enable it: it
+  asks for internet and location just for that), special moments (charger,
+  100%, battery ≤20%) and a visible **timer** (1/5/10/15 min).
+- **Animations**: 8 styles (Folding, Soft, Circle, Bounce, **Spin, Slide,
+  Wave, Pop**), 4 speeds (Fast, Normal, Slow and **Super slow**) plus master
+  and charging-animation switches.
+- **Background adaptation**: the ring darkens its colors over light apps
+  (it only measures the brightness behind the ring, no screenshots saved).
+- **Softer charging**: blue glow and a flash when the lap completes.
+- **Full English in the app**: **System / Español / English** selector in
+  Information, applied instantly (the site already was).
+- **Refreshed widgets** (gradient background, halo and new pills).
+- **QA on Pixel and Xiaomi (MIUI 14)** with fixes: settings scroll jumping,
+  stuck "Ring: active" status, reinforced adaptive sampling and a looped crash
+  in app detection (inherited) resolved.
 
-### Privacidad
-Sin Internet por defecto, sin analítica, sin cuentas. El clima es la única
-función con red y es **opcional** (Open-Meteo, sin clave; ubicación solo si
-lo activas). No se leen contenidos de notificaciones: solo el paquete emisor
-(para su ícono). Todo local.
+### Privacy
+Offline by default, no analytics, no accounts. Weather is the only network
+feature and it's **optional** (Open-Meteo, keyless; location only if you enable
+it). Notification contents are never read: only the sender package (for its
+icon). Everything local.
 
-### Conocido en esta beta
-- MIUI puede resetear "Dibujar sobre otras apps" y desvincular la accesibilidad
-  tras instalar/actualizar: si el ring no aparece o no se adapta al fondo,
-  reactívalo en Ajustes → Accesibilidad (la app lo avisa en Permisos).
-- El % de batería, el horario "No molestar" y el clima vienen **apagados** a propósito.
-- Requiere Android 12+ (API 31).
+### Known in this beta
+- MIUI may reset "Draw over other apps" and unbind accessibility after
+  install/update: if the ring doesn't show or adapt, re-enable it in
+  Settings → Accessibility (the app warns you in Permissions).
+- Battery %, the "Do not disturb" schedule and weather are **off** on purpose.
+- Requires Android 12+ (API 31).
 
 ## v0.2.0-beta · *Lights dancing in the sky* — 2026-12-15
-Primera beta pública. 🌅
+First public beta. 🌅
 
-### Novedades principales
-- **Ring de estado** en la esquina de la pantalla: batería (arco con color por
-  nivel), señal, red (Wi‑Fi/4G/5G), música sonando e ícono de la app que notifica.
-- **10 temas + combinaciones aleatorias** 🎲 y **Escenas** guardadas con nombre.
-- **Gestos opcionales en el ring**: tocar = configuración · mantener = acciones
-  rápidas (▶/⏸ y linterna). Modo "decorativo" si no quieres gestos.
-- **% de batería** opcional dentro del ring.
-- **Horario "No molestar"** para ocultar el ring automáticamente.
-- **Ocultado por apps** (p. ej. bancos) con animación y sin dejar rastro de ventana.
-- **Animación de entrada** configurable (4 estilos × 3 velocidades).
-- **Tile de Ajustes rápidos**: un toque muestra/oculta el ring.
-- **3 widgets** para el escritorio: ring en miniatura (tema/escenas), interruptor
-  y acciones rápidas (media/linterna).
-- **Zona segura**: el ring nunca tapa la barra de estado ni el hueco de cámara.
-- **Feedback háptico** configurable.
-- Pantalla **"Acerca de"** con la serie poética de versiones.
+### Highlights
+- **Status ring** in the corner of the screen: battery (arc with per-level
+  color), signal, network (Wi‑Fi/4G/5G), playing music and the notifying app icon.
+- **10 themes + random combinations** 🎲 and named **Scenes**.
+- **Optional ring gestures**: tap = settings · long-press = quick actions
+  (▶/⏸ and torch). "Decorative" mode if you don't want gestures.
+- **Optional battery %** inside the ring.
+- **"Do not disturb" schedule** to hide the ring automatically.
+- **Per-app hiding** (e.g. banking) with animation and no window trace.
+- **Configurable entry animation** (4 styles × 3 speeds).
+- **Quick Settings tile**: one tap shows/hides the ring.
+- **3 home-screen widgets**: mini ring (theme/scenes), switch and quick
+  actions (media/torch).
+- **Safe zone**: the ring never covers the status bar or the camera cutout.
+- **Configurable haptic feedback**.
+- **"About" screen** with the poetic version series.
 
-### Privacidad
-Sin permiso de Internet, sin analítica, sin cuentas. No se leen contenidos de
-notificaciones: solo el paquete emisor (para su ícono). Todo local.
+### Privacy
+No Internet permission, no analytics, no accounts. Notification contents are
+never read: only the sender package (for its icon). Everything local.
 
-### Conocido en esta beta
-- MIUI puede resetear "Dibujar sobre otras apps" al reiniciar/actualizar.
-- Requiere Android 12+ (API 31).
+### Known in this beta
+- MIUI may reset "Draw over other apps" on reboot/update.
+- Requires Android 12+ (API 31).
 
 ## v0.1.0 · *Lights dancing in the sky*
-Primera versión interna (ring base, temas, apps ocultas, animaciones).
+First internal version (base ring, themes, app hiding, animations).

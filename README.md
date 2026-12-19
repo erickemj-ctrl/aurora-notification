@@ -1,110 +1,112 @@
 # Aurora Ring
 
+> 🇬🇧 English | [Español](README.es.md)
+
 **Inspired by iPhone · Designed for Android**
 
-**Ring de estado para Android: batería, señal, música, notificaciones y
-vistazos útiles, en un anillo.** Uso personal, código abierto (Apache-2.0).
+**An elegant status ring for Android: battery, signal, music, notifications and
+useful at-a-glance info, in one ring.** Personal use, open source (Apache-2.0).
 
-El ring es un overlay permanente que se dibuja sobre las apps, en la esquina
-superior derecha, con:
+The ring is a permanent overlay drawn on top of your apps, in the top-right
+corner, featuring:
 
-- **Arco de batería** (241,6°, como la referencia) con color semántico por nivel
-  y **animación de carga** azul (pulso, segmento viajero y destello por vuelta).
-- **4 puntos de señal móvil** en la abertura inferior (cuántos se encienden = intensidad).
-- **Centro contextual** con animación de transformación (crossfade + escala):
-  1. **Icono de la app** que notifica (~4 s), p. ej. WhatsApp.
-  2. **Rayo** mientras carga.
-  3. **Nota musical** mientras hay reproducción activa.
-  4. **Wi‑Fi / 4G / 5G** según la conectividad (estado por defecto).
-- **De un vistazo**: destellos de hora/alarma, clima (opcional), momentos
-  especiales (cargador, 100%, batería baja) y temporizador en el centro.
-- **8 animaciones** de entrada/salida y 4 velocidades (hasta súper lenta),
-  10 temas + combinaciones aleatorias, Escenas con nombre, gestos opcionales,
-  horario "No molestar", ocultado por apps, tile de Ajustes rápidos y 3 widgets.
-- **Se adapta al fondo**: oscurece sus colores sobre apps claras.
-- **Español e inglés** en toda la app (selector en Información).
+- **Battery arc** (241.6°, like the reference) with semantic color by level and
+  a blue **charging animation** (pulse, traveling segment and a flash each lap).
+- **4 mobile-signal dots** in the bottom opening (how many light up = strength).
+- **Contextual center** with a transform animation (crossfade + scale):
+  1. **Icon of the app** that notified (~4 s), e.g. WhatsApp.
+  2. **Lightning bolt** while charging.
+  3. **Music note** while media is playing.
+  4. **Wi‑Fi / 4G / 5G** depending on connectivity (the default state).
+- **At a glance**: clock/alarm flashes, weather (optional), special moments
+  (charger, 100%, low battery) and a countdown timer in the center.
+- **8 entry/exit animations** and 4 speeds (up to super slow), 10 themes +
+  random combinations, named Scenes, optional gestures, a "Do not disturb"
+  schedule, per-app hiding, a Quick Settings tile and 3 widgets.
+- **Adapts to the background**: it darkens its colors over light apps.
+- **Spanish and English** throughout the app (selector in Information).
 
 🌐 **Web:** https://erickemj-ctrl.github.io/aurora-notification/
 
-## Requisitos
+## Requirements
 
-- Android 12 (API 31) o superior.
-- Probado en: Pixel 7 Pro y Xiaomi Redmi Note 9 Pro (Android 12, MIUI 14).
+- Android 12 (API 31) or newer.
+- Tested on: Pixel 7 Pro and Xiaomi Redmi Note 9 Pro (Android 12, MIUI 14).
 
-## Permisos y por qué
+## Permissions and why
 
-| Permiso | Para qué |
+| Permission | What it's for |
 |---|---|
-| `SYSTEM_ALERT_WINDOW` | Dibujar el ring sobre otras apps |
-| `FOREGROUND_SERVICE` + `SPECIAL_USE` | Mantener el ring vivo en segundo plano |
-| `POST_NOTIFICATIONS` | Notificación silenciosa del servicio |
-| `READ_PHONE_STATE` / `READ_BASIC_PHONE_STATE` | Intensidad de señal y tipo de red (4G/5G) |
-| `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Detectar Wi‑Fi vs datos móviles |
-| Acceso a notificaciones | Detectar qué app notifica para mostrar **solo su icono** |
-| Accesibilidad | Saber qué app está en primer plano (ocultado) y medir el brillo tras el ring (adaptación). No lee contenido (`canRetrieveWindowContent=false`) |
-| `RECEIVE_BOOT_COMPLETED` | Reanudar el ring tras reiniciar el teléfono |
-| `CAMERA` (opcional) | Linterna del panel de acciones rápidas |
-| `INTERNET` + ubicación (opcional) | Solo si activas el clima (`De un vistazo`); el resto de la app funciona offline |
+| `SYSTEM_ALERT_WINDOW` | Draw the ring over other apps |
+| `FOREGROUND_SERVICE` + `SPECIAL_USE` | Keep the ring alive in the background |
+| `POST_NOTIFICATIONS` | Silent service notification |
+| `READ_PHONE_STATE` / `READ_BASIC_PHONE_STATE` | Signal strength and network type (4G/5G) |
+| `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Detect Wi‑Fi vs mobile data |
+| Notification access | Detect which app notified to show **only its icon** |
+| Accessibility | Know which app is in the foreground (hiding) and measure the brightness behind the ring (adaptation). It never reads content (`canRetrieveWindowContent=false`) |
+| `RECEIVE_BOOT_COMPLETED` | Resume the ring after a phone reboot |
+| `CAMERA` (optional) | Torch in the quick-actions panel |
+| `INTERNET` + location (optional) | Only if you enable weather (`At a glance`); the rest of the app works offline |
 
-## Privacidad
+## Privacy
 
-- **Sin Internet por defecto**: la app funciona offline. Solo el clima opcional
-  usa red (Open-Meteo, sin clave) y ubicación, únicamente si lo activas.
-- El contenido de las notificaciones (título, cuerpo) **nunca se lee, no se guarda
-  y no sale del proceso**: solo se usa el nombre de paquete para dibujar su icono.
-- La captura para medir el brillo del fondo se procesa en memoria y se destruye
-  al instante; no se guarda ni se envía.
-- Los ajustes se guardan en SharedPreferences privadas de la app.
-- Sin analítica, sin cuentas, sin rastreo.
+- **Offline by default**: the app works without internet. Only the optional
+  weather uses the network (Open-Meteo, keyless) and location, only if you turn it on.
+- Notification content (title, body) is **never read, never stored and never
+  leaves the process**: only the package name is used to draw its icon.
+- The screenshot taken to measure background brightness is processed in memory
+  and destroyed instantly; it's never saved or sent.
+- Settings are stored in the app's private SharedPreferences.
+- No analytics, no accounts, no tracking.
 
-## Notas para MIUI / Xiaomi
+## Notes for MIUI / Xiaomi
 
-- Tras **instalar, actualizar o reiniciar** el teléfono, el permiso "Dibujar
-  sobre otras apps" puede resetearse; vuelve a activarlo o el ring no aparecerá.
-  La accesibilidad puede desvincularse tras actualizar: confírmala en
-  Ajustes → Accesibilidad (la sección Permisos de la app te avisa).
-- Si el acceso a notificaciones no surte efecto, cierra y vuelve a abrir la app.
-- Conviene permitir el **autoarranque** de la app. Si MIUI bloquea el arranque
-  automático tras reiniciar, basta con abrir la app y pulsar "Iniciar ring".
+- After **installing, updating or rebooting** the phone, the "Draw over other
+  apps" permission can reset; re-enable it or the ring won't appear.
+  Accessibility may unbind after an update: confirm it in
+  Settings → Accessibility (the app's Permissions section warns you).
+- If notification access doesn't take effect, close and reopen the app.
+- Allowing **autostart** is recommended. If MIUI blocks autostart after a
+  reboot, just open the app and press "Start ring".
 
-## Instalación
+## Installation
 
-**Desde la beta (recomendado para testers):** descarga el APK de la
-[release](https://github.com/erickemj-ctrl/aurora-notification/releases/latest),
-permite instalar orígenes desconocidos en tu navegador/gestor, ábrelo y sigue
-el asistente de permisos. Si vienes de la 0.2.0-beta, se actualiza conservando
-tus ajustes.
+**From the release (recommended for testers):** download the APK from the
+[latest release](https://github.com/erickemj-ctrl/aurora-notification/releases/latest),
+allow installs from unknown sources in your browser/file manager, open it and
+follow the permission wizard. If you're coming from 0.2.0-beta, it updates
+keeping your settings.
 
-**Desde el código:**
+**From source:**
 
-1. Compilar: `gradlew :app:assembleRelease` (JDK 21, Android SDK con plataforma 37).
-   La firma usa `keystore/keystore.properties` (no versionado).
-2. Instalar: `adb install -r app/build/outputs/apk/release/app-release.apk`.
-3. Abrir **Aurora Ring**, conceder los permisos y pulsar **Iniciar ring**.
+1. Build: `gradlew :app:assembleRelease` (JDK 21, Android SDK with platform 37).
+   Signing uses `keystore/keystore.properties` (not versioned).
+2. Install: `adb install -r app/build/outputs/apk/release/app-release.apk`.
+3. Open **Aurora Ring**, grant the permissions and press **Start ring**.
 
-## Estructura del proyecto
+## Project structure
 
 ```
 app/src/main/java/com/auroranotification/ring/
-├── MainActivity.kt             # Ajustes (buscador, vista previa, secciones)
-├── RingOverlayService.kt       # Servicio en primer plano + fuentes de estado
-├── RingView.kt                 # Dibujo del ring, glifos y animaciones
+├── MainActivity.kt             # Settings (search, live preview, sections)
+├── RingOverlayService.kt       # Foreground service + status sources
+├── RingView.kt                 # Ring drawing, glyphs and animations
 ├── RingTheme.kt / RingSettings.kt / RingStatus.kt / RingEvents.kt
-├── AuroraNotificationListener.kt  # Listener de notificaciones (solo paquete)
-├── ForegroundAppService.kt     # Detección de app en primer plano (accesibilidad)
-├── WeatherNow.kt               # Clima opcional (Open-Meteo)
-└── BootReceiver.kt             # Reanuda el ring tras el arranque
-docs/                           # Página web (GitHub Pages) e informes por fase
-beta/                           # Guía del tester, changelog y APK de la beta
+├── AuroraNotificationListener.kt  # Notification listener (package name only)
+├── ForegroundAppService.kt     # Foreground-app detection (accessibility)
+├── WeatherNow.kt               # Optional weather (Open-Meteo)
+└── BootReceiver.kt             # Resumes the ring after boot
+docs/                           # Website (GitHub Pages) + per-phase reports
+beta/                           # Tester guide, changelog and release notes
 ```
 
-## Créditos
+## Credits
 
-- Icono y banner: diseños del autor del proyecto.
-- Referencia visual: indicador circular de estado presentado por Apple para el
-  iPhone Duo (2026). Implementación y glifos son propios; no se usan assets de Apple.
-  Aurora Ring no está afiliado a Apple.
+- Icon and banner: designs by the project author.
+- Visual reference: the circular status indicator presented by Apple for the
+  iPhone Duo (2026). The implementation and glyphs are original; no Apple assets
+  are used. Aurora Ring is not affiliated with Apple.
 
-## Licencia
+## License
 
-Apache License 2.0 — ver `LICENSE`.
+Apache License 2.0 — see `LICENSE`.

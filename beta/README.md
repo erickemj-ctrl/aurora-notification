@@ -1,47 +1,48 @@
-# Aurora Ring — Beta `v0.3.0-beta · First light over the horizon`
+# Aurora Ring — `v0.3.1 · Colors painting the morning` (stable)
 
-¡Gracias por ser de los primeros en probar Aurora Ring! 🌌 Esta carpeta contiene todo
-lo necesario para la beta.
+Thanks for being one of the first to try Aurora Ring! 🌌 Everything you need for the release.
 
-## Contenido
-| Archivo | Qué es |
+## Contents
+| File | What it is |
 |---|---|
-| `aurora-ring-0.3.0-beta.apk` | La app (instálala en tu teléfono) |
-| `aurora-notification-0.2.0-beta.apk` | Beta anterior (histórico) |
-| `GUIA_TESTER.md` | Cómo instalarla, permisos y qué probar |
-| `CHANGELOG.md` | Qué incluye esta beta |
+| `CHANGELOG.md` | What each version includes |
+| `GUIA_TESTER.md` | How to install it, the permissions and what to test |
+| `README.md` | Folder overview and quick install |
 
-## Instalación rápida
-1. Copia el `.apk` a tu teléfono (o descárgalo desde el enlace de la beta).
-2. Ábrelo y permite **"Instalar apps desconocidas"** para tu navegador/gestor de archivos.
-   Si vienes de la 0.2.0, se actualiza conservando tus ajustes.
-3. Al abrir la app, sigue el asistente de permisos (superposición + accesibilidad + notificaciones).
-4. ¡Listo! El ring aparece en la esquina superior derecha.
+> **APKs are not stored in the repo** — download them from
+> [Releases](https://github.com/erickemj-ctrl/aurora-notification/releases/latest).
 
-> **Xiaomi/MIUI:** tras instalar o reiniciar, ve a Ajustes → Apps → Aurora Ring →
-> "Dibujar sobre otras apps" y actívalo de nuevo si el ring no aparece; y confirma
-> en Ajustes → Accesibilidad que «Aurora — detección de apps» sigue activado.
-> Conviene permitir el **autoarranque**.
+## Quick install
+1. Download the `.apk` to your phone (or grab it from the release page).
+2. Open it and allow **"Install unknown apps"** for your browser/file manager.
+   If you're coming from 0.2.0, it updates keeping your settings.
+3. On first launch, follow the permission wizard (overlay + accessibility + notifications).
+4. Done! The ring appears in the top-right corner.
 
-## Cómo construir el APK (para el desarrollador)
+> **Xiaomi/MIUI:** after installing or restarting, go to Settings → Apps → Aurora Ring →
+> "Draw over other apps" and re-enable it if the ring doesn't show; and confirm in
+> Settings → Accessibility that "Aurora — app detection" is still enabled.
+> Allowing **autostart** is recommended.
+
+## Building the APK (for the developer)
 ```bash
 ./gradlew :app:assembleRelease
-# APK en app/build/outputs/apk/release/app-release.apk
+# APK at app/build/outputs/apk/release/app-release.apk
 ```
-La firma usa `keystore/keystore.properties` (no versionado). **⚠ La clave
-`keystore/aurora-beta.jks` es irrecuperable si se pierde** (respaldo en
-`backups/keystore_respaldo/`): guárdala en un lugar seguro — sin ella no se
-pueden publicar actualizaciones de esta beta.
+Signing uses `keystore/keystore.properties` (not versioned). **⚠ The key
+`keystore/aurora-beta.jks` is unrecoverable if lost** (backup in
+`backups/keystore_respaldo/`): keep it somewhere safe — without it you cannot
+publish updates for this app.
 
-## Reportar problemas
-Escríbelos en el **grupo de Telegram de la beta**: https://t.me/+aqNAxPRv4L0wZWIx
-- Tu modelo de teléfono y versión de Android
-- Qué pasaba y qué esperabas
-- Una captura de pantalla si puedes
+## Reporting problems
+Write them in the **beta Telegram group**: https://t.me/+aqNAxPRv4L0wZWIx
+- Your phone model and Android version
+- What happened and what you expected
+- A screenshot if you can
 
-O usa **Información → Reportar un problema** dentro de la app: copia un
-diagnóstico mínimo listo para pegar.
+Or use **Information → Report a problem** inside the app: it copies a minimal
+diagnostic ready to paste.
 
-Aurora Ring **no recoge datos** ni tiene conexión a Internet por defecto
-(solo el clima opcional usa red): los reportes son lo
-único que nos ayuda a mejorar. 🙏
+Aurora Ring **collects no data** and has no internet connection by default
+(only the optional weather uses the network): your reports are the only thing
+that helps us improve. 🙏
