@@ -806,6 +806,19 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Verificado en Pixel (debug)**: página0 sin kicker/título en la UI ✓ · CTA visible ✓ · «Siguiente» oculto ✓ · VideoView `225,120 630×1120` centrado ✓ · frames distintos = reproduciendo ✓ · **`dumpsys audio`: `package:com.auroranotification.ring type:MediaPlayer → event:started`, estéreo48 kHz, `muted source:none` = ¡sonando de verdad!** ✓ · pausa/reanuda con la navegación ✓ · CTA → permisos ✓ · flag restaurada `true` ✓ · **0 crashes** · `assembleRelease` **10 MB**.
 - **Pendiente**: push + release de mañana (F89-F93 entran).
 
+### F94 — La bienvenida pasa de cuadro en línea a POPUP centrado: video una vez + auto-cierre + botón de tour (pre-release)
+
+- Feedback del usuario: «cuando termine [el video] la ventana se cierre automáticamente; el vídeo todavía se ve muy grande ocupa pantalla completa — quiero una ventana que salga en el centro con el vídeo de bienvenida y un botón debajo para empezar el tour, algo como un popup».
+- **Diseño** (`OnboardingActivity`, reemplaza al cuadro en línea de F92): nuevo **`Dialog` centrado** con fondo atenuado (0,65), esquinas redondeadas26dp y borde sutil — **no es pantalla completa**: el video mide **260dp (681px)** dentro de la ventana emergente.
+  - **`isLooping = false`** → el video se reproduce **UNA vez** (con su música, sin silenciar) y **`onCompletion` → `dismissWelcome()` → la ventana se cierra sola**, revelando la página de bienvenida (kicker + título, restaurados en F94 porque el popup es transitorio).
+  - **Botón «Iniciar visita guiada» debajo del video** → cierra el popup y **salta al tour** (página de permisos).
+  - **Back o toque fuera** → solo cierra (sin saltar: queda la página de bienvenida con su propio CTA y «Saltar»).
+  - **Sin trampas**: `onError` → cierra solo · `onPause` → pausa y `onResume` reanuda si sigue abierto · `onDestroy` → dismiss (sin fugas de ventana al girar) · `stopPlayback` en `onDismiss` (libera decodificador).
+  - Página0 ya **no lleva video** (lo tiene el popup): kicker + título + CTA + textos; el `btnNext` sigue oculto ahí (manda el CTA).
+  - Claves reutilizadas: `ob_start_tour` (botón), `ob_welcome_hi` (kicker). Eliminados los campos `welcomeFallback`/`videoReady` y `updateWelcomeVideo` de F90-F93.
+- **Verificado en Pixel (debug, primera instalación simulada)**: popup con **VideoView `681×1212` centrado en x=540** (pantalla1080) ✓ · reproduciendo ✓ · **`dumpsys audio`: nuestro `MediaPlayer event:started`** (música) ✓ · **auto-cierre a los ~13 s** → sin VideoView + página0 con kicker y título ✓ · reabierto → **tap en el botón → tour de permisos**, popup fuera ✓ · «Saltar» → flag restaurada `true` ✓ · **0 crashes** · ventanas en estado estable =2 (ring overlay + activity — el «3» del test era el stack Onboarding+MainActivity transitorio, sin fuga) · `assembleRelease` **10 MB**.
+- **Pendiente**: push + release de mañana (F89-F94 entran).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
