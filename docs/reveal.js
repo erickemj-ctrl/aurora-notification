@@ -1,33 +1,28 @@
-/* F20 — Revelado suave al hacer scroll.
- * Añade .reveal a tarjetas/pasos/capturas/títulos y .in al entrar en pantalla;
- * al terminar la transición se retiran las clases (para que los hover de las
- * tarjetas vuelvan a responder al instante). Sin JS o con reduced-motion,
- * todo es visible desde el principio.
+/* Aurora Ring — revelado suave al hacer scroll (mejora progresiva).
+ *
+ * Solo actúa si hay JS + IntersectionObserver + sin prefers-reduced-motion:
+ * en ese caso añade .js-reveal al <html> (la CSS SOLO oculta bajo esa clase,
+ * así que sin JS todo es visible desde el principio). Los elementos .reveal
+ * ya vienen marcados en el HTML; al entrar en pantalla se les pone
+ * .is-revealed y se deja de observar (one-shot).
  */
 (function () {
   "use strict";
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!("IntersectionObserver" in window)) return;
 
-  var els = document.querySelectorAll(".card, .step, .shots figure, .privacy-list li, .section h2, .section-sub, .live-stage, .miui-note");
-  els.forEach(function (el) { el.classList.add("reveal"); });
+  var els = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+  if (!els.length) return;
 
-  if (!("IntersectionObserver" in window)) {
-    els.forEach(function (el) { el.classList.add("in"); });
-    return;
-  }
+  document.documentElement.classList.add("js-reveal");
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
       if (!en.isIntersecting) return;
-      var el = en.target;
-      el.classList.add("in");
-      io.unobserve(el);
-      el.addEventListener("transitionend", function handler() {
-        el.classList.remove("reveal", "in");
-        el.removeEventListener("transitionend", handler);
-      });
+      en.target.classList.add("is-revealed");
+      io.unobserve(en.target);          // one-shot: hover al instante después
     });
-  }, { threshold: 0.12 });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0 });
 
   els.forEach(function (el) { io.observe(el); });
 })();

@@ -1,4 +1,4 @@
-/* Aurora Notification — ring animado en vivo para la landing.
+/* Aurora Notification — ÚNICO ring interactivo de la landing.
  *
  * COPIA FIEL del RingView de la app (misma geometría y mismas fórmulas de
  * animación por estilo):
@@ -7,18 +7,21 @@
  *     (en el hueco inferior), radio 4.375% del diámetro.
  *   - Glifo Wi‑Fi: caja de diseño 64 unidades, arcos de 90° desde -135°.
  *   - "appear" con DecelerateInterpolator (1-(1-t)^2), como en Android.
- * Aquí la duración se alarga (suavidad) y los estilos se encadenan en bucle.
  *
- * Dibuja en todos los lienzos "aurora-ring" presentes en la página (el del
- * hero y el del mockup de móvil), sincronizados: mismo estilo, mismo tema.
+ * Mejoras de la landing premium:
+ *   - Nitidez: bitmap a devicePixelRatio (máx.2) vía ResizeObserver.
+ *   - Rendimiento: se pausa con IntersectionObserver (fuera de pantalla),
+ *     con visibilitychange (pestaña oculta) y con prefers-reduced-motion.
+ *   - Interacción: parallax suave hacia el puntero + toque/clic para
+ *     avanzar de animación (los botones siguen siendo el control a11y).
  */
 (function () {
   "use strict";
 
-  /* --- Liénzos destino (hero + mockup de móvil) --- */
+  /* --- Liénzos destino (.aurora-ring) --- */
   var targets = [];
   Array.prototype.forEach.call(document.querySelectorAll("canvas.aurora-ring"), function (cv) {
-    if (cv.getContext) targets.push({ cv: cv, ctx: cv.getContext("2d"), size: cv.width });
+    if (cv.getContext) targets.push({ cv: cv, ctx: cv.getContext("2d") });
   });
   if (!targets.length) return;
   var buttons = Array.prototype.slice.call(document.querySelectorAll(".ring-controls button"));
@@ -45,12 +48,15 @@
 
   var current = 0;
   var raf = null;
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var running = false;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* Parallax: objetivo (normalizado -1..1) y valor actual (lerp) */
+  var pTarget = { x: 0, y: 0 };
+  var pCur = { x: 0, y: 0 };
 
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function decelerate(t) { return 1 - (1 - t) * (1 - t); } // DecelerateInterpolator(1.0)
-  /* Suavizado temporal extra (F19c): entrada y salida suaves, sin tirones.
-     Las fórmulas por estilo siguen siendo las literales de RingView. */
   function timeMap(t) {
     var s = t * t * (3 - 2 * t); // smoothstep
     return decelerate(s);
@@ -58,6 +64,21 @@
 
   function setActive(i) {
     buttons.forEach(function (b, j) { b.classList.toggle("active", j === i); });
+  }
+
+  /* Nitidez: bitmap = CSS × DPR (máx.2). Cambiar width/height BORRA el
+     lienzo → si no está corriendo, redibujamos el fotograma fijo. */
+  function fit() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    targets.forEach(function (t) {
+      var cssW = t.cv.clientWidth || 360;
+      var px = Math.max(1, Math.round(cssW * dpr));
+      if (t.cv.width !== px || t.cv.height !== px) {
+        t.cv.width = px;
+        t.cv.height = px;
+      }
+    });
+    if (!running) draw(STYLES[current], 1, 1);
   }
 
   /* Parámetros por estilo — fórmulas literales de RingView.onDraw */
@@ -88,7 +109,7 @@
       p.ringAlpha = Math.min(1, appear * 1.5);
       p.dotsAlpha = clamp01((p.sweepIn - 0.5) / 0.5);
       p.iconAlpha = clamp01((appear - 0.55) / 0.45);
-    } else if (style === "desliza") {     // F43: entra desde arriba (transY se aplica en drawOne, con el tamaño del lienzo)
+    } else if (style === "desliza") {     // F43: entra desde arriba (transY en drawOne, con el tamaño del lienzo)
       p.ringAlpha = Math.min(1, appear * 1.5);
       p.dotsAlpha = clamp01((appear - 0.35) / 0.5);
       p.iconAlpha = clamp01((appear - 0.45) / 0.55);
@@ -114,16 +135,15 @@
     return p;
   }
 
-  /* "desliza" necesita el tamaño del lienzo para el desplazamiento vertical */
   function drawOne(t, style, appear, globalAlpha) {
-    var SIZE = t.size;
+    var SIZE = t.cv.width;            // píxeles de dispositivo
     var C = SIZE / 2;
-    var STROKE = SIZE * 0.067;               // strokeRatio
-    var ARC_R = C - STROKE / 2;              // radio central del arco
-    var ARC_START = -210.8 * Math.PI / 180;  // arcStart
-    var ARC_SWEEP = 241.6 * Math.PI / 180;   // arcSweep
+    var STROKE = SIZE * 0.067;        // strokeRatio
+    var ARC_R = C - STROKE / 2;
+    var ARC_START = -210.8 * Math.PI / 180;
+    var ARC_SWEEP = 241.6 * Math.PI / 180;
     var DOT_R = SIZE * 0.04375;
-    var UNIT = SIZE / 64;                    // baseBoxPx = 64 (unidades de diseño)
+    var UNIT = SIZE / 64;
     var ctx = t.ctx;
     var p = params(style, appear);
     if (style === "desliza") p.transY = -(1 - appear) * SIZE * 0.35;
@@ -131,6 +151,8 @@
     ctx.clearRect(0, 0, SIZE, SIZE);
     ctx.save();
     ctx.globalAlpha = globalAlpha;
+    /* Parallax magnético: ≤2% del tamaño, ya suavizado (lerp) */
+    ctx.translate(pCur.x * SIZE * 0.02, pCur.y * SIZE * 0.02);
     ctx.translate(C, C);
     ctx.scale(p.scale, p.scale);
     if (p.rotation) ctx.rotate(p.rotation);
@@ -139,7 +161,6 @@
     ctx.lineCap = "round";
 
     if (p.seed) {
-      // Semilla en el punto de inicio del arco (color dotOn del tema)
       ctx.beginPath();
       ctx.arc(C + ARC_R * Math.cos(ARC_START), C + ARC_R * Math.sin(ARC_START), STROKE * 0.6, 0, Math.PI * 2);
       ctx.fillStyle = "rgb(" + THEME.rgb + ")";
@@ -148,7 +169,7 @@
       return;
     }
 
-    // 1. Pista de batería (solo el barrido del arco, con su alfa)
+    // 1. Pista de batería
     ctx.beginPath();
     ctx.arc(C, C, ARC_R, ARC_START, ARC_START + ARC_SWEEP * p.sweepIn);
     ctx.strokeStyle = "rgba(" + THEME.rgb + "," + (THEME.a / 255 * p.ringAlpha).toFixed(3) + ")";
@@ -174,7 +195,6 @@
       if (da <= 0.01) continue;
       ctx.beginPath();
       ctx.arc(C + ARC_R * Math.cos(a), C + ARC_R * Math.sin(a), DOT_R, 0, Math.PI * 2);
-      // i<3 encendidos (dotOn) · el 4º apagado (dotOff, con su alfa)
       ctx.fillStyle = i < 3
         ? "rgba(" + THEME.rgb + "," + da.toFixed(3) + ")"
         : "rgba(" + THEME.rgb + "," + (THEME.a / 255 * da).toFixed(3) + ")";
@@ -214,10 +234,13 @@
   }
 
   function draw(style, appear, globalAlpha) {
+    /* Lerp del parallax (0.08 ≈ suave,60 y144 Hz dan el mismo resultado) */
+    pCur.x += (pTarget.x - pCur.x) * 0.08;
+    pCur.y += (pTarget.y - pCur.y) * 0.08;
     targets.forEach(function (t) { drawOne(t, style, appear, globalAlpha); });
   }
 
-  /* Secuencia suave (F19c): entra lento y fluido → descansa → se desvanece con calma → siguiente */
+  /* Secuencia suave: entra lento → descansa → se desvanece → siguiente */
   var DUR = 3600, HOLD = 2500, FADE = 850;
   function play(index) {
     current = index;
@@ -227,6 +250,7 @@
     var start = null;
 
     function step(ts) {
+      if (!running) return;
       if (start === null) start = ts;
       var el = ts - start;
       if (el < DUR) {
@@ -237,7 +261,7 @@
         raf = requestAnimationFrame(step);
       } else if (el < DUR + HOLD + FADE) {
         var fp = (el - DUR - HOLD) / FADE;
-        var fade = 1 - fp * fp * (3 - 2 * fp); // desvanecido con smoothstep
+        var fade = 1 - fp * fp * (3 - 2 * fp);
         draw(style, 1, fade);
         raf = requestAnimationFrame(step);
       } else {
@@ -247,12 +271,65 @@
     raf = requestAnimationFrame(step);
   }
 
-  buttons.forEach(function (b, i) {
-    b.addEventListener("click", function () { play(i); });
+  function start() {
+    if (running || reduced.matches || document.hidden) return;
+    running = true;
+    play(current);
+  }
+  function stop() {
+    if (!running) return;
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    draw(STYLES[current], 1, 1);   // fotograma fijo tras pausar
+  }
+
+  /* Pausa cuando nadie lo mira (fuera de pantalla / pestaña oculta / RM) */
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { e.isIntersecting ? start() : stop(); });
+    }, { rootMargin: "100px", threshold: 0.15 });
+    io.observe(targets[0].cv);
+  }
+  document.addEventListener("visibilitychange", function () {
+    document.hidden ? stop() : start();
+  });
+  if (reduced.addEventListener) reduced.addEventListener("change", function () {
+    reduced.matches ? stop() : start();
   });
 
-  /* Selector de temas: cambia los colores y repite la animación actual.
-     F20: botón "▶ Ver los temas" = escaparate automático (los 10 temas). */
+  /* Nitidez en resize (ResizeObserver dispara también al mostrar el panel) */
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(function () { fit(); }).observe(targets[0].cv);
+  } else {
+    window.addEventListener("resize", fit);
+  }
+
+  /* --- Interacción --- */
+  // Parallax magnético hacia el puntero (el toque también lo mueve un poco)
+  function setPointer(e) {
+    var r = targets[0].cv.getBoundingClientRect();
+    pTarget.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    pTarget.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+  }
+  targets.forEach(function (t) {
+    t.cv.addEventListener("pointermove", setPointer);
+    t.cv.addEventListener("pointerleave", function () { pTarget.x = 0; pTarget.y = 0; });
+    /* Tocar/clic = avanzar de animación */
+    t.cv.addEventListener("click", function () {
+      var next = (current + 1) % STYLES.length;
+      if (running) { play(next); }
+      else { current = next; setActive(next); draw(STYLES[next], 1, 1); }
+    });
+  });
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener("click", function () {
+      if (running) { play(i); }
+      else { current = i; setActive(i); draw(STYLES[i], 1, 1); }
+    });
+  });
+
+  /* Selector de temas: cambia los colores y repite la animación actual. */
   var themeButtons = Array.prototype.slice.call(
     document.querySelectorAll(".ring-themes button[data-theme]")
   );
@@ -272,10 +349,9 @@
     var btn = document.querySelector('.ring-themes button[data-theme="' + name + '"]');
     if (btn) accent = getComputedStyle(btn).getPropertyValue("--accent").trim();
     targets.forEach(function (tg) {
-      if (accent) tg.cv.style.filter = "drop-shadow(0 0 26px " + accent + "73)";
+      if (accent) tg.cv.style.filter = "drop-shadow(0 0 30px " + accent + "66)";
     });
-    if (reduced) { draw(STYLES[current], 1, 1); }
-    else { play(current); }
+    if (!running) draw(STYLES[current], 1, 1);
   }
 
   function stopThemePlay() {
@@ -307,10 +383,12 @@
     });
   }
 
-  if (reduced) {
-    setActive(0);
+  /* Arranque */
+  fit();
+  setActive(0);
+  if (reduced.matches) {
     draw("folding", 1, 1);
   } else {
-    play(0);
+    start();
   }
 })();
