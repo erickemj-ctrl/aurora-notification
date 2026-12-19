@@ -370,6 +370,18 @@ class MainActivity : Activity() {
                 ).apply { bottomMargin = dp(10) }
             )
         }
+        // F82: crédito discreto al final del menú principal de configuración
+        // (dentro de hubWrap: visible solo en el hub, no en los submenús)
+        hubWrap!!.addView(TextView(this).apply {
+            text = getString(R.string.footer_designed)
+            textSize = 11f
+            setTextColor(RingTheme.TEXT_SECONDARY)
+            alpha = 0.75f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(24), dp(8), dp(20))
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
         content.addView(hubWrap)
 
         // SECCIÓN: Personalizar (F36: Apariencia + Animación + Escenas en una tarjeta)

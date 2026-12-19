@@ -39,7 +39,8 @@ class AboutActivity : Activity() {
             )
         })
         root.addView(TextView(this).apply {
-            text = getString(R.string.app_name)
+            // F82: el encabezado de la sección es «About Aurora Ring»
+            text = getString(R.string.about_title)
             textSize = 24f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -53,9 +54,9 @@ class AboutActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(2))
         })
-        // F38: frase de identidad bajo la versión
+        // F38: frase de identidad bajo la versión — F82: eslogan del About
         root.addView(TextView(this).apply {
-            text = getString(R.string.app_tagline)
+            text = getString(R.string.about_slogan)
             textSize = 11f
             setTextColor(RingTheme.TEXT_SECONDARY)
             alpha = 0.75f
@@ -81,6 +82,61 @@ class AboutActivity : Activity() {
             setPadding(dp(16), dp(8), dp(16), dp(32))
         }
 
+        // F82: contenido nuevo del About (EMJ Apps) — primero la identidad
+        content.addView(card(getString(R.string.about_desc_title)) {
+            it.addView(body(getString(R.string.about_desc_body)))
+        })
+        // F82: logo original de EMJ Apps (sin redibujar, proporción intacta,
+        // FIT_CENTER con espacio alrededor) + crédito de creación
+        content.addView(card(getString(R.string.about_dev_title)) {
+            it.addView(ImageView(this@AboutActivity).apply {
+                setImageResource(R.drawable.emj_apps_logo)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = getString(R.string.about_logo_desc)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(150)
+                ).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            })
+            it.addView(body(getString(R.string.about_dev_body)).apply {
+                setPadding(0, dp(14), 0, 0)
+            })
+        })
+        content.addView(card(getString(R.string.about_tools_title)) {
+            fun sub(t: String) = TextView(this@AboutActivity).apply {
+                text = t
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                setPadding(0, dp(8), 0, dp(2))
+            }
+            it.addView(sub(getString(R.string.about_tools_chatgpt)))
+            it.addView(body(getString(R.string.about_tools_chatgpt_body)))
+            it.addView(sub(getString(R.string.about_tools_opencode)))
+            it.addView(body(getString(R.string.about_tools_opencode_body)))
+            it.addView(body(getString(R.string.about_tools_note)).apply {
+                setPadding(0, dp(10), 0, 0)
+                alpha = 0.85f
+            })
+        })
+        content.addView(card(getString(R.string.about_thanks_title)) {
+            it.addView(body(getString(R.string.about_thanks_body)))
+            it.addView(TextView(this@AboutActivity).apply {
+                text = getString(R.string.about_thanks_sign)
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(UiAccent.get(this@AboutActivity))
+                gravity = Gravity.CENTER
+                setPadding(0, dp(14), 0, dp(2))
+            })
+            it.addView(TextView(this@AboutActivity).apply {
+                text = getString(R.string.about_thanks_slogan)
+                textSize = 11f
+                setTypeface(typeface, Typeface.ITALIC)
+                setTextColor(RingTheme.TEXT_SECONDARY)
+                gravity = Gravity.CENTER
+            })
+        })
+        // F16: secciones informativas existentes (se conservan intactas)
         content.addView(card(getString(R.string.about_series_title)) {
             it.addView(body(getString(R.string.about_series_body, getString(R.string.app_name))))
         })

@@ -50,7 +50,7 @@
     <string name="auto_start">Automatic ring start</string>
     <string name="auto_start_desc">If the ring is not active, it starts by itself when you open the app or reboot the phone</string>
     <string name="btn_preview_anim">Preview animation</string>
-    <string name="about_title">About</string>
+    <string name="about_title">About Aurora Ring</string>
     <string name="reubicar_title">Relocate ring</string>
     <string name="reubicar_device">Device: %1$s</string>
     <string name="reubicar_device_generic">Device: %1$s (generic mockup)</string>
@@ -215,6 +215,24 @@
     <string name="about_privacy_body">· The app has NO INTERNET permission: it cannot send or receive data.\n· Notification content is never read or stored; only the package name is used to draw its icon.\n· App detection (accessibility) only watches which app is in the foreground; it never reads screen content.\n· Settings live only on your phone.</string>
     <string name="about_license_title">License</string>
     <string name="about_license_body">Apache License 2.0 — you can use, modify and share the app while respecting the license (see the LICENSE file of the project).\n\n%1$s · Aurora suite · Made with care.</string>
+    <!-- F82: About Aurora Ring section (EMJ Apps) -->
+    <string name="about_slogan">A little innovation, a lot of imagination.</string>
+    <string name="about_desc_title">Aurora Ring</string>
+    <string name="about_desc_body">Aurora Ring is an independent Android project designed to bring useful information and everyday activity into a clean, minimal experience.\n\nIt brings selected information — such as battery status, Wi‑Fi, notifications, and music activity — into a distinctive status bar experience.</string>
+    <string name="about_dev_title">Created by EMJ Apps</string>
+    <string name="about_dev_body">Aurora Ring is an independent project conceived, directed, and developed under EMJ Apps — the personal developer identity behind this project and other original ideas.</string>
+    <string name="about_tools_title">AI Tools &amp; Acknowledgments</string>
+    <string name="about_tools_chatgpt">ChatGPT by OpenAI</string>
+    <string name="about_tools_chatgpt_body">Used for planning, brainstorming, technical guidance, architecture discussions, and development assistance.</string>
+    <string name="about_tools_opencode">OpenCode</string>
+    <string name="about_tools_opencode_body">Used for AI-assisted coding, implementation support, and software development workflows.</string>
+    <string name="about_tools_note">These tools supported the development process. The original concept, creative direction, project decisions, and final responsibility remain with the creator behind EMJ Apps.</string>
+    <string name="about_thanks_title">Thank You</string>
+    <string name="about_thanks_body">Thank you for trying Aurora Ring and supporting independent development. Your feedback and suggestions help make the project better.</string>
+    <string name="about_thanks_sign">EMJ Apps</string>
+    <string name="about_thanks_slogan">Ideas that become applications.</string>
+    <string name="about_logo_desc">EMJ Apps logo</string>
+    <string name="footer_designed">Designed by EMJ Apps</string>
     <string name="ob_skip">Skip</string>
     <string name="ob_back">Back</string>
     <string name="ob_next">Next</string>
