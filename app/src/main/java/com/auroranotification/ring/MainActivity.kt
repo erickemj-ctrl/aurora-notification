@@ -277,12 +277,14 @@ class MainActivity : Activity() {
                 }
                 simButtons.add(btn)
                 previewSimButtons.add(btn)
+                // F83: celdas iguales (weight=1) — en pantallas estrechas o
+                // con fuente grande las filas WRAP_CONTENT se desbordaban
                 simRow.addView(btn, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                 ).apply { if (idx > 0) marginStart = dp(8) })
             }
             simButtons.forEachIndexed { i, b -> styleChip(b, i == 0) }
-            card.addView(simRow.apply { setPadding(0, dp(6), 0, 0) })
+            card.addView(simRow.apply { setPadding(0, dp(10), 0, 0) })
             card.addView(Button(this).apply {
                 text = getString(R.string.preview_replay_anim)
                 textSize = 12f
@@ -306,17 +308,18 @@ class MainActivity : Activity() {
             val chipRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
-                setPadding(0, dp(8), 0, 0)
+                setPadding(0, dp(10), 0, 0)
             }
             chipDefs.forEachIndexed { i, def ->
                 val b = Button(this@MainActivity).apply {
                     text = def.text
                     textSize = 9.5f
                     isSingleLine = true
+                    ellipsize = android.text.TextUtils.TruncateAt.END   // F83
                     minWidth = 0
                     minHeight = 0
                     minimumHeight = 0
-                    setPadding(dp(6), dp(6), dp(6), dp(6))
+                    setPadding(dp(5), dp(6), dp(5), dp(6))
                 }
                 b.setOnClickListener { def.action() }
                 previewChips.add(b to def.selected)
@@ -674,15 +677,8 @@ class MainActivity : Activity() {
                 refreshPreview()
                 hapticIfEnabled()
             })
-            // F31: adaptar los colores del ring al fondo (claro/oscuro)
-            card.addView(toggleRow(
-                getString(R.string.adaptive_name),
-                getString(R.string.adaptive_desc),
-                { RingSettings.adaptiveBackground(this) }
-            ) { on ->
-                RingSettings.setAdaptiveBackground(this, on)
-                RingEvents.onSettingsChanged?.invoke()   // F78: aplica al instante
-            })
+            // F83: «Adaptar al fondo» (F31) eliminado — Aurora Ambient es el
+            // único sistema de adaptación (choquaban entre sí)
             // F79: menú de Aurora Ambient — el usuario elige qué usar
             card.addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1027,15 +1023,8 @@ class MainActivity : Activity() {
                 RingSettings.setUserHidden(this, !on)
                 RingEvents.onSettingsChanged?.invoke()
             })
-            // F23: ocultar la vista en modo horizontal
-            card.addView(toggleRow(
-                getString(R.string.hide_land_name),
-                getString(R.string.hide_land_desc),
-                { RingSettings.hideInLandscape(this) }
-            ) { on ->
-                RingSettings.setHideInLandscape(this, on)
-                RingEvents.onSettingsChanged?.invoke()
-            })
+            // F23/F83: «Ocultar en horizontal» se movió al menú de Aurora
+            // Ambient (es similar a «Encoger en horizontal»)
             card.addView(toggleRow(
                 getString(R.string.gestures_name),
                 getString(R.string.gestures_desc),

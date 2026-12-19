@@ -534,15 +534,8 @@ object RingSettings {
             .apply()
     }
 
-    // ---- F31: adaptar colores al fondo (claro/oscuro) ----
-    private const val KEY_ADAPTIVE_BG = "ring_adaptive_bg"
-
-    fun adaptiveBackground(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_ADAPTIVE_BG, true)
-
-    fun setAdaptiveBackground(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean(KEY_ADAPTIVE_BG, value).apply()
-    }
+    // ---- F31: adaptar colores al fondo — ELIMINADO en F83 (Aurora
+    // Ambient es el único sistema; los dos a la vez chocaban) ----
 
     // ---- F78: Aurora Ambient ----
     private const val KEY_AMBIENT = "aurora_ambient"

@@ -132,8 +132,6 @@
     <string name="pct_size_value">Tamaño: %.0f %%</string>
     <string name="pct_pos_title">Altura del porcentaje</string>
     <string name="pct_pos_value">Altura: %.0f %% (mayor = más abajo)</string>
-    <string name="adaptive_name">Adaptar al fondo</string>
-    <string name="adaptive_desc">Si el fondo tras el ring es claro (apps blancas), el ring oscurece sus colores para verse bien. Solo mide el brillo, sin guardar capturas</string>
     <string name="haptics_name">Feedback háptico</string>
     <string name="haptics_desc">Vibración corta al usar el ring y cambiar ajustes</string>
     <string name="scenes_desc">Guarda tu combinación actual (tema, tamaños, animación, posición y porcentaje) con un nombre. También sirve para guardar tus combinaciones aleatorias favoritas tras pulsar 🎲.</string>

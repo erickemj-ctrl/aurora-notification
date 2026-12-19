@@ -49,8 +49,7 @@ class RingView(context: Context) : View(context) {
     /** F22b/F24: azul eléctrico de carga para el arco y el rayo central. */
     private val chargeColor = Color.rgb(56, 189, 248)
 
-    /** F31: fondo claro tras el ring (medido por accesibilidad): se oscurecen los colores. */
-    private var lightBg = false
+    /** F31: (eliminado en F83 — Aurora Ambient es el único sistema). */
 
     // ---------- F78: Aurora Ambient ----------
     /**
@@ -72,7 +71,6 @@ class RingView(context: Context) : View(context) {
                 ambientCache.clear()
             } else {
                 ambientReady = false
-                lightBg = false      // el legacy (F31) arranca limpio
                 ambientCache.clear()
             }
             invalidate()
@@ -93,26 +91,21 @@ class RingView(context: Context) : View(context) {
         private set
 
     fun setLightBackground(luminance: Float) {
-        if (ambientEnabled) {
-            ambientStab.onSample(luminance, SystemClock.uptimeMillis())
-            ambientY = ambientStab.smoothed
-            ambientDark = ambientStab.isDark
-            ambientReady = true
-            invalidate()
-            return
-        }
-        val v = luminance > 0.62f
-        if (v != lightBg) {
-            lightBg = v
-            invalidate()
-        }
+        // F83: solo alimenta Aurora Ambient (el legacy F31 se eliminó)
+        if (!ambientEnabled) return
+        ambientStab.onSample(luminance, SystemClock.uptimeMillis())
+        ambientY = ambientStab.smoothed
+        ambientDark = ambientStab.isDark
+        ambientReady = true
+        invalidate()
     }
 
     /**
      * F78: color adaptado — con Ambient mantiene el MATIZ y ajusta la
      * luminancia hasta ≥3:1 contra el fondo medido (caché por color; la
-     * clave incluye el tema para vaciarse al cambiar de tema). Sin Ambient
-     * sigue el comportamiento legacy F31.
+     * clave incluye el tema para vaciarse al cambiar de tema).
+     * F83: sin Ambient NO hay adaptación (el legacy F31 se eliminó — con
+     * los dos sistemas a la vez los colores chocaban).
      */
     private fun adaptColor(c: Int): Int {
         if (ambientEnabled && ambientReady) {
@@ -140,8 +133,7 @@ class RingView(context: Context) : View(context) {
             ambientCache[c] = out
             return out
         }
-        // F31 legacy (Aurora Ambient apagado)
-        return if (lightBg) blendColor(c, Color.rgb(18, 24, 32), 0.55f) else c
+        return c
     }
 
     /** F78: anima el encogido/desencogido en horizontal (los puntos se recogen). */

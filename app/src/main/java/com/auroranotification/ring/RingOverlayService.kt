@@ -376,8 +376,9 @@ class RingOverlayService : Service() {
 
     private fun updateLandscapeListener() {
         // F78: también se escucha la rotación si Aurora Ambient está activo
-        val enabled = RingSettings.hideInLandscape(this) ||
-            RingSettings.ambientEnabled(this)
+        // F83: con ocultar-en-horizontal bajo el maestro, basta el maestro
+        // (cubre encogido + ocultado; si no, no hay nada que reaccionar)
+        val enabled = RingSettings.ambientEnabled(this)
         val dm = getSystemService(DisplayManager::class.java)
         if (enabled && displayListener == null) {
             val listener = object : DisplayManager.DisplayListener {
@@ -811,10 +812,13 @@ class RingOverlayService : Service() {
      * applyForeground, scheduleTick, glanceAllowedHere y onEnsureVisible).
      * Con Aurora Ambient las apps elegidas se ocultan SIEMPRE (estricto),
      * aunque auto_hide esté apagado.
+     * F83: «ocultar en horizontal» vive en el menú de Ambient → aplica con
+     * el maestro (igual que «encoger en horizontal»).
      */
     private fun shouldHide(pkg: String?): Boolean =
         RingSettings.userHidden(this) ||
-            (RingSettings.hideInLandscape(this) && isLandscape) ||
+            (RingSettings.ambientEnabled(this) &&
+                RingSettings.hideInLandscape(this) && isLandscape) ||
             RingSettings.inDndWindow(this) ||
             ((RingSettings.autoHideEnabled(this) ||
                 (RingSettings.ambientEnabled(this) && RingSettings.ambientStrict(this))) &&

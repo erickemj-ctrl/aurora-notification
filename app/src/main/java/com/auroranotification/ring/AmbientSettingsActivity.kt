@@ -14,10 +14,11 @@ import android.widget.TextView
 /**
  * F79 — Menú de Aurora Ambient: el usuario elige qué usa y qué no.
  *
- * Cuatro opciones con interruptor AuroraSwitch:
+ * Cinco opciones con interruptor AuroraSwitch:
  *  - Activar Aurora Ambient (maestro)
  *  - Adaptar colores al fondo (algoritmo de contraste F78)
  *  - Encoger en horizontal (los puntos se recogen, F78)
+ *  - Ocultar en horizontal (F23; movido aquí en F83 — similar al encogido)
  *  - Ocultado estricto de apps (las apps elegidas se ocultan siempre)
  *
  * Cada cambio dispara [RingEvents.onSettingsChanged] para que el servicio
@@ -101,6 +102,15 @@ class AmbientSettingsActivity : Activity() {
             { RingSettings.ambientShrink(this) },
         ) { on ->
             RingSettings.setAmbientShrink(this, on)
+            RingEvents.onSettingsChanged?.invoke()
+        }
+        // F83: movido desde Posición y control — aplica con el maestro (como
+        // el encogido); se conserva como opción independiente
+        addOption(
+            R.string.hide_land_name, R.string.hide_land_desc,
+            { RingSettings.hideInLandscape(this) },
+        ) { on ->
+            RingSettings.setHideInLandscape(this, on)
             RingEvents.onSettingsChanged?.invoke()
         }
         addOption(

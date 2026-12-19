@@ -35,11 +35,10 @@ class ForegroundAppService : AccessibilityService() {
     override fun onInterrupt() {}
 
     private fun maybeSampleBackground() {
-        // F78/F79: con Aurora Ambient (y color activo) también se muestrea
-        if (!RingSettings.adaptiveBackground(this) &&
-            !(RingSettings.ambientEnabled(this) && RingSettings.ambientColor(this))
-        ) {
-            android.util.Log.d("AuroraSample", "omitido: adaptativo desactivado")
+        // F83: solo Aurora Ambient (maestro + color) muestrea — «Adaptar al
+        // fondo» (F31) se eliminó: un único sistema de adaptación
+        if (!(RingSettings.ambientEnabled(this) && RingSettings.ambientColor(this))) {
+            android.util.Log.d("AuroraSample", "omitido: ambient off")
             return
         }
         // F39 (batería): sin ring activo u oculto por el usuario, muestrear no sirve.
@@ -53,6 +52,9 @@ class ForegroundAppService : AccessibilityService() {
         val now = SystemClock.uptimeMillis()
         if (now - lastSampleAt < 8000) return   // F39: 4 s → 8 s (copia/captura es lo caro)
         lastSampleAt = now
+        // F83: marca de que el intento SÍ se lanza (si no hay más líneas,
+        // el fallo está en el silencio de onSuccess/onFailure/catch)
+        android.util.Log.d("AuroraSample", "captura solicitada")
         try {
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor,
                 object : AccessibilityService.TakeScreenshotCallback {
@@ -103,8 +105,11 @@ class ForegroundAppService : AccessibilityService() {
                             }
                             android.util.Log.d("AuroraSample", "luminance=$inRegion")
                             RingEvents.onBackgroundLuminance?.invoke(inRegion)
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
                             // Nunca tumbar el servicio de accesibilidad por una captura.
+                            // F83: antes se tragaba en silencio — imposible
+                            // diagnosticar por qué dejaba de adaptarse el ring
+                            android.util.Log.w("AuroraSample", "excepcion captura: $e")
                         } finally {
                             // F42: liberar copia/recorte sin fugas ni dobles recycle
                             soft?.let { if (it !== hw) runCatching { it.recycle() } }
