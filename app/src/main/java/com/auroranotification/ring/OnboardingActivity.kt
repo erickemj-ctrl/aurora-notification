@@ -121,64 +121,7 @@ class OnboardingActivity : Activity() {
         root.addView(nav)
 
         showPage(0)
-        // F90: fondo de bienvenida — banner de respaldo (si el video falla o
-        // mientras carga) + video a pantalla completa + scrim de legibilidad.
-        // El root transparente encima conserva el flujo de3 páginas intacto.
-        val wrapper = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        welcomeFallback = ImageView(this).apply {
-            setImageResource(R.drawable.banner_aurora)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            visibility = View.GONE
-        }
-        welcomeVideo = VideoView(this).apply {
-            alpha = 0f
-            setOnPreparedListener { mp ->
-                mp.isLooping = true
-                mp.setVolume(0f, 0f)   // el archivo ya sale sin audio
-                videoReady = true
-                updateWelcomeVideo(page == 0)
-            }
-            setOnErrorListener { _, _, _ ->
-                videoReady = false
-                visibility = View.GONE
-                welcomeFallback?.visibility = if (page == 0) View.VISIBLE else View.GONE
-                true
-            }
-        }
-        welcomeVideo?.setVideoURI(
-            Uri.parse("android.resource://$packageName/raw/aurora_welcome")
-        )
-        // Vídeo9:16 centrado (sin deformar): letra-caja arriba/abajo que el
-        // propio video (casi negro en los bordes) y el scrim disimulan.
-        val dm = resources.displayMetrics
-        var vW = dm.widthPixels
-        var vH = (vW * 16f / 9f).toInt()
-        if (vH > dm.heightPixels) {
-            vH = dm.heightPixels
-            vW = (vH * 9f / 16f).toInt()
-        }
-        val scrim = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    Color.parseColor("#8C000000"),   // 55% arriba
-                    Color.parseColor("#59000000"),   // 35% centro
-                    Color.parseColor("#D9000000")    // 85% abajo
-                )
-            )
-        }
-        wrapper.addView(welcomeFallback, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ))
-        wrapper.addView(welcomeVideo, FrameLayout.LayoutParams(vW, vH, Gravity.CENTER))
-        wrapper.addView(scrim, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ))
-        wrapper.addView(root, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ))
-        setContentView(wrapper)
-        updateWelcomeVideo(true)
+        setContentView(root)
     }
 
     /**
@@ -223,6 +166,8 @@ class OnboardingActivity : Activity() {
         btnBack?.visibility = if (page > 0) View.VISIBLE else View.GONE
         btnSkip?.visibility = if (page < pages.lastIndex) View.VISIBLE else View.GONE
         btnNext?.text = if (page < pages.lastIndex) getString(R.string.ob_next) else getString(R.string.ob_start)
+        // F92: en la página0 el CTA «Iniciar visita guiada» del contenido manda
+        btnNext?.visibility = if (page == 0) View.GONE else View.VISIBLE
         updateWelcomeVideo(page == 0)             // F90
     }
 
@@ -241,7 +186,8 @@ class OnboardingActivity : Activity() {
 
     private fun buildWelcomePage(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        // F90: sin tira de banner — el video es el fondo; solo el texto con aire
+
+        // F92: kicker + título sobre el cuadro
         col.addView(TextView(this).apply {
             text = getString(R.string.ob_welcome_hi)
             textSize = 13f
@@ -249,9 +195,88 @@ class OnboardingActivity : Activity() {
             letterSpacing = 0.08f
             setTextColor(UiAccent.get(this@OnboardingActivity))
             gravity = Gravity.CENTER
-            setPadding(0, dp(64), 0, dp(4))
+            setPadding(0, dp(4), 0, dp(4))
         })
         col.addView(titleText(getString(R.string.app_name)))
+
+        // F92: CUADRO centrado con el video de bienvenida (antes a pantalla
+        // completa): marco blanco redondeado + video9:16 sin deformar, con el
+        // banner como respaldo mientras carga o si el video falla.
+        val videoW = dp(240)
+        val videoH = (videoW * 16f / 9f).toInt()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.BLACK)
+                setStroke(dp(2), Color.WHITE)
+            }
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(10)
+                bottomMargin = dp(14)
+            }
+        }
+        val videoArea = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            layoutParams = LinearLayout.LayoutParams(videoW, videoH)
+        }
+        welcomeFallback = ImageView(this).apply {
+            setImageResource(R.drawable.banner_aurora)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        welcomeVideo = VideoView(this).apply {
+            alpha = 0f
+            setOnPreparedListener { mp ->
+                mp.isLooping = true
+                mp.setVolume(0f, 0f)   // F90: sin audio (el de Gemini llegará con música)
+                videoReady = true
+                updateWelcomeVideo(page == 0)
+            }
+            setOnErrorListener { _, _, _ ->
+                videoReady = false
+                visibility = View.GONE
+                true
+            }
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        welcomeVideo?.setVideoURI(
+            Uri.parse("android.resource://$packageName/raw/aurora_welcome")
+        )
+        videoArea.addView(welcomeFallback)
+        videoArea.addView(welcomeVideo)
+        card.addView(videoArea)
+        col.addView(card)
+
+        // F92: CTA principal — inicia la visita guiada (página de permisos)
+        col.addView(Button(this).apply {
+            text = getString(R.string.ob_start_tour)
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.BLACK)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(UiAccent.get(this@OnboardingActivity))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(18) }
+            setOnClickListener { showPage(1) }
+        })
+
         col.addView(bodyText(getString(R.string.ob_welcome_body)))
         col.addView(headingText(getString(R.string.ob_privacy_title)))
         col.addView(bodyText(getString(R.string.ob_privacy_body)))

@@ -255,6 +255,7 @@
     <string name="ob_next">Siguiente</string>
     <string name="ob_start">¡Empezar!</string>
     <string name="ob_welcome_hi">Bienvenido a</string>
+    <string name="ob_start_tour">Iniciar visita guiada</string>
     <string name="ob_welcome_body">Un anillo en la esquina de tu pantalla que muestra tu estado de un vistazo: batería, señal, red (Wi‑Fi / 4G / 5G), música sonando y el ícono de la app que notifica.</string>
     <string name="ob_privacy_title">Privacidad de verdad</string>
     <string name="ob_privacy_body">Aurora no tiene permiso de Internet, no recoge datos y por defecto no lee el contenido de tus notificaciones — solo el nombre de la app que notifica para mostrar su ícono. La vista previa de mensajes es opcional y apagada por defecto. Tus ajustes se quedan en tu teléfono.</string>
