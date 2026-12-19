@@ -965,6 +965,24 @@ class RingView(context: Context) : View(context) {
 
     fun messageShowing(): Boolean = msgActive
 
+    // ---------- F89: burbuja clickeable aunque el ring esté decorativo ----------
+    /** Centro de la burbuja 💬 en coordenadas de la vista (slot final). */
+    fun messageSlotCenter(): FloatArray = floatArrayOf(ringSizePx / 2f, msgTargetY())
+
+    /** Radio del área de toque de la burbuja (el mismo círculo que msgHitTest). */
+    fun messageHitRadius(): Float = ringSizePx / 2f
+
+    /** ¿Hay burbuja dibujándose ahora? (en horizontal encogido no se dibuja). */
+    fun messageTouchable(): Boolean = msgActive && ambientShrink <= 0.01f
+
+    /** F89: la ventana cambió de tamaño (la pila crece/encoge) → avisar al servicio. */
+    var onBoundsChanged: (() -> Unit)? = null
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        onBoundsChanged?.invoke()
+    }
+
     /** F63: baja un punto LIBRE a la burbuja 💬. false = no hay hueco. */
     fun showMessageDot(count: Int): Boolean {
         msgCount = count

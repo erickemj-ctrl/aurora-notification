@@ -150,7 +150,7 @@
     <string name="hide_land_name">Ocultar en horizontal</string>
     <string name="hide_land_desc">El ring se esconde solo cuando giras el teléfono a horizontal — ideal para vídeos y juegos</string>
     <string name="gestures_name">Gestos en el ring</string>
-    <string name="gestures_desc">Tocar abre la configuración; mantener = acciones rápidas. Desactivado: el ring es solo decorativo y los toques pasan a la app</string>
+    <string name="gestures_desc">Tocar abre la configuración; mantener = acciones rápidas. Desactivado: el ring es solo decorativo y los toques pasan a la app — pero la burbuja de mensajes sigue siendo clickeable</string>
     <string name="dnd_name">Ocultar por horario (No molestar)</string>
     <string name="dnd_desc">El ring se esconde solo en el rango indicado (p. ej. de noche)</string>
     <string name="dnd_range">Desde %1$s hasta %2$s</string>

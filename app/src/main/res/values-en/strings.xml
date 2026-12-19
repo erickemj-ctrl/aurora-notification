@@ -141,7 +141,7 @@
     <string name="hide_land_name">Hide in landscape</string>
     <string name="hide_land_desc">The ring hides itself when you rotate the phone to landscape — ideal for videos and games</string>
     <string name="gestures_name">Ring gestures</string>
-    <string name="gestures_desc">Tap opens settings; long-press = quick actions. Off: the ring is purely decorative and touches pass through to the app</string>
+    <string name="gestures_desc">Tap opens settings; long-press = quick actions. Off: the ring is purely decorative and touches pass through to the app — but the message bubble stays tappable</string>
     <string name="dnd_name">Hide on schedule (Do not disturb)</string>
     <string name="dnd_desc">The ring hides itself during the indicated range (e.g. at night)</string>
     <string name="dnd_range">From %1$s to %2$s</string>

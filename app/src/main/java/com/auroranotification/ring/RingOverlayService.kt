@@ -145,6 +145,8 @@ class RingOverlayService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         telephonyManager = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
         isRunning = true
+        // F89: el cesto de la burbuja 💬 se re-sincroniza en vivo (500 ms)
+        mainHandler.post(msgTouchTick)
         RingSettings.applyTheme(this)   // F7/F8: tema persistido
         // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
         // Se encola en el hilo principal para tocar el estado del ring con seguridad.
@@ -240,6 +242,8 @@ class RingOverlayService : Service() {
         mainHandler.removeCallbacks(mediaProgressTick)   // F56
         stopCompassSensor()
         mainHandler.removeCallbacks(scheduleTick)
+        mainHandler.removeCallbacks(msgTouchTick)   // F89
+        removeMsgTouchCatcher()                    // F89
         displayListener?.let {
             getSystemService(DisplayManager::class.java).unregisterDisplayListener(it)
         }
@@ -327,12 +331,16 @@ class RingOverlayService : Service() {
                 else c?.transportControls?.skipToPrevious()
             }
         }
+        // F89: si la pila cambia de tamaño (música/brújula/mensaje) se reubica
+        // el cesto tocable de la burbuja 💬
+        view.onBoundsChanged = { mainHandler.post { updateMsgTouchCatcher() } }
         // F13: entrada animada — el ring se desdobla desde un punto
         view.setRingVisible(false, animated = false)
         view.setRingVisible(true, animated = true)
         // F16: vigilancia del horario "No molestar"
         mainHandler.removeCallbacks(scheduleTick)
         mainHandler.post(scheduleTick)
+        updateMsgTouchCatcher()   // F89
     }
 
     /** F23: activa/apaga la escucha de rotación (modo horizontal visible). */
@@ -420,6 +428,7 @@ class RingOverlayService : Service() {
         val r = runCatching { windowManager.removeView(view) }
         android.util.Log.d("AuroraDbg", "detachWindow ok=${r.isSuccess} err=${r.exceptionOrNull()?.message}")
         windowAttached = false
+        removeMsgTouchCatcher()   // F89: sin ring no hay burbuja que coger
     }
 
     /** F15: aplica en vivo tamaño, escala y animación configurados. */
@@ -498,6 +507,7 @@ class RingOverlayService : Service() {
                 .coerceIn(0, maxY)
         }
         runCatching { windowManager.updateViewLayout(view, params) }
+        updateMsgTouchCatcher()   // F89: el slot se mueve con el ring
     }
 
     /** F16c: activa/desactiva la recepción de toques del ring. */
@@ -511,12 +521,76 @@ class RingOverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         } else {
             hideQuickActions()
-            hideMessageBox()   // F63
+            // F89: la burbuja de mensajes NO se pliega al desactivar los gestos:
+            // sigue visible y clickeable a través de su propia ventana-cesto.
             params.flags = (params.flags or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) and
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL.inv()
         }
         runCatching { windowManager.updateViewLayout(view, params) }
+        updateMsgTouchCatcher()   // F89
+    }
+
+    // ---------- F89: ventana-cesto para la burbuja 💬 con gestos desactivados ----------
+    // El ring principal queda FLAG_NOT_TOUCHABLE (decorativo: los toques pasan
+    // a la app de debajo, F16c intacto), pero la burbuja de mensajes conserva
+    // un mini-overlay TOCABLE sobre su slot → seguir abriendo la tarjeta.
+    private var msgTouchView: View? = null
+    private var msgTouchParams: WindowManager.LayoutParams? = null
+    private val msgTouchTick = object : Runnable {
+        override fun run() {
+            updateMsgTouchCatcher()
+            mainHandler.postDelayed(this, 500)
+        }
+    }
+
+    private fun updateMsgTouchCatcher() {
+        val view = ringView ?: return removeMsgTouchCatcher()
+        val want = windowAttached && !RingSettings.touchEnabled(this) &&
+            view.isAttachedToWindow && view.isShown && view.messageTouchable()
+        if (!want) { removeMsgTouchCatcher(); return }
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        val slot = view.messageSlotCenter()
+        val size = (view.messageHitRadius() * 2f).toInt().coerceAtLeast(dp(48))
+        val nx = (loc[0] + slot[0] - size / 2f).toInt()
+        val ny = (loc[1] + slot[1] - size / 2f).toInt()
+        if (msgTouchView == null || msgTouchParams == null) {
+            val np = WindowManager.LayoutParams(
+                size, size,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                title = "AuroraMsgTouch"   // identificable en dumpsys
+            }
+            val nv = View(this)
+            nv.setOnClickListener { haptic(); showMessageBox() }
+            val add = runCatching { windowManager.addView(nv, np) }
+            if (add.isFailure) return
+            msgTouchView = nv
+            msgTouchParams = np
+            return
+        }
+        val v = msgTouchView ?: return
+        val p = msgTouchParams ?: return
+        if (p.width != size || p.height != size || p.x != nx || p.y != ny) {
+            p.width = size
+            p.height = size
+            p.x = nx
+            p.y = ny
+            runCatching { windowManager.updateViewLayout(v, p) }
+        }
+    }
+
+    private fun removeMsgTouchCatcher() {
+        val v = msgTouchView ?: return
+        runCatching { windowManager.removeView(v) }
+        msgTouchView = null
+        msgTouchParams = null
     }
 
     /** F16: vibración corta de confirmación. */
@@ -921,6 +995,7 @@ class RingOverlayService : Service() {
         // centro de todas formas se muestra con showNotificationIcon).
         view.setMessageIcon(latest.icon)             // F63b
         view.showMessageDot(MessageStore.count)
+        updateMsgTouchCatcher()                      // F89: cesto al instante
     }
 
     /** F74: color de marca conocido por la app emisora (null = acento tema). */
