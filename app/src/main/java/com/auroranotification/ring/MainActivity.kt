@@ -235,7 +235,7 @@ class MainActivity : Activity() {
                     cornerRadius = dp(20).toFloat()
                     setStroke(dp(1), Color.argb(90, Color.red(UiAccent.get(this)), Color.green(UiAccent.get(this)), Color.blue(UiAccent.get(this))))
                 }
-                setPadding(dp(18), dp(14), dp(18), dp(14))
+                setPadding(dp(18), dp(18), dp(18), dp(16))   // F84: más aire
             }
             card.addView(TextView(this).apply {
                 text = getString(R.string.preview_title)
@@ -284,14 +284,6 @@ class MainActivity : Activity() {
                 ).apply { if (idx > 0) marginStart = dp(8) })
             }
             simButtons.forEachIndexed { i, b -> styleChip(b, i == 0) }
-            card.addView(simRow.apply { setPadding(0, dp(10), 0, 0) })
-            card.addView(Button(this).apply {
-                text = getString(R.string.preview_replay_anim)
-                textSize = 12f
-                styleKitButton(this, "secondary")   // F80
-                setCompoundIcon(this, "play")   // F72
-                setOnClickListener { refreshPreview(replay = true) }
-            })
             // F62: chips de los estados nuevos (música, saltos, brújula, acciones)
             // + botón de demo completa que secuencia todas las animaciones.
             // F72: cada chip lleva el icono del paquete elegido (antes emoji).
@@ -308,7 +300,6 @@ class MainActivity : Activity() {
             val chipRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
-                setPadding(0, dp(10), 0, 0)
             }
             chipDefs.forEachIndexed { i, def ->
                 val b = Button(this@MainActivity).apply {
@@ -329,13 +320,35 @@ class MainActivity : Activity() {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                 ).apply { if (i > 0) marginStart = dp(6) })
             }
-            card.addView(chipRow)
+            // F84: se añade TODO al final, en el orden visual deseado —
+            // primero los SELECTORES (estado + extras) agrupados, después
+            // las ACCIONES de animación, con ritmo vertical consistente
+            // (16/12/16/10/12 dp) para que no quede todo apretado
+            card.addView(simRow, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(16) })
+            card.addView(chipRow, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) })
+            card.addView(Button(this).apply {
+                text = getString(R.string.preview_replay_anim)
+                textSize = 12f
+                styleKitButton(this, "secondary")   // F80
+                setCompoundIcon(this, "play")   // F72
+                setOnClickListener { refreshPreview(replay = true) }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(16) }
+            })
             card.addView(Button(this).apply {
                 text = getString(R.string.preview_demo)
                 textSize = 12f
                 styleKitButton(this, "secondary")   // F80
                 setCompoundIcon(this, "demo")   // F72
                 setOnClickListener { runPreviewDemo() }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
             })
             card.addView(TextView(this).apply {
                 text = getString(R.string.preview_note)
@@ -343,7 +356,9 @@ class MainActivity : Activity() {
                 alpha = 0.7f
                 setTextColor(RingTheme.TEXT_SECONDARY)
                 gravity = Gravity.CENTER
-                setPadding(0, dp(6), 0, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(12) }
             })
             previewWrap = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL

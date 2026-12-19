@@ -665,6 +665,14 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
   - `input keyevent HOME` a veces no navegaba y el intent `VIEW https://…` no abrió Chrome de forma fiable en este entorno; muestras tomadas con Chrome explícito (`com.android.chrome/.ChromeTabbedActivity` como topResumed ✓).
   - Estado preservado: night=yes, rotación vertical, `hide_landscape=false`; corregido (intencionado): `ambient_color=true`.
 
+### F84 — Vista previa en vivo: reorganización y ritmo vertical (feedback del usuario)
+
+- Feedback: «esta parte de la vista previa no está arreglada… todo está muy junto, reorganiza esa sección, dale espaciado y que se vea mejor» (tras F83, que igualó las celdas de las filas pero no tocó el orden ni el aire vertical).
+- **Nuevo orden** en la tarjeta (selectores agrupados, después acciones): título → anillo → etiqueta «Tema:…» → **fila de estados** (Normal/Cargando/Baja) → **fila de extras** (Música/Saltos/Brújula/Acciones, movida hacia arriba) → **Reproducir animación** → **Demo completa** → nota al pie. Antes: estados → Reproducir → extras → Demo (selectores mezclados con acciones).
+- **Ritmo vertical consistente** con `topMargin` en cada `addView`: etiqueta→estados **16dp** · estados→extras **12dp** · extras→Reproducir **16dp** · Reproducir→Demo **10dp** · Demo→nota **12dp**; padding de la tarjeta14→**18/16**. Sin contenedores ni decoración extra (mismo lenguaje visual).
+- **Verificado en Pixel** (debug, **0 crashes**): jerarquía con los gaps exactos (42/31/42/26/31 px ≈16/12/16/10/12 dp) y bounds de las filas (estados y1146-1209, extras y1240-1323, Reproducir y1365-1491, Demo y1517-1643) · **prueba táctil**: tocar «Reproducir» en la posición de la jerarquía arrancó la animación (23 píxeles cambiaron en el anillo) → posiciones reales · el orden del código (`addView`: simRow327 → chipRow330 → Reproducir333 → Demo343 → nota353) coincide.
+- **Incidencia**: la captura de pantalla del Pixel sigue devolviendo **frames viejos/mezclados** (bug crónico de la sesión — `screencap` y `exec-out`): las capturas mostraban el orden viejo pese a que la jerarquía y el código daban el nuevo; la verdad se estableció con jerarquía + prueba táctil. Workaround para destrabar la pantalla: **rotar el dispositivo** (ida y vuelta) — tras instalar conviene hacerlo una vez.
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
