@@ -669,6 +669,28 @@ footer {
 .stat-pill b { color: var(--cyan); font-family: var(--font-mono); font-size: .92rem; }
 .visits-badge { height: 20px; display: block; }
 
+/* ---- Colapso del changelog archivado ---- */
+.collapse { max-width: 900px; margin: 26px auto 0; text-align: left; }
+.collapse > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-weight: 600;
+  font-size: .9rem;
+  transition: border-color .2s ease, background .2s ease;
+}
+.collapse > summary:hover { border-color: rgba(34, 211, 238, .45); background: var(--surface-2); }
+.collapse > summary::-webkit-details-marker { display: none; }
+.collapse > summary::marker { content: ""; }
+.collapse .news-grid { margin-top: 18px; }
+
 /* ==================== REVEAL (progresivo) ==================== */
 .js-reveal .reveal {
   opacity: 0;
@@ -695,6 +717,6 @@ footer {
   .shots figure { width: 210px; }
 }
 @media (max-width: 480px) {
-  .nav-actions .btn-sm { display: none; }   /* en pantallas tiny, solo idioma */
   .hero { padding-top: 70px; }
+  .trust li { font-size: .8rem; padding: 6px 11px; }
 }

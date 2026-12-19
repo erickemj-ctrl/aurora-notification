@@ -15,12 +15,31 @@
   <meta name="twitter:description" content="A discreet status ring for your screen: battery, signal, music, notifications and quick glances. Offline-first, no tracking.">
   <meta name="twitter:image" content="img/og.jpg">
   <link rel="icon" type="image/png" href="img/favicon.png">
+  <!-- Datos estructurados para buscadores y tarjetas de enlace -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Aurora Ring",
+    "alternateName": "Aurora Notification",
+    "description": "Un ring de estado elegante para tu pantalla: batería, señal, red, música y notificaciones. Sin Internet por defecto, sin rastreo. Android 12+.",
+    "url": "https://erickemj-ctrl.github.io/aurora-notification/",
+    "image": "img/og.jpg",
+    "screenshot": "img/settings.jpg",
+    "operatingSystem": "Android",
+    "applicationCategory": "PersonalizationApplication",
+    "softwareVersion": "0.3.1-beta",
+    "releaseNotes": "https://github.com/erickemj-ctrl/aurora-notification/releases",
+    "downloadUrl": "https://github.com/erickemj-ctrl/aurora-notification/releases/latest",
+    "isAccessibleForFree": true,
+    "author": { "@type": "Person", "name": "EMJ Apps" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
   <!-- Poster del video = elemento LCP: precarga -->
   <link rel="preload" as="image" href="img/hero_poster.jpg">
-  <!-- Tipografía: display + cuerpo + datos -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Tipografía: display + cuerpo + datos (auto-hospedada: cero peticiones a terceros) -->
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
   <noscript><style>.panel[hidden]{display:block!important}</style></noscript>
 </head>
@@ -302,7 +321,9 @@
         <p class="kicker">V0.3.0-BETA</p>
         <h2 data-i18n="news_h">Novedades de la 0.3.0</h2>
         <p class="section-sub" data-i18n="news_sub">First light over the horizon — todo lo que trae el segundo verso.</p>
-        <div class="news-grid">
+        <details class="collapse">
+          <summary data-i18n="news_toggle">📋 Ver el changelog completo de la 0.3.0</summary>
+          <div class="news-grid">
           <div class="news-col reveal">
             <h3>✨ <span data-i18n="news_new_t">Nuevo en esta versión</span></h3>
             <ul>
@@ -346,6 +367,7 @@
             </ul>
           </div>
         </div>
+        </details>
       </section>
 
       <!-- CTA / BETA -->

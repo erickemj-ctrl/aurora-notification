@@ -93,6 +93,7 @@
 
       news_h: "Novedades de la 0.3.0",
       news_sub: "First light over the horizon — todo lo que trae el segundo verso.",
+      news_toggle: "📋 Ver el changelog completo de la 0.3.0",
       news_new_t: "Nuevo en esta versión",
       nw1: "Identidad Aurora Ring: banner, icono y frase nuevos",
       nw2: "Ajustes rehechos: vista previa en vivo, buscador y switches",
@@ -276,6 +277,7 @@
 
       news_h: "What's new in 0.3.0",
       news_sub: "First light over the horizon — everything in the second verse.",
+      news_toggle: "📋 See the full 0.3.0 changelog",
       news_new_t: "New in this version",
       nw1: "Aurora Ring identity: new banner, icon and tagline",
       nw2: "Rebuilt settings: live preview, search and switches",
