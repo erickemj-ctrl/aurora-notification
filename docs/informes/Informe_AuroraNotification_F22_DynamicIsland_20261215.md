@@ -673,6 +673,20 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
 - **Verificado en Pixel** (debug, **0 crashes**): jerarquía con los gaps exactos (42/31/42/26/31 px ≈16/12/16/10/12 dp) y bounds de las filas (estados y1146-1209, extras y1240-1323, Reproducir y1365-1491, Demo y1517-1643) · **prueba táctil**: tocar «Reproducir» en la posición de la jerarquía arrancó la animación (23 píxeles cambiaron en el anillo) → posiciones reales · el orden del código (`addView`: simRow327 → chipRow330 → Reproducir333 → Demo343 → nota353) coincide.
 - **Incidencia**: la captura de pantalla del Pixel sigue devolviendo **frames viejos/mezclados** (bug crónico de la sesión — `screencap` y `exec-out`): las capturas mostraban el orden viejo pese a que la jerarquía y el código daban el nuevo; la verdad se estableció con jerarquía + prueba táctil. Workaround para destrabar la pantalla: **rotar el dispositivo** (ida y vuelta) — tras instalar conviene hacerlo una vez.
 
+### F85 — Slider de posición horizontal para el porcentaje (feedback del usuario)
+
+- Feedback: «en la parte del porcentaje añade un slider para horizontal también» (junto a Tamaño y Altura, en el bloque que solo aparece en el modo Porcentaje).
+- **Preferencia `pct_text_x`** (default **0** = centrado, rango **-0,30..0,30** de arcR) + **slider «Posición horizontal del porcentaje»** (tercer `pctSlider` del bloque `pctControls`, tras Tamaño y Altura, con la misma visibilidad sincronizada `syncPctControls` — solo en modo Porcentaje). Valor en pantalla: «Horizontal: % (0 = centro)».
+- **Aplicación en `RingView`**:
+  - `%` clásico (dots_mode=2): `pctCx = c + arcR·pctTextX` — tanto la base como el glow blanco F66/F69 se desplazan juntos.
+  - **Número F81** (anel partido): el offset se aplica **solo al asentarse abajo** (`+ arcR·pctTextX·roll`) — arriba sigue centrado en su hueco (el hueco no se mueve) y durante la rodada el valor morfa de0 al offset.
+  - Propagación en los3 puntos de aplicación: `RingOverlayService` (create + applyRingSize) y la vista previa de MainActivity.
+- **Verificado en Pixel** (debug, **0 crashes**):
+  - Slider localizado por título (el selector por índice fallaba con scroll distinto — un tap erróneo llegó a tocar «Altura»); taps: extremo derecho → `pct_text_x=0.3` ✓, centro → `0.0` ✓ (persistido vía `run-as`).
+  - **Render**: con la preview en modo Cargando, centroide azul del % = **x552.7 con +0,30** vs **x531,4 con0** → **desplazamiento de +21,3 px a la derecha** ✓ (magnitud≈0,3·arcR).
+  - Restauraciones tras la prueba: `pct_text_pos` a **0,8695 («87%»)** — un tap con bounds de scroll viejo lo había movido a0,775 y se corrigió con drag desde el thumb — y `pct_text_x` a **0**.
+- **Incidencias**: en el modo Cargando la etiqueta de la preview cambia a «Simulación: cargando · Aurora» (no «Tema:…») — el localizador de la medición debía aceptar ambos; los chips con emoji («⚡ Cargando») requieren match contains; `input tap` sobre un track del SeekBar a la izquierda del thumb a veces no registra (el drag desde el thumb sí).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).

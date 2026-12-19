@@ -215,6 +215,12 @@ class RingView(context: Context) : View(context) {
             field = value
             invalidate()
         }
+    /** F85: desplazamiento horizontal del % (-0,30..0,30 de arcR;0 = centrado). */
+    var pctTextX: Float = 0f
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     // ---------- F81: porcentaje ARRIBA con anillo partido ----------
     /**
@@ -2105,14 +2111,16 @@ class RingView(context: Context) : View(context) {
                     else -> 0f
                 } else 0f
                 // Base: color semántico de batería (los colores NO cambian)
+                // F85: desplazamiento horizontal (slider;0 = centrado)
+                val pctCx = c + arcR * pctTextX
                 textPaint.clearShadowLayer()
                 textPaint.color = withAlpha(adaptColor(batteryColor()), pctAlpha)
-                canvas.drawText(pctText, c, pctBaseline, textPaint)
+                canvas.drawText(pctText, pctCx, pctBaseline, textPaint)
                 // F66/F69: glow BLANCO encima (sin alterar el color base)
                 if (rayGlow > 0.01f) {
                     textPaint.setShadowLayer(ringSizePx * 0.085f, 0f, 0f, Color.WHITE)
                     textPaint.color = withAlpha(Color.WHITE, rayGlow * 0.8f * pctAlpha)
-                    canvas.drawText(pctText, c, pctBaseline, textPaint)
+                    canvas.drawText(pctText, pctCx, pctBaseline, textPaint)
                     textPaint.clearShadowLayer()
                 }
             }
@@ -2138,7 +2146,9 @@ class RingView(context: Context) : View(context) {
             val rBot = arcR * pctTextPos             // F67: sitio de carga (ajustable)
             val r = rTop + (rBot - rTop) * pctRoll
             val rad = Math.toRadians(ang.toDouble())
-            val nx = c + (r * cos(rad)).toFloat()
+            // F85: el desplazamiento horizontal aplica al asentarse abajo
+            // (roll=1); arriba el número sigue centrado en su hueco
+            val nx = c + (r * cos(rad)).toFloat() + arcR * pctTextX * pctRoll
             val ny = c + (r * sin(rad)).toFloat()
             // tamaño: morfa del arriba (0,22) al ajustable F67 al llegar abajo
             textPaint.textAlign = Paint.Align.CENTER

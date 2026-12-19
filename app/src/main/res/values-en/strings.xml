@@ -123,6 +123,8 @@
     <string name="pct_size_value">Size: %.0f %%</string>
     <string name="pct_pos_title">Percentage height</string>
     <string name="pct_pos_value">Height: %.0f %% (higher = lower)</string>
+    <string name="pct_x_title">Percentage horizontal position</string>
+    <string name="pct_x_value">Horizontal: %.0f %% (0 = center)</string>
     <string name="haptics_name">Haptic feedback</string>
     <string name="haptics_desc">Short vibration when using the ring and changing settings</string>
     <string name="scenes_desc">Save your current combination (theme, sizes, animation, position and percentage) with a name. Also handy for saving favorite random combos after tapping 🎲.</string>

@@ -295,6 +295,7 @@ class RingOverlayService : Service() {
         view.pctTextSize = RingSettings.pctTextSize(this)   // F67
         view.pctTop = RingSettings.pctTop(this)   // F81
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
+        view.pctTextX = RingSettings.pctTextX(this)         // F85
         view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
         view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74
         // F78/F79: Aurora Ambient (menú con opciones) — color + encogido
@@ -435,6 +436,7 @@ class RingOverlayService : Service() {
         view.pctTextSize = RingSettings.pctTextSize(this)   // F67
         view.pctTop = RingSettings.pctTop(this)   // F81
         view.pctTextPos = RingSettings.pctTextPos(this)     // F67
+        view.pctTextX = RingSettings.pctTextX(this)         // F85
         view.msgAutoCloseS = RingSettings.msgAutoCloseS(this)      // F74
         view.msgBadgePersistent = RingSettings.msgBadgePersistent(this) // F74
         // F78/F79: Aurora Ambient (menú con opciones) — color + encogido

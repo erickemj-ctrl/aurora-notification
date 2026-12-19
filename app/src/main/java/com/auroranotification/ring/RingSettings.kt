@@ -461,6 +461,14 @@ object RingSettings {
         prefs(context).edit().putFloat("pct_text_pos", value).apply()
     }
 
+    /** F85: desplazamiento horizontal del % como fracción de arcR (-0,30..0,30;0 = centrado). */
+    fun pctTextX(context: Context): Float =
+        prefs(context).getFloat("pct_text_x", 0f).coerceIn(-0.30f, 0.30f)
+
+    fun setPctTextX(context: Context, value: Float) {
+        prefs(context).edit().putFloat("pct_text_x", value).apply()
+    }
+
     // ---- F72: paquete de iconos del menú de ajustes ----
 
     /** "aurora" (Set 2, por defecto) o "eclipse" (Set 1). */

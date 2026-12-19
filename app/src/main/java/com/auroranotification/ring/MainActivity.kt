@@ -642,6 +642,14 @@ class MainActivity : Activity() {
                 { RingSettings.pctTextPos(this) },
                 { RingSettings.setPctTextPos(this, it) },
             ))
+            // F85: desplazamiento horizontal del %
+            pctControls.addView(pctSlider(
+                getString(R.string.pct_x_title),
+                { getString(R.string.pct_x_value, it * 100f) },
+                -0.30f..0.30f,
+                { RingSettings.pctTextX(this) },
+                { RingSettings.setPctTextX(this, it) },
+            ))
             card.addView(pctControls)
             val dotsButtons = mutableListOf<Button>()
             fun refreshDotsMode() {
@@ -2011,6 +2019,7 @@ class MainActivity : Activity() {
         ring.showBatteryPct = RingSettings.showBatteryPct(this)
         ring.dotsMode = RingSettings.dotsMode(this)   // F64/F65
         ring.pctTextSize = RingSettings.pctTextSize(this)   // F67
+        ring.pctTextX = RingSettings.pctTextX(this)         // F85
         ring.pctTop = RingSettings.pctTop(this)   // F81
         ring.pctTextPos = RingSettings.pctTextPos(this)     // F67
         ring.animStyleId = RingSettings.animStyle(this)

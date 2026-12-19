@@ -132,6 +132,8 @@
     <string name="pct_size_value">Tamaño: %.0f %%</string>
     <string name="pct_pos_title">Altura del porcentaje</string>
     <string name="pct_pos_value">Altura: %.0f %% (mayor = más abajo)</string>
+    <string name="pct_x_title">Posición horizontal del porcentaje</string>
+    <string name="pct_x_value">Horizontal: %.0f %% (0 = centro)</string>
     <string name="haptics_name">Feedback háptico</string>
     <string name="haptics_desc">Vibración corta al usar el ring y cambiar ajustes</string>
     <string name="scenes_desc">Guarda tu combinación actual (tema, tamaños, animación, posición y porcentaje) con un nombre. También sirve para guardar tus combinaciones aleatorias favoritas tras pulsar 🎲.</string>
