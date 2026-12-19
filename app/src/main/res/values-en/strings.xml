@@ -54,8 +54,11 @@
     <string name="reubicar_title">Relocate ring</string>
     <string name="reubicar_device">Device: %1$s</string>
     <string name="reubicar_device_generic">Device: %1$s (generic mockup)</string>
-    <string name="reubicar_hint">Drag the dot to where you want the ring. The ring will reappear there on release.</string>
+    <string name="reubicar_hint">Drag the dot or use the sliders to position the ring. The ring will reappear there.</string>
     <string name="reubicar_done_toast">Ring relocated</string>
+    <string name="reubicar_axis_x">Horizontal position (X)</string>
+    <string name="reubicar_axis_y">Vertical position (Y)</string>
+    <string name="reubicar_coord">X: %1$d%% · Y: %2$d%%</string>
     <string name="reubicar_reset_toast">Position reset (top right corner)</string>
     <string name="btn_reubicar">Relocate ring</string>
     <string name="btn_reset_position">Reset position</string>

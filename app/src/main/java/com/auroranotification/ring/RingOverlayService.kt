@@ -485,9 +485,17 @@ class RingOverlayService : Service() {
             params.y = maxOf(dp(10), topInset + dp(4))
         } else {
             params.gravity = Gravity.TOP or Gravity.START
-            params.x = (relX * maxX).toInt().coerceIn(0, maxX)
-            params.y = (relY * maxY).toInt()
-                .coerceIn(topInset + dp(4), maxY)
+            // F86: la fracción = CENTRO del ring (igual que el punto del
+            // mockup). Antes se mapeaba la esquina superior de la ventana y
+            // el ring quedaba hasta ~0,45·tamaño (≈70px) MÁS ABAJO de donde
+            // el usuario había puesto el punto.
+            params.x = (relX * bounds.width() - ringPx / 2f).toInt()
+                .coerceIn(0, maxX)
+            // F86: sin tope superior — el usuario quiere poder llevarlo hasta
+            // el borde de la barra de estado (la posición por defecto SIN
+            // guardar sigue usando la zona segura más abajo)
+            params.y = (relY * bounds.height() - ringPx / 2f).toInt()
+                .coerceIn(0, maxY)
         }
         runCatching { windowManager.updateViewLayout(view, params) }
     }
