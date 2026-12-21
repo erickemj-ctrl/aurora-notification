@@ -539,6 +539,33 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_ARC_GRADIENT, value).apply()
     }
 
+    // ---- F100: modo Ultra ahorro (batería ≤20 %) ----
+    private const val KEY_ULTRA_SAVER = "ring_ultra_saver"
+
+    /** Estado en memoria (servicio y accesibilidad comparten proceso). */
+    private var memBatteryPct = 100
+    private var memCharging = false
+
+    fun updateBatteryState(context: Context, pct: Int, chg: Boolean) {
+        val was = ultraSaverActive(context)
+        memBatteryPct = pct
+        memCharging = chg
+        if (was != ultraSaverActive(context)) {
+            android.util.Log.d("AuroraDbg", "ultraSaver=${ultraSaverActive(context)} ($pct%)")
+        }
+    }
+
+    fun ultraSaverEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ULTRA_SAVER, false)
+
+    fun setUltraSaverEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ULTRA_SAVER, value).apply()
+    }
+
+    /** F100: activo si está encendido, ≤20 % y sin cargar (memoria, sin I/O). */
+    fun ultraSaverActive(context: Context): Boolean =
+        ultraSaverEnabled(context) && !memCharging && memBatteryPct <= 20
+
     // ---- F63: vista previa de mensajes (opcional, APAGADA por defecto) ----
     private const val KEY_MSG_PREVIEW = "msg_preview_enabled"
 

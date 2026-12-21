@@ -101,7 +101,11 @@ class RingOverlayService : Service() {
                 (st.position.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
             } else -1f
             ringView?.setMediaProgress(pr)
-            mainHandler.postDelayed(this, 800L)
+            // F100: ultra ahorro → el progreso se refresca ×3 más lento
+            mainHandler.postDelayed(
+                this,
+                if (RingSettings.ultraSaverActive(this@RingOverlayService)) 2_400L else 800L
+            )
         }
     }
 
@@ -1583,7 +1587,11 @@ class RingOverlayService : Service() {
         val weatherOn = RingSettings.glanceWeather(this)
         if (!clockOn && !weatherOn) return
         val now = SystemClock.uptimeMillis()
-        val intervalMs = RingSettings.glanceIntervalMin(this).toLong() * 60_000L
+        val baseMs = RingSettings.glanceIntervalMin(this).toLong() * 60_000L
+        // F100: ultra ahorro → el vistazo como mínimo cada2 h
+        val intervalMs = if (RingSettings.ultraSaverActive(this)) {
+            maxOf(baseMs, 120L * 60_000L)
+        } else baseMs
         if (now - lastGlanceAt < intervalMs) return
         lastGlanceAt = now // se reintenta en el siguiente intervalo si no toca mostrar
         if (!glanceAllowedHere()) return

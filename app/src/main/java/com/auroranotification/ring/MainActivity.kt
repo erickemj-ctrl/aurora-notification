@@ -1134,6 +1134,16 @@ class MainActivity : Activity() {
                 RingSettings.setAutoHideEnabled(this, on)
                 RingEvents.onSettingsChanged?.invoke()   // F78: re-evalúa el ocultado ya
             })
+            // F100: modo Ultra ahorro (≤20 % y sin cargar)
+            card.addView(toggleRow(
+                getString(R.string.ultra_saver_name),
+                getString(R.string.ultra_saver_desc),
+                { RingSettings.ultraSaverEnabled(this) }
+            ) { on ->
+                RingSettings.setUltraSaverEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshStates()
+            })
             val countView = TextView(this).apply {
                 textSize = 12f
                 setTextColor(RingTheme.TEXT_SECONDARY)

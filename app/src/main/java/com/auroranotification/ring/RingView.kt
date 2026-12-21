@@ -1820,6 +1820,7 @@ class RingView(context: Context) : View(context) {
 
     /** Llamado por el servicio cuando llega una notificación nueva. */
     fun pulseNotification(durationMs: Long = 700) {
+        if (RingSettings.ultraSaverActive(context)) return   // F100: sin destello
         notifPulseUntil = SystemClock.uptimeMillis() + durationMs
         removeCallbacks(notifPulseRunnable)
         post(notifPulseRunnable)

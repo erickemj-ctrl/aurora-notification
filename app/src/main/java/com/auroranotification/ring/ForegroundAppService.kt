@@ -50,7 +50,9 @@ class ForegroundAppService : AccessibilityService() {
             return
         }
         val now = SystemClock.uptimeMillis()
-        if (now - lastSampleAt < 8000) return   // F39: 4 s → 8 s (copia/captura es lo caro)
+        // F100: ultra ahorro → muestreo de brillo ×3 más espaciado (24 s)
+        val minGap = if (RingSettings.ultraSaverActive(this)) 24_000L else 8_000L
+        if (now - lastSampleAt < minGap) return   // F39: 4 s → 8 s (copia/captura es lo caro)
         lastSampleAt = now
         // F83: marca de que el intento SÍ se lanza (si no hay más líneas,
         // el fallo está en el silencio de onSuccess/onFailure/catch)
