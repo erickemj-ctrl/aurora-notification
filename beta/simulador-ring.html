@@ -3,147 +3,137 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aurora Ring — Simulador interactivo (v0.3.1)</title>
+<title>Aurora Ring — Anillo oficial (fidelidad total app + landing)</title>
 <!--
   ═══════════════════════════════════════════════════════════════
-  AURORA RING — SIMULADOR OFICIAL DE FUNCIONES (release v0.3.1)
-  ═══════════════════════════════════════════════════════════════
-  · Este archivo ES la especificación visual interactiva del ring.
-    Un modelo de IA puede LEERLO como fuente de verdad del diseño
-    (colores RGB exactos, geometría, estados, animaciones) en lugar
-    de capturas de pantalla.
-  · Un humano puede GRABARLO en pantalla (botón «Modo presentación»
-    + «▶ Demo automático») para obtener material de video real.
-  · Colores clave (del código real de la app):
-      carga           = rgb(56,189,248) azul
-      batería buena   = rgb(80,220,130) verde   (>50%)
-      batería media   = rgb(255,197,61) amarillo (50-25%)
-      batería baja    = rgb(255,107,107) rojo   (≤25%)
-      estela de puntos= azul/turquesa/verde/amarillo
-      arco empieza en = -210.8°
-      tamaño default  =54 dp   ·  caja base =64 dp
-  · Cierre del video: sección «Escena final» con logos (arrastra
-    los PNG oficiales a las zonas) + CTA descarga/Telegram.
+  AURORA RING — EL ANILLO OFICIAL (release v0.3.1)
+  Geometría100% fidel al RingView de la app y a docs/ring.js
+  (la landing). FÓRMULAS LITERALES:
+    · Arco: inicio -210.8°, barrido241.6°, grosor6.7% del diámetro
+    · Puntos de señal:4, sobre el radio del arco (ARC_R), en60°+20°·i
+      (hueco inferior), radio4.375% del diámetro · dotOn alfa1 /
+      dotOff alfa50-60 · encendidos = signalLevel (0..4)
+    · Glifo Wi‑Fi: caja de64 unidades, arcos de90° desde -135°
+    · appear = DecelerateInterpolator:1-(1-t)²
+    · Batería semántica: >50% rgb(80,220,130) ·50-25 rgb(255,197,61)
+      · ≤25 rgb(255,107,107) — carga: rgb(56,189,248) + glow
+      (0,16+0,10·sin(t/620)) + destello por vuelta (3,24 s) + rayo
+      viajero blanco20° al0,55 (F68: se dibuja EL ÚLTIMO) + estela
+      de puntos85° con STREAK (F24)
+    · % de carga: tamaño0,281·diámetro en0,86·radio (F67), glow por
+      fases del rayo "tragando" el % (F69)
+    · F81: número arriba en el hueco; al cargar RUEDA por el arco
+      (270°→450°) hasta abajo con los tiempos reales (alpha450 ·
+      hueco700/550 · roll900 ms · bezier0,4/0,2/1)
+    · F101b: ETA bajo el % — baja desde el % (rampa450 ms),10 s
+    · Temas: glifo + rgb con alfa50/60 (pista), literal de RingTheme.kt
+    ·11 estilos (F98 incluida) ×4 velocidades reales (550/950/1500/
+      2600 ms; la landing usa3,6 s)
+    · El lienzo lleva margen (×1,28) como el overlay de la app, para
+      que el % y la ETA no se corten
+  Uso: ▶ Demo (secuencia con las características rotuladas),
+  ⛶ Modo presentación (ESC sale) para GRABAR, 🎬 Escena final
+  (CTA editables + logos por drag&drop).
+  Banderas de URL: #demo (arranca el demo) · #still[,chg][,batNN]
+  [,pcttop][,dotsN][,sigN][,eta][,notif] (captura congelada) ·
+  #onlyN (pinta solo N capas) · #diag (fotogramas).
   ═══════════════════════════════════════════════════════════════
 -->
 <style>
-  :root{
-    --bg:#05070D; --card:#0B1020; --line:#1C2537;
-    --acc:#22D3EE; --acc2:#A78BFA; --txt:#E8EEF2; --dim:#8A97A8;
-  }
+  :root{ --bg:#05070D; --card:#0B1020; --line:#1C2537;
+    --acc:#22D3EE; --acc2:#A78BFA; --txt:#E8EEF2; --dim:#8A97A8; }
   *{box-sizing:border-box; -webkit-font-smoothing:antialiased}
   html,body{margin:0; padding:0; background:var(--bg); color:var(--txt);
     font-family:"Inter","Segoe UI",system-ui,sans-serif}
-  /* ── Fondo aurora boreal animado (temática del video) ── */
+  /* ── Aurora boreal de fondo (temática del video) ── */
   .aurora{position:fixed; inset:0; z-index:0; overflow:hidden; background:
     linear-gradient(180deg,#04060C 0%,#071019 55%,#04060C 100%)}
   .aurora::before,.aurora::after{content:""; position:absolute; inset:-40%;
     background:
-      radial-gradient(50% 42% at 25% 32%, rgba(34,211,238,.30), transparent 62%),
-      radial-gradient(46% 40% at 72% 26%, rgba(167,139,250,.28), transparent 62%),
-      radial-gradient(60% 45% at 50% 70%, rgba(52,211,153,.18), transparent 65%);
-    filter:blur(28px); animation:drift 26s ease-in-out infinite alternate}
-  .aurora::after{animation:drift2 34s ease-in-out infinite alternate; opacity:.75}
+      radial-gradient(50% 42% at25% 32%, rgba(34,211,238,.30), transparent62%),
+      radial-gradient(46% 40% at72% 26%, rgba(167,139,250,.28), transparent62%),
+      radial-gradient(60% 45% at50% 70%, rgba(52,211,153,.18), transparent65%);
+    filter:blur(28px); animation:drift26s ease-in-out infinite alternate}
+  .aurora::after{animation:drift234s ease-in-out infinite alternate; opacity:.75}
   @keyframes drift{0%{transform:translate3d(-6%,-3%,0) rotate(-4deg) scale(1)}
     100%{transform:translate3d(6%,4%,0) rotate(5deg) scale(1.12)}}
   @keyframes drift2{0%{transform:translate3d(5%,3%,0) rotate(4deg) scale(1.08)}
     100%{transform:translate3d(-5%,-4%,0) rotate(-5deg) scale(1)}}
   .stars{position:fixed; inset:0; z-index:0; pointer-events:none;
-    background-image:radial-gradient(1.5px 1.5px at 12% 18%, #fff9, transparent),
-      radial-gradient(1px 1px at 34% 8%, #fff7, transparent),
-      radial-gradient(1.5px 1.5px at 58% 22%, #fff8, transparent),
-      radial-gradient(1px 1px at 78% 12%, #fff7, transparent),
-      radial-gradient(1.5px 1.5px at 90% 30%, #fff6, transparent),
-      radial-gradient(1px 1px at 22% 42%, #fff5, transparent),
-      radial-gradient(1px 1px at 66% 46%, #fff5, transparent);
-    animation:twinkle 5s ease-in-out infinite alternate}
+    background-image:radial-gradient(1.5px 1.5px at12% 18%, #fff9, transparent),
+      radial-gradient(1px 1px at34% 8%, #fff7, transparent),
+      radial-gradient(1.5px 1.5px at58% 22%, #fff8, transparent),
+      radial-gradient(1px 1px at78% 12%, #fff7, transparent),
+      radial-gradient(1.5px 1.5px at90% 30%, #fff6, transparent);
+    animation:twinkle5s ease-in-out infinite alternate}
   @keyframes twinkle{0%{opacity:.45}100%{opacity:1}}
 
-  header{position:relative; z-index:2; padding:18px 22px 4px;
-    display:flex; align-items:center; gap:14px; flex-wrap:wrap}
-  header h1{margin:0; font-size:19px; letter-spacing:.4px}
+  header{position:relative; z-index:2; padding:16px 24px 0;
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  header h1{margin:0; font-size:18px; letter-spacing:.4px}
   header h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));
     -webkit-background-clip:text; background-clip:text; color:transparent}
   header .tag{font-size:11px; color:var(--dim); border:1px solid var(--line);
     padding:3px 9px; border-radius:99px}
-  main{position:relative; z-index:2; display:flex; gap:18px; padding:14px 22px;
-    align-items:flex-start; flex-wrap:wrap}
 
-  /* ── Teléfono de prueba ── */
-  .stage{flex:0 0 auto; margin:0 auto}
-  .phone{position:relative; width:390px; height:844px; border-radius:44px;
-    background:#000; box-shadow:0 0 0 10px #14181f, 0 0 0 12px #2a3140,
-      0 30px 70px rgba(0,0,0,.65); overflow:hidden; transform-origin:top center}
-  .screen{position:absolute; inset:0; background:
-    linear-gradient(165deg,#0d1424 0%,#101a2e 45%,#0b1220 100%);
-    color:#dfe7f2; font-size:14px; padding:0; overflow:hidden}
-  .sbar{display:flex; justify-content:space-between; padding:9px 22px 0;
-    font-size:12.5px; font-weight:600; color:#eaf1fa}
-  .punch{position:absolute; top:11px; left:50%; transform:translateX(-50%);
-    width:11px; height:11px; border-radius:50%; background:#000;
-    box-shadow:inset 0 0 3px #263}
-  .clock{margin-top:110px; text-align:center}
-  .clock .h{font-size:64px; font-weight:250; letter-spacing:2px; line-height:1}
-  .clock .d{font-size:14px; color:#9fb2c8; margin-top:8px}
-  .apps{position:absolute; left:0; right:0; bottom:96px; padding:0 26px;
-    display:grid; grid-template-columns:repeat(4,1fr); gap:18px 10px}
-  .app{text-align:center; font-size:11px; color:#cfe0f2}
-  .app i{display:block; width:52px; height:52px; margin:0 auto 5px;
-    border-radius:15px; font-style:normal; font-size:26px; line-height:52px;
-    background:linear-gradient(160deg,#1d2942,#16203a);
-    box-shadow:inset 0 0 0 1px #ffffff14}
-  .dock{position:absolute; left:16px; right:16px; bottom:16px; height:70px;
-    border-radius:26px; background:#ffffff12; backdrop-filter:blur(6px);
-    display:flex; align-items:center; justify-content:space-around; font-size:24px}
-  /* notificación simulada */
-  .fakenot{position:absolute; top:44px; left:12px; right:12px; z-index:5;
-    background:#182136f2; border:1px solid #ffffff26; border-radius:18px;
-    padding:11px 14px; display:flex; gap:11px; align-items:center;
-    transform:translateY(-140%); opacity:0; transition:.45s cubic-bezier(.2,.9,.25,1)}
-  .fakenot.on{transform:translateY(0); opacity:1}
-  .fakenot .fi{width:34px; height:34px; border-radius:9px; background:#38bdf8;
-    display:flex; align-items:center; justify-content:center; font-size:18px}
-  .fakenot b{font-size:13px; display:block}
-  .fakenot span{font-size:12.5px; color:#aebdd2}
-  /* ring sobre la pantalla */
-  #ring{position:absolute; inset:0; z-index:4; pointer-events:none}
-  .hint{position:absolute; z-index:6; bottom:100px; left:0; right:0;
-    text-align:center; font-size:13px; color:#9fb2c8; opacity:.9;
-    text-shadow:0 1px 6px #000}
+  main{position:relative; z-index:2; display:flex; gap:26px; padding:10px 26px 30px;
+    align-items:flex-start; justify-content:center; flex-wrap:wrap}
 
-  /* ── Panel de control ── */
-  .panel{flex:1 1 340px; min-width:320px; max-width:520px; display:flex;
+  /* ── EL ANILLO (protagonista) ── */
+  .stage{flex:0 0 auto; text-align:center}
+  .ringbox{position:relative; width:min(78vw,520px); aspect-ratio:1/1; margin:0 auto}
+  canvas.aurora-ring{width:100%; height:100%; display:block; cursor:pointer;
+    filter:drop-shadow(0 0 34px rgba(34,211,238,.22))}
+  .scene{margin-top:6px; min-height:26px; font-size:15px; font-weight:700;
+    letter-spacing:1.6px; text-transform:uppercase; color:#dff3ff;
+    text-shadow:0 2px 12px #000c; opacity:0; transition:opacity .3s}
+  .scene.on{opacity:1}
+  .sub{font-size:12.5px; color:var(--dim); min-height:18px; margin-top:2px}
+
+  /* ── Características (se resaltan con el demo) ── */
+  .side{flex:1 1 360px; max-width:470px; min-width:320px; display:flex;
     flex-direction:column; gap:12px}
   .card{background:var(--card); border:1px solid var(--line);
     border-radius:14px; padding:13px 15px}
-  .card h2{margin:0 0 10px; font-size:12.5px; text-transform:uppercase;
-    letter-spacing:1.3px; color:var(--acc)}
-  .row{display:flex; align-items:center; gap:10px; margin:9px 0; font-size:13.5px}
-  .row label{flex:0 0 118px; color:var(--dim)}
-  .row .v{flex:0 0 44px; text-align:right; color:var(--acc); font-variant-numeric:tabular-nums}
-  input[type=range]{flex:1; accent-color:var(--acc)}
-  select{flex:1; background:#10182a; color:var(--txt); border:1px solid var(--line);
-    border-radius:9px; padding:6px 8px; font-size:13px}
+  .card h2{margin:0 0 9px; font-size:12px; text-transform:uppercase;
+    letter-spacing:1.4px; color:var(--acc)}
+  .feats{list-style:none; margin:0; padding:0; font-size:13.4px}
+  .feats li{padding:7px 10px; margin:4px 0; border-radius:9px; color:var(--dim);
+    border:1px solid transparent; display:flex; gap:9px; align-items:center;
+    transition:.25s}
+  .feats li::before{content:"○"; color:#3b4a63; font-size:13px}
+  .feats li.on{color:#eaf7ff; border-color:var(--acc);
+    background:linear-gradient(90deg, rgba(34,211,238,.14), transparent);
+    transform:translateX(4px)}
+  .feats li.on::before{content:"●"; color:var(--acc)}
+  .feats li b{color:inherit; font-weight:700}
+  .feats li span{color:#6f7f96; font-size:12px}
+
   .chips{display:flex; flex-wrap:wrap; gap:7px}
   button{background:#121b2e; color:var(--txt); border:1px solid var(--line);
-    border-radius:10px; padding:8px 12px; font-size:13px; cursor:pointer;
-    transition:.15s}
+    border-radius:10px; padding:8px 12px; font-size:13px; cursor:pointer; transition:.15s}
   button:hover{border-color:var(--acc); color:var(--acc)}
-  button.on{background:linear-gradient(90deg,#0e7490,#6d28d9); border-color:transparent; color:#fff}
-  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
-  .chk{display:flex; gap:9px; align-items:center; margin:8px 0; font-size:13.5px; cursor:pointer}
+  button.on{background:linear-gradient(90deg,#0e7490,#6d28d9);
+    border-color:transparent; color:#fff}
+  .row{display:flex; align-items:center; gap:10px; margin:8px 0; font-size:13.5px}
+  .row label{flex:0 0 116px; color:var(--dim)}
+  select{flex:1; background:#10182a; color:var(--txt); border:1px solid var(--line);
+    border-radius:9px; padding:6px 8px; font-size:13px}
+  .chk{display:flex; gap:9px; align-items:center; margin:7px 0; font-size:13.4px; cursor:pointer}
   .chk input{accent-color:var(--acc); width:16px; height:16px}
-  /* escena final (logos + CTA) */
-  #final{position:relative; z-index:2; margin:8px 22px 30px; display:none}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+
+  /* ── Escena final (logos + CTA) ── */
+  #final{position:relative; z-index:2; margin:6px 26px 30px; display:none}
   #final.show{display:block}
-  .finalBox{max-width:960px; margin:0 auto; border-radius:18px; padding:46px 30px;
-    text-align:center; background:radial-gradient(70% 90% at 50% 0%, #0d1a2ef0, #05070Df7);
+  .finalBox{max-width:960px; margin:0 auto; border-radius:18px; padding:44px 30px;
+    text-align:center; background:radial-gradient(70% 90% at50% 0%, #0d1a2ef0, #05070Df7);
     border:1px solid var(--line)}
   .finalBox .cta{font-size:30px; font-weight:800; letter-spacing:.5px;
     background:linear-gradient(90deg,var(--acc),var(--acc2));
     -webkit-background-clip:text; background-clip:text; color:transparent; margin:6px 0 4px}
-  .finalBox p{color:var(--dim); margin:6px 0 22px; font-size:15px}
-  .links{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:34px}
+  .finalBox p{color:var(--dim); margin:6px 0 20px; font-size:15px}
+  .links{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:30px}
   .links a{display:inline-block; padding:13px 26px; border-radius:12px; font-weight:700;
     font-size:15.5px; text-decoration:none; color:#04070d}
   .links a.dl{background:linear-gradient(90deg,#22D3EE,#34d399)}
@@ -159,7 +149,8 @@
   .logoSlot small{color:var(--dim); font-size:11px}
   .logoSlot img{max-width:230px; max-height:74px; display:block}
   .logoFallback{font-weight:900; font-size:24px; letter-spacing:2px}
-  .logoFallback em{font-style:normal; background:linear-gradient(90deg,var(--acc),var(--acc2));
+  .logoFallback em{font-style:normal;
+    background:linear-gradient(90deg,var(--acc),var(--acc2));
     -webkit-background-clip:text; background-clip:text; color:transparent}
   .emjPick{display:flex; gap:8px; justify-content:center; margin-top:8px; flex-wrap:wrap}
   .emjPick img{height:44px; cursor:pointer; border-radius:8px; padding:4px;
@@ -167,77 +158,67 @@
   .emjPick img.sel{border-color:var(--acc)}
   #finalScene{display:none}
   #finalScene.show{display:block; position:fixed; inset:0; z-index:50;
-    background:radial-gradient(80% 90% at 50% 20%, #0a1626, #04060c 75%);
+    background:radial-gradient(80% 90% at50% 20%, #0a1626, #04060c75);
     overflow:auto}
   #finalScene .inner{min-height:100%; display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:8px; padding:40px 20px;
-    opacity:0; animation:fin .9s .25s forwards}
+    opacity:0; animation:fin.9s.25s forwards}
   @keyframes fin{to{opacity:1}}
-  .note{position:relative; z-index:2; max-width:960px; margin:0 auto 26px;
-    color:var(--dim); font-size:12.5px; line-height:1.6}
+  .note{position:relative; z-index:2; max-width:960px; margin:6px auto 0;
+    color:var(--dim); font-size:12.5px; line-height:1.6; text-align:center}
   .note b{color:var(--acc)}
-  .sceneLabel{position:absolute; z-index:7; top:52px; left:0; right:0;
-    text-align:center; font-size:14px; font-weight:700; letter-spacing:1.5px;
-    color:#dff3ff; text-shadow:0 2px 10px #000c; text-transform:uppercase;
-    pointer-events:none; opacity:0; transition:opacity .3s}
-  .sceneLabel.on{opacity:1}
-  body.present header, body.present .panel, body.present .note,
+  body.present header, body.present .side, body.present .note,
   body.present #final{display:none}
-  body.present .phone{transform:scale(var(--ps,1))}
-  @media (max-width:840px){ .phone{transform:scale(.78); transform-origin:top left} }
+  body.present main{padding-top:2vh}
+  @media (max-width:900px){ .ringbox{width:min(92vw,420px)} }
 </style>
 </head>
 <body>
 <div class="aurora"></div><div class="stars"></div>
 
 <header>
-  <h1><b>Aurora Ring</b> — Simulador de funciones</h1>
-  <span class="tag">release v0.3.1</span>
+  <h1><b>Aurora Ring</b> — el anillo oficial</h1>
+  <span class="tag">v0.3.1</span>
+  <span class="tag">1:1 con la app y la landing</span>
   <span class="tag">EMJ Apps</span>
-  <span class="tag">especificación visual interactiva</span>
 </header>
 
 <p class="note">
-  <b>Para video:</b> pulsa <b>▶ Demo automático</b> y luego <b>⛶ Modo presentación</b>
-  (ESC para salir) y graba la pantalla del navegador. Al final, <b>Escena final</b>
-  para el cierre con logos + CTA. <b>Para una IA:</b> este HTML es la fuente de
-  verdad del diseño del ring (geometría, colores RGB, estados y animaciones) —
-  léelo en lugar de pedirme capturas.
+  <b>▶ Demo</b> recorre las características iluminándolas en la lista · <b>⛶ Presentación</b>
+  para grabar (ESC sale) · <b>🎬 Escena final</b> = CTA + logos · toca el anillo para cambiar de animación.
 </p>
 
 <main>
-  <!-- ══════ TELÉFONO ══════ -->
+  <!-- ══════ EL ANILLO ══════ -->
   <div class="stage">
-    <div class="phone" id="phone">
-      <div class="screen">
-        <div class="punch"></div>
-        <div class="sbar"><span id="sbTime">9:41</span><span>📶 🔋</span></div>
-        <div class="clock"><div class="h" id="bigTime">9:41</div>
-          <div class="d" id="bigDate">lunes21 de diciembre</div></div>
-        <div class="apps">
-          <div class="app"><i>📞</i>Teléfono</div>
-          <div class="app"><i>💬</i>Mensajes</div>
-          <div class="app"><i>🌐</i>Chrome</div>
-          <div class="app"><i>📷</i>Cámara</div>
-          <div class="app"><i>🎵</i>Música</div>
-          <div class="app"><i>🗺️</i>Mapas</div>
-          <div class="app"><i>📧</i>Gmail</div>
-          <div class="app"><i>⚙️</i>Ajustes</div>
-        </div>
-        <div class="dock">📞 💬 🌐 🎵</div>
-        <div class="fakenot" id="fakenot">
-          <div class="fi">💬</div>
-          <div><b>Mensajes · Ana</b><span>¡Nos vemos mañana! 👋</span></div>
-        </div>
-        <div class="sceneLabel" id="sceneLabel"></div>
-        <canvas id="ring"></canvas>
-        <div class="hint" id="hint"></div>
-      </div>
+    <div class="ringbox">
+      <canvas class="aurora-ring" id="ring" width="520" height="520"
+              aria-label="Anillo interactivo de Aurora Ring"></canvas>
     </div>
+    <div class="scene" id="scene"></div>
+    <div class="sub" id="sub"></div>
   </div>
 
-  <!-- ══════ PANEL ══════ -->
-  <aside class="panel" id="panel">
+  <!-- ══════ CARACTERÍSTICAS + CONTROLES ══════ -->
+  <aside class="side" id="side">
+    <div class="card">
+      <h2>Características del ring</h2>
+      <ul class="feats" id="feats">
+        <li data-f="arc"><b>Arco semántico de batería</b> <span>verde >50% · ámbar · rojo ≤25%</span></li>
+        <li data-f="charge"><b>Carga en azul</b> <span>rgb(56,189,248) + glow + rayo viajero y estela de puntos</span></li>
+        <li data-f="dots"><b>4 puntos de señal</b> <span>sobre el arco, hueco inferior · modos Clásico/Nivel/Porcentaje</span></li>
+        <li data-f="pcttop"><b>% arriba con anillo partido</b> <span>rueda por el arco al conectar el cargador (F81)</span></li>
+        <li data-f="center"><b>Centro contextual</b> <span>Wi‑Fi ·5G · notificación4s · cuenta atrás</span></li>
+        <li data-f="styles"><b>11 estilos ×4 velocidades</b> <span>despliegue · suave · círculo · rebote · giro · desliza · onda · pop · eclipse · flujo · gotas</span></li>
+        <li data-f="themes"><b>10 temas + Material You</b> <span>el arco de batería no cambia: es semántico</span></li>
+        <li data-f="glance"><b>Modo vistazo</b> <span>hora · clima · momentos de carga (2,6 s)</span></li>
+        <li data-f="qa"><b>Acciones rápidas</b> <span>mantener pulsado → ⏱ temporizador · 🧭 brújula</span></li>
+        <li data-f="media"><b>Música</b> <span>segundo anillo de progreso + nota</span></li>
+        <li data-f="badge"><b>Badge de no leídos</b> <span>contador en el punto del ring</span></li>
+        <li data-f="ambient"><b>Aurora Ambient</b> <span>adapta glifo y puntos al color de fondo</span></li>
+      </ul>
+    </div>
+
     <div class="card">
       <h2>▶ Demo y grabación</h2>
       <div class="chips">
@@ -245,610 +226,906 @@
         <button id="btnPresent">⛶ Modo presentación</button>
         <button id="btnFinal">🎬 Escena final</button>
       </div>
-      <label class="chk"><input type="checkbox" id="chkLoop" checked>
-        Repetir el demo en bucle</label>
-      <label class="chk"><input type="checkbox" id="chkDiag">
-        Diagnóstico (frames en pantalla del teléfono)</label>
+      <label class="chk"><input type="checkbox" id="chkLoop" checked> Repetir en bucle</label>
+      <label class="chk"><input type="checkbox" id="chkDiag"> Diagnóstico (fotogramas)</label>
       <div class="chips" style="margin-top:6px">
         <button id="btnNotif">🔔 Notificación</button>
         <button id="btnGlClock">🕐 Vistazo: hora</button>
         <button id="btnGlWx">⛅ Vistazo: clima</button>
         <button id="btnMoment">⚡ Momento de carga</button>
-        <button id="btnCd">⏱ Cuenta atrás (10 s)</button>
+        <button id="btnCd">⏱ Cuenta atrás10 s</button>
+        <button id="btnEta">⏱ ETA de carga</button>
         <button id="btnQA">✋ Acciones rápidas</button>
-        <button id="btnHide">👁 Ocultar / mostrar</button>
-        <button id="btnClear">🧹 Limpiar badge</button>
+        <button id="btnMedia">🎵 Música</button>
+        <button id="btnBadge">💬 Badge +1</button>
+        <button id="btnHide">👁 Ocultar/mostrar</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>Estado del teléfono</h2>
+      <h2>Estados de prueba</h2>
       <div class="row"><label>Batería</label>
-        <input type="range" id="rngBat" min="0" max="100" value="68">
-        <span class="v" id="vBat">68%</span></div>
-      <label class="chk"><input type="checkbox" id="chkChg">
-        Cargando (arco azul + rayo viajero + glow)</label>
-      <div class="row"><label>Señal</label>
-        <input type="range" id="rngSig" min="0" max="4" value="4">
-        <span class="v" id="vSig">4</span></div>
-      <div class="row"><label>Tamaño ring</label>
-        <input type="range" id="rngSize" min="36" max="72" value="54">
-        <span class="v" id="vSize">54</span></div>
-      <label class="chk"><input type="checkbox" id="chkAmb">
-        Aurora Ambient (adaptar colores al fondo)</label>
-      <div class="row"><label>Fondo del móvil</label>
-        <select id="selBg">
-          <option value="#0d1424">Oscuro</option>
-          <option value="#0e7490">Teal</option>
-          <option value="#7c3aed">Violeta</option>
-          <option value="#be123c">Rosa</option>
-        </select></div>
-    </div>
-
-    <div class="card">
-      <h2>Personalización</h2>
-      <div class="row"><label>Tema</label><select id="selTheme"></select></div>
-      <div class="row"><label>Animación</label><select id="selAnim"></select></div>
-      <div class="row"><label>Velocidad</label><select id="selSpeed"></select></div>
+        <input type="range" id="rngBat" min="0" max="100" value="86" style="flex:1; accent-color:var(--acc)">
+        <span id="vBat" style="color:var(--acc); width:44px; text-align:right">86%</span></div>
+      <label class="chk"><input type="checkbox" id="chkChg"> Carga (arco azul + rayo viajero)</label>
+      <label class="chk"><input type="checkbox" id="chkPctTop"> % arriba (anillo partido)</label>
       <div class="row"><label>Modo de % en carga</label><select id="selDots">
         <option value="0">Clásico (estela)</option>
         <option value="1">Nivel (1 punto/25%)</option>
-        <option value="2" selected>Porcentaje</option>
+        <option value="2">Porcentaje</option>
       </select></div>
-      <label class="chk"><input type="checkbox" id="chkPctTop" checked>
-        Porcentaje arriba (anel partido, rueda al cargar)</label>
-      <div class="row"><label>Centro</label><select id="selCenter">
-        <option value="wifi">Wi‑Fi</option>
-        <option value="net">Red5G</option>
-        <option value="none">Solo anillo</option>
+      <div class="row"><label>Tema</label><select id="selTheme"></select></div>
+      <div class="row"><label>Estilo</label><select id="selStyle"></select></div>
+      <div class="row"><label>Velocidad</label><select id="selSpeed">
+        <option value="3600">Landing (3,6 s)</option>
+        <option value="550">Rápida (550 ms)</option>
+        <option value="950">Normal (950 ms)</option>
+        <option value="1500">Lenta (1500 ms)</option>
+        <option value="2600">Súper lenta (2600 ms)</option>
       </select></div>
-      <label class="chk"><input type="checkbox" id="chkMedia">
-        Música (segundo anillo de progreso + nota)</label>
-      <label class="chk"><input type="checkbox" id="chkMsgs">
-        Burbuja de mensajes (badge de no leídos)</label>
-    </div>
-
-    <div class="card">
-      <h2>Funciones cubiertas (v0.3.1)</h2>
-      <div style="font-size:12.6px; color:var(--dim); line-height:1.75">
-        ✔ Arco de batería semántico (verde/amarillo/rojo) · carga azul con glow
-        y segmento viajero (3,24 s/vuelta) · estela de puntos<br>
-        ✔4 puntos de señal y modos de % en carga (Clásico/Nivel/Porcentaje)<br>
-        ✔ % arriba con anillo partido y rodadura al conectar (F81)<br>
-        ✔ Centro contextual: Wi‑Fi, red, música, icono de notificación4s,
-        cuenta atrás, vistazos (hora/clima/momentos)<br>
-        ✔10 temas + Material You + creador ·8 estilos ×4 velocidades<br>
-        ✔ Segundo anillo de música con controles · badge de no leídos<br>
-        ✔ Acciones rápidas al mantener pulsado (⏱ temporizador · 🧭 brújula)<br>
-        ✔ Aurora Ambient: adapta el color al fondo<br>
-        ✔ Ocultar/mostrar, vista previa, idiomas ES/EN · sin Internet/rastreo
-      </div>
+      <label class="chk"><input type="checkbox" id="chkAmb"> Aurora Ambient (color de fondo)</label>
+      <div class="row"><label>Fondo</label><select id="selBg">
+        <option value="#0d1424">Oscuro</option>
+        <option value="#0e7490">Teal</option>
+        <option value="#7c3aed">Violeta</option>
+        <option value="#be123c">Rosa</option>
+      </select></div>
     </div>
   </aside>
 </main>
 
-<!-- ══════ ESCENA FINAL (logos + CTA) ══════ -->
+<!-- ══════ ESCENA FINAL ══════ -->
 <section id="final">
   <div class="finalBox">
     <div style="font-size:13px; letter-spacing:3px; color:var(--dim)">DESCARGA GRATIS · SIN INTERNET · SIN RASTREO</div>
     <div class="cta">Únete a la aurora</div>
     <p>Personaliza el estado de tu teléfono con el ring que se adapta a todo.</p>
     <div class="links">
-      <a class="dl" href="#" contenteditable="true" id="lnkDl">⬇ Descargar Aurora Ring
+      <a class="dl" href="#" contenteditable="true">⬇ Descargar Aurora Ring
         <span contenteditable="true">pega aquí tu enlace de descarga</span></a>
-      <a class="tg" href="#" contenteditable="true" id="lnkTg">✈ Únete a Telegram
+      <a class="tg" href="#" contenteditable="true">✈ Únete a Telegram
         <span contenteditable="true">pega aquí tu enlace de canal</span></a>
     </div>
     <div class="logos">
-      <div class="logoSlot" id="slotAurora" title="Arrastra el logo de Aurora Ring (PNG/SVG)">
+      <div class="logoSlot" id="slotAurora">
         <div class="logoFallback">AURORA <em>RING</em></div>
         <small>arrastra aquí el logo de Aurora</small>
       </div>
-      <div class="logoSlot" id="slotEmj" title="Arrastra el logo de EMJ Apps (PNG/SVG)">
+      <div class="logoSlot" id="slotEmj">
         <div class="logoFallback">EMJ <em>APPS</em></div>
         <small>arrastra aquí el logo de EMJ</small>
       </div>
     </div>
     <div class="emjPick" id="emjPick">
-      <small style="width:100%; color:var(--dim)">…o elige uno de los conceptos de <b>Logos/EMJ_Apps_ideas_de_logo</b>:</small>
+      <small style="width:100%; color:var(--dim)">…o elige uno de <b>Logos/EMJ_Apps_ideas_de_logo</b>:</small>
     </div>
   </div>
 </section>
 
 <script>
 "use strict";
-/* captura de errores visible (diagnóstico + control de calidad) */
-window.onerror = function(msg, src, line){
-  document.title = "JS-ERROR: " + msg + " @" + line;
-  var d = document.createElement("div");
-  d.style = "position:fixed; z-index:99; top:0; left:0; right:0; background:#b91c1c; color:#fff; padding:8px 12px; font:12px monospace";
-  d.textContent = "JS ERROR: " + msg + "  (línea " + line + ")";
+window.onerror = function(m,s,l){
+  document.title="JS-ERROR: "+m+" @"+l;
+  var d=document.createElement("div");
+  d.style="position:fixed;z-index:99;top:0;left:0;right:0;background:#b91c1c;color:#fff;padding:8px 12px;font:12px monospace";
+  d.textContent="JS ERROR: "+m+" (línea "+l+")";
   document.body.appendChild(d);
 };
-/* ═══════════════ ESTADO ═══════════════ */
-const S = {
-  size:54, battery:68, charging:false, signal:4,
-  theme:"aurora", anim:"unfold", speed:"normal",
-  dotsMode:2, pctTop:true, center:"wifi",
-  media:false, msgs:0, ambient:false, bg:"#0d1424",
-  visible:true, entranceAt:-1e9, entranceDir:1, entranceDur:.9,
-  notifUntil:0, glance:null, cdEnd:0, cdShown:0, qa:0, qaAt:-1e9,
-  mediaAt:-1e9, hintUntil:0,
-};
-const START = performance.now();
-const now = () => (performance.now() - START) / 1000;
 
-/* ═══════════════ TEMAS (valores reales de RingTheme.kt) ═══════════════ */
-const THEMES = {
-  aurora : {n:"Aurora",      g:[255,255,255], d:[255,255,255], a:[87,230,166]},
-  neon   : {n:"Neón",        g:[210,248,255], d:[53,217,255],  a:[53,217,255]},
-  fiel   : {n:"Fiel Apple",  g:[255,255,255], d:[255,255,255], a:[232,238,242]},
-  violeta: {n:"Violeta",     g:[241,236,255], d:[167,139,250], a:[167,139,250]},
-  sol    : {n:"Sol",         g:[255,244,224], d:[255,184,77],  a:[255,184,77]},
-  fuego  : {n:"Fuego",       g:[255,237,238], d:[255,92,122],  a:[255,92,122]},
-  oceano : {n:"Océano",      g:[234,244,255], d:[79,168,255],  a:[79,168,255]},
-  lima   : {n:"Lima",        g:[244,255,230], d:[184,241,74],  a:[184,241,74]},
-  rosa   : {n:"Rosa",        g:[255,237,248], d:[255,122,217], a:[255,122,217]},
-  hielo  : {n:"Hielo",       g:[240,252,255], d:[191,239,255], a:[150,220,255]},
+/* ═══════════ GEOMETRÍA Y FÓRMULAS (LITERALES de ring.js / RingView) ═══════════ */
+var PCT = 86;                                   // batería de la demo
+var ONLY = 0;                                   // diagnóstico: #onlyN pinta solo N capas
+var STYLES = ["folding","suave","circulo","rebote","giro","desliza","onda","pop",
+              "eclipse","flow","drops"];
+var STYLE_NAMES = {folding:"Despliegue",suave:"Suave",circulo:"Círculo",rebote:"Rebote",
+  giro:"Giro",desliza:"Desliza",onda:"Onda",pop:"Pop",
+  eclipse:"Eclipse",flow:"Flujo",drops:"Gotas"};
+var THEMES = {                                  // colores literales de RingTheme.kt
+  aurora:  { glyph:"#ffffff", rgb:"255,255,255", a:60, n:"Aurora" },
+  neon:    { glyph:"#d2f8ff", rgb:"53,217,255",  a:50, n:"Neón" },
+  fiel:    { glyph:"#ffffff", rgb:"255,255,255", a:60, n:"Fiel Apple" },
+  violeta: { glyph:"#f1ecff", rgb:"167,139,250", a:50, n:"Violeta" },
+  sol:     { glyph:"#fff4e0", rgb:"255,184,77",  a:50, n:"Sol" },
+  fuego:   { glyph:"#ffedee", rgb:"255,92,122",  a:50, n:"Fuego" },
+  oceano:  { glyph:"#eaf4ff", rgb:"79,168,255",  a:50, n:"Océano" },
+  lima:    { glyph:"#f4ffe6", rgb:"184,241,74",  a:50, n:"Lima" },
+  rosa:    { glyph:"#ffedf8", rgb:"255,122,217", a:50, n:"Rosa" },
+  hielo:   { glyph:"#f0fcff", rgb:"191,239,255", a:50, n:"Hielo" }
 };
-const ANIMS = [["unfold","Despliegue"],["soft","Suave"],["circle","Círculo"],
-  ["spring","Rebote"],["spin","Giro"],["slide","Desliza"],["wave","Onda"],["pop","Pop"]];
-const SPEEDS = [["fast","Rápida"],["normal","Normal"],["slow","Lenta"],["vslow","Superlenta"]];
-const CHARGE = [56,189,248];                 // rgb real de carga
-const STREAK = [[56,189,248],[45,212,191],[74,222,128],[250,204,21]]; // estela
-const ARC_START = -210.8;                    // grados reales
-const batt = p => p>50 ? [80,220,130] : p>25 ? [255,197,61] : [255,107,107];
-const rgba = (c,a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-function theme(){ const t = THEMES[S.theme] || THEMES.aurora;
-  if(!S.ambient) return t;
-  const hex = S.bg.replace("#","");
-  const r=parseInt(hex.slice(0,2),16), g=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
-  return {n:t.n, g:[r,g,b], d:[r,g,b], a:[r,g,b]}; // Aurora Ambient: el color manda
+var THEME = THEMES.aurora;
+var THEME_ORDER = ["aurora","neon","fiel","violeta","sol","fuego","oceano","lima","rosa","hielo"];
+var CHARGE = [56,189,248];                                    // rgb de carga
+var STREAK = [[56,189,248],[45,212,191],[74,222,128],[250,204,21]]; // estela F24
+function battColor(p){ return p>50?"80,220,130":p>25?"255,197,61":"255,107,107"; }
+
+/* Estado (estados de la app) */
+var S = {
+  style:"folding", theme:"aurora", bat:86, charging:false, pctTop:false, dotsMode:0,
+  center:0,               //0 wifi ·15G ·2 notificación ·3 cuenta atrás
+  glance:null,            // {kind,text,until} en ms
+  cdEnd:0, media:0, qa:0, qaAt:-1e9, badge:0, ambient:false, bg:"#0d1424",
+  signalLevel:4,          // puntos encendidos (0..4, RingStatus.signalLevel)
+  etaText:null, etaStart:0, etaEnd:0,   // F101b: ETA bajo el %
+  entranceAt:-1e9, entranceDur:3600,
+};
+function nowMs(){ return performance.now(); }
+function clamp01(v){ return v<0?0:v>1?1:v; }
+function decelerate(t){ return 1-(1-t)*(1-t); }         // DecelerateInterpolator
+function timeMap(t){ return decelerate(t*t*(3-2*t)); }
+
+/* ═══════════ PARÁMETROS POR ESTILO (fórmulas literales de ring.js) ═══════════ */
+function params(style, appear){
+  var p={sweepIn:1,ringAlpha:1,dotsAlpha:1,iconAlpha:1,scale:1,gapClose:0,
+         seed:false,perDot:false,rotation:0,transY:0,waveDot:false};
+  if(style==="suave"){
+    p.scale=.8+.2*appear; p.ringAlpha=appear; p.dotsAlpha=appear;
+    p.iconAlpha=clamp01((appear-.4)/.6);
+  } else if(style==="circulo"){
+    var a=Math.min(1,appear/.3);
+    p.scale=.55+.45*a; p.ringAlpha=a;
+    p.dotsAlpha=clamp01((appear-.45)/.35);
+    p.iconAlpha=clamp01((appear-.55)/.45);
+    p.gapClose=clamp01((.6-appear)/.6);
+  } else if(style==="rebote"){
+    var bounce=Math.sin(appear*Math.PI);
+    p.scale=.6+.4*appear+bounce*.12;
+    p.ringAlpha=Math.min(1,appear*1.6); p.dotsAlpha=appear;
+    p.iconAlpha=clamp01((appear-.5)/.5);
+  } else if(style==="giro"){
+    p.rotation=(1-appear)*-150*Math.PI/180;
+    p.sweepIn=clamp01(appear/.75);
+    p.scale=.85+.15*p.sweepIn;
+    p.ringAlpha=Math.min(1,appear*1.5);
+    p.dotsAlpha=clamp01((p.sweepIn-.5)/.5);
+    p.iconAlpha=clamp01((appear-.55)/.45);
+  } else if(style==="desliza"){
+    p.transY=-(1-appear);             // dp(54) = un diámetro de anillo
+    p.ringAlpha=Math.min(1,appear*1.5);
+    p.dotsAlpha=clamp01((appear-.35)/.5);
+    p.iconAlpha=clamp01((appear-.45)/.55);
+  } else if(style==="onda"){
+    p.scale=1+Math.sin(appear*Math.PI*2)*(1-appear)*.06;
+    p.ringAlpha=Math.min(1,appear*2);
+    p.iconAlpha=clamp01((appear-.3)/.7);
+    p.waveDot=true;
+  } else if(style==="pop"){
+    var b2=Math.sin(appear*Math.PI);
+    p.scale=.55+.45*appear+b2*.16;
+    p.sweepIn=clamp01(appear/.35);
+    p.ringAlpha=Math.min(1,appear*2.5);
+    p.dotsAlpha=clamp01((appear-.2)/.5);
+    p.iconAlpha=clamp01((appear-.25)/.4);
+  } else if(style==="eclipse"){       // F98: la corona late al entrar
+    p.rotation=(1-appear)*-60*Math.PI/180;
+    p.sweepIn=clamp01(appear/.6);
+    p.scale=.92+.08*Math.sin(appear*Math.PI);
+    p.ringAlpha=Math.min(1,appear*1.4);
+    p.dotsAlpha=clamp01((appear-.5)/.5);
+    p.iconAlpha=clamp01((appear-.6)/.4);
+  } else if(style==="flow"){          // F98: arco completo respirando
+    p.sweepIn=1;
+    p.scale=1+Math.sin(appear*Math.PI*2)*(1-appear)*.05;
+    p.ringAlpha=Math.min(1,appear*1.3);
+    p.dotsAlpha=clamp01((appear-.35)/.45);
+    p.iconAlpha=clamp01((appear-.25)/.75);
+  } else if(style==="drops"){         // F98: sube suave y los puntos caen
+    p.transY=-(1-appear)*(16/54);     // dp(16) con anillo de dp(54)
+    p.ringAlpha=Math.min(1,appear*1.5);
+    p.dotsAlpha=appear;
+    p.iconAlpha=clamp01((appear-.6)/.4);
+    p.dropDot=true;
+  } else { // folding (unfold)
+    p.sweepIn=clamp01(appear/.7);
+    p.scale=.85+.15*p.sweepIn;
+    p.iconAlpha=clamp01((appear-.68)/.32);
+    p.perDot=true;
+    p.seed=p.sweepIn<=.02;
+  }
+  return p;
 }
 
-/* ═══════════════ CANVAS ═══════════════ */
-const cv = document.getElementById("ring"), ctx = cv.getContext("2d");
-const W = 390, H = 844, DPR = Math.min(2, window.devicePixelRatio || 1);
-cv.width = W*DPR; cv.height = H*DPR; cv.style.width = W+"px"; cv.style.height = H+"px";
-const ease = {
-  outCubic: t => 1-Math.pow(1-t,3),
-  outBack : t => 1+2.70158*Math.pow(t-1,3)+1.70158*Math.pow(t-1,2),
-  outElast: t => t===0?0:Math.pow(2,-10*t)*Math.sin((t*10-.75)*(2*Math.PI/3))+1,
-  inOut   : t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2,
-};
-function entranceP(){                       //0..1 según estilo y velocidad
-  const el = now() - S.entranceAt;
-  if(S.entranceDir < 0) return 1 - Math.min(1, el/S.entranceDur);
-  return Math.min(1, el/S.entranceDur);
+/* ═══════════ LIENZO ═══════════ */
+var cv=document.getElementById("ring"), ctx=cv.getContext("2d");
+var DPR=Math.min(2,window.devicePixelRatio||1);
+function fit(){
+  var cssW=cv.clientWidth||520;
+  var px=Math.max(1,Math.round(cssW*DPR));
+  if(cv.width!==px||cv.height!==px){ cv.width=px; cv.height=px; }
+  if(!running) drawFrame(1);
+}
+var running=false, raf=null, startT=null, lastDrawAt=0, styleIdx=0;
+
+/* ═══════════ F81: animación del % arriba (gap/alpha/roll) ═══════════
+ * Mismos tiempos que la app (syncPctTop): alpha450 ms · hueco700 (abrir) /
+ *550 (cerrar) ms · roll900 ms · PathInterpolator(0.4,0,0.2,1). */
+function pathEase(t){
+  var lo=0, hi=1, u=0;
+  for(var i=0;i<22;i++){ u=(lo+hi)/2;
+    var x=3*(1-u)*(1-u)*u*0.4+3*(1-u)*u*u*0.2+u*u*u;
+    if(x<t) lo=u; else hi=u; }
+  return 3*(1-u)*u*u+u*u*u;                       // y(u) de la bezier
+}
+var P81={ gap:{v:0,from:0,to:0,t0:-1e9,dur:1},
+          alpha:{v:0,from:0,to:0,t0:-1e9,dur:1},
+          roll:{v:0,from:0,to:0,t0:-1e9,dur:1} };
+function stepTw(p,to,dur,now){
+  if(to!==p.to){ p.from=p.v; p.to=to; p.t0=now; p.dur=dur; }
+  if(now>=p.t0+p.dur){ p.v=p.to; return; }
+  var t=now<p.t0?0:(now-p.t0)/p.dur;
+  p.v=p.from+(p.to-p.from)*pathEase(t);
+}
+function p81Step(now){
+  var gapT=(S.pctTop&&!S.charging)?1:0;
+  stepTw(P81.gap, gapT, gapT>P81.gap.v?700:550, now);   // abrir suave / cerrar rápido
+  stepTw(P81.alpha, S.pctTop?1:0, 450, now);
+  stepTw(P81.roll, (S.pctTop&&S.charging)?1:0, 900, now);
+}
+/* capturas: deja los tween F81 ya asentados (sin esperar la animación) */
+function snapP81(){
+  var gapT=(S.pctTop&&!S.charging)?1:0;
+  P81.gap.v=P81.gap.to=gapT;
+  P81.alpha.v=P81.alpha.to=S.pctTop?1:0;
+  P81.roll.v=P81.roll.to=(S.pctTop&&S.charging)?1:0;
+}
+/* F24: mezcla lineal entre dos colores "r,g,b" (blendColor de la app) */
+function blendRgb(a,b,f){
+  var A=a.split(","), B=b.split(",");
+  return [0,1,2].map(function(i){
+    return Math.round(+A[i]+(+B[i]-+A[i])*f); }).join(",");
 }
 
-function draw(){ try{ drawImpl(); }catch(e){
-    var h=document.getElementById("hint");
-    if(h) h.textContent="DRAW ERROR: "+e.message;
-    throw e; } }
-function drawImpl(){
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  ctx.clearRect(0,0,W,H);
-  const t = theme();
-  const R = S.size/2, cx = W - 12 - R, cy = 30 + 12 + R;
-  const p = entranceP();
-  if(S.entranceDir>0 && p<=0) return;
-  if(S.entranceDir<0 && p<=0){ drawBadge(cx,cy,R); return; }
+function drawOne(appear, globalAlpha){
+  var W=cv.width;                      // lienzo total (con margen, como el overlay)
+  var SIZE=W/1.28;                     // diámetro real del ring
+  var PAD=(W-SIZE)/2;
+  RINGSZ=SIZE;                         // para SIZE0() (glifos del centro)
+  var C=SIZE/2;
+  var STROKE=SIZE*.067;                // grosor6.7% del diámetro
+  var ARC_R=C-STROKE/2;
+  var ARC_START=-210.8*Math.PI/180;
+  var ARC_SWEEP=241.6*Math.PI/180;
+  var DOT_R=SIZE*.04375;
+  var UNIT=SIZE/64;
+  var p=params(S.style,appear);
+  var t=THEME;
+  var now=nowMs();
+  p81Step(now);                         // F81: gap/alpha/roll animados
+  var pctGap=P81.gap.v, pctNumAlpha=P81.alpha.v, pctRoll=P81.roll.v;
+  var rgbCharging = S.charging ? CHARGE.join(",") : battColor(S.bat);
+  var ringAl = p.ringAlpha;
+  /* F64/F81: dueños del sitio de abajo (literal de RingView) */
+  var chargeMode = S.charging ? S.dotsMode : 0;
+  var dotsAsPct = chargeMode===2;
+  var pctTopBottom = S.pctTop && S.charging;
+  var drawClassicBottom = dotsAsPct && !S.pctTop;
+  var bottomPctActive = drawClassicBottom || pctTopBottom;
+  var hideDots = dotsAsPct || pctTopBottom;
 
-  //── animación de entrada/salida por estilo ──
+  ctx.clearRect(0,0,W,W);
   ctx.save();
-  let sc=1, rot=0, dx=0, al=1;
-  const e = S.entranceDir>0 ? p : p;               //0→1
-  switch(S.anim){
-    case "unfold": sc=.4+.6*ease.outCubic(e); rot=-90*(1-ease.outCubic(e)); al=e; break;
-    case "soft"  : sc=.85+.15*ease.outCubic(e); al=e; break;
-    case "circle": sc=1; al=e; break;
-    case "spring": sc=ease.outBack(e); al=Math.min(1,e*1.6); break;
-    case "spin"  : sc=.6+.4*ease.outCubic(e); rot=360*(1-ease.outCubic(e)); al=e; break;
-    case "slide" : dx=110*(1-ease.outCubic(e)); al=e; break;
-    case "wave"  : sc=1; al=.25+.75*ease.outCubic(e); break;
-    case "pop"   : sc=ease.outElast(e); al=Math.min(1,e*2); break;
+  ctx.globalAlpha=globalAlpha;
+  ctx.translate(PAD,PAD);              // margen del overlay (sitio para el % y la ETA)
+  if(p.transY) ctx.translate(0, p.transY*SIZE);   // estilos Desliza/Gotas
+  ctx.translate(C,C); ctx.scale(p.scale,p.scale);
+  if(p.rotation) ctx.rotate(p.rotation);
+  ctx.translate(-C,-C);
+  ctx.lineCap="round";
+
+  if(p.seed){                                  // "nace de un punto"
+    ctx.beginPath();
+    ctx.arc(C+ARC_R*Math.cos(ARC_START), C+ARC_R*Math.sin(ARC_START), STROKE*.6,0,Math.PI*2);
+    ctx.fillStyle="rgb("+t.rgb+")"; ctx.fill(); ctx.restore(); return;
   }
-  ctx.globalAlpha = Math.max(0, Math.min(1, al));
-  ctx.translate(cx+dx, cy); ctx.rotate(rot*Math.PI/180); ctx.scale(sc,sc); ctx.translate(-cx,-cy);
 
-  const sw = S.size*.09;                     // grosor del anillo
-  const nowT = performance.now();
-
-  //──1. pista (track) ──
-  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
-  ctx.strokeStyle = rgba(t.d,.24); ctx.lineWidth = sw; ctx.stroke();
-
-  //──2. arco de batería con ventana para el % ──
-  const pctTopActive = S.pctTop && !S.charging;
-  const pctBotActive = (S.dotsMode==2 || (S.pctTop&&S.charging)) && S.charging;
-  const pctText = S.battery + "%";
-  ctx.font = `bold ${Math.round(S.size*(pctTopActive?.22:.281))}px "Segoe UI",system-ui`;
-  const halfGap = deg => deg; // helper
-  function arcGap(centerDeg, halfDeg){
-    const s=(centerDeg+halfDeg)*Math.PI/180, e=(centerDeg-halfDeg+360)*Math.PI/180;
-    ctx.beginPath(); ctx.arc(cx,cy,R,s,e);
+  /* ---- F81: hueco superior (mide los dígitos, como la app) ---- */
+  var gapHalf=0;                               // grados
+  if(pctGap>0.001){
+    ctx.font="bold "+Math.round(SIZE*.22)+"px 'Segoe UI',system-ui";
+    var numW=ctx.measureText(String(S.bat)).width;
+    var rTop=ARC_R*.86;
+    var want=Math.atan2(numW/2+STROKE+SIZE*.03, rTop)*180/Math.PI;
+    gapHalf=Math.max(18,want)*pctGap*p.sweepIn;
   }
-  const wTxt = ctx.measureText(pctText).width;
-  const gapHalf = (h)=> h+3;
-  ctx.strokeStyle = rgba(batt(S.battery), .95);
-  ctx.lineWidth = sw; ctx.lineCap="round";
-  if(pctTopActive)      arcGap(270, Math.atan((wTxt/2+3)/R)*180/Math.PI);
-  else if(pctBotActive) arcGap(90,  Math.atan((wTxt/2+3)/R)*180/Math.PI);
-  else { ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); }
-  ctx.stroke();
-  // glow de carga
+  var gapRad=gapHalf*Math.PI/180;
+  /* arco respetando el hueco (arcGap de la app:270° = arriba) */
+  function arcGap(a0,a1){
+    if(a1<=a0) return;
+    if(gapRad<0.0087){ ctx.beginPath(); ctx.arc(C,C,ARC_R,a0,a1); ctx.stroke(); return; }
+    var g0=-Math.PI/2-gapRad;
+    while(g0<a0) g0+=Math.PI*2;
+    while(g0>=a0+Math.PI*2) g0-=Math.PI*2;
+    var g1=g0+2*gapRad;
+    if(a0<g0){ ctx.beginPath(); ctx.arc(C,C,ARC_R,a0,Math.min(a1,g0)); ctx.stroke(); }
+    if(a1>g1){ var st=Math.max(a0,g1); ctx.beginPath(); ctx.arc(C,C,ARC_R,st,a1); ctx.stroke(); }
+  }
+
+  /* ----1. pista del arco (batteryTrack: alfa del tema) ---- */
+  ctx.strokeStyle="rgba("+t.rgb+","+((t.a/255)*ringAl).toFixed(3)+")";
+  ctx.lineWidth=STROKE;
+  arcGap(ARC_START, ARC_START+ARC_SWEEP*p.sweepIn);
+
+  /* ----2. batería (semántica; azul rgb(56,189,248) en carga) ---- */
+  var sweep=Math.min(ARC_SWEEP*S.bat/100, ARC_SWEEP*p.sweepIn);
+  if(sweep>.0005){
+    ctx.strokeStyle="rgba("+rgbCharging+","+ringAl.toFixed(3)+")";
+    ctx.lineWidth=STROKE;
+    arcGap(ARC_START, ARC_START+sweep);
+  }
+  if(window.ONLY===1){ ctx.restore(); return; }        // diagnóstico por capas
+
+  /* ----3. glow de carga (F29:0,16 +0,10·sin(t/620) sobre el segmento) ---- */
   if(S.charging){
-    const pu = .65+.35*Math.sin(nowT/300);
-    ctx.save(); ctx.shadowColor = rgba(CHARGE,.9); ctx.shadowBlur = R*.5*pu;
-    ctx.strokeStyle = rgba(CHARGE,.35); ctx.lineWidth = sw*.6;
-    ctx.beginPath(); ctx.arc(cx,cy,R*.94,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    var pulse=.16+.10*Math.sin(now/620);
+    ctx.strokeStyle="rgba("+CHARGE.join(",")+","+(pulse*ringAl).toFixed(3)+")";
+    ctx.lineWidth=STROKE+2;
+    arcGap(ARC_START, ARC_START+sweep);
+    var since=now-Math.floor(now/3240)*3240;      // destello al completar vuelta
+    if(since<=450){
+      ctx.strokeStyle="rgba(255,255,255,"+(0.20*(1-since/450)*ringAl).toFixed(3)+")";
+      ctx.lineWidth=STROKE*.35;
+      arcGap(ARC_START, ARC_START+sweep);
+    }
   }
+  /* ángulo del rayo (F24/F68): head = arcStart + t/9 */
+  var headDeg=((ARC_START*180/Math.PI+(now/9)%360)%360+360)%360;
+  if(window.ONLY===2){ ctx.restore(); return; }        // diagnóstico por capas
 
-  //──3. rayo viajero (3,24 s por vuelta =9 ms/deg) ──
-  if(S.charging){
-    const h = ((ARC_START + nowT/9)%360+360)%360;
-    ctx.strokeStyle="rgba(255,255,255,.8)"; ctx.lineWidth = sw*.75;
-    ctx.shadowColor="rgba(255,255,255,.9)"; ctx.shadowBlur=sw*1.4;
-    ctx.beginPath(); ctx.arc(cx,cy,R,(h-58)*Math.PI/180,h*Math.PI/180); ctx.stroke();
-    ctx.shadowBlur=0;
-  }
-
-  //──4. % (arriba con rodadura F81 / abajo en fila de puntos) ──
-  let roll = 0;
-  if(S.pctTop && S.charging) roll = Math.min(1,(nowT-(S.chgAt||0))/700);
-  else if(S.pctTop) roll = Math.max(0,1-(nowT-(S.stopAt||0))/700);
-  const showPct = pctTopActive || pctBotActive;
-  if(showPct){
-    const ang = (270+180*roll)*Math.PI/180;
-    const rTop = R*.86, rBot = R*.86; // pctTopRadius == pctTextPos ==0.86
-    const rr = rTop;                   // mismo radio; cambia el ángulo
-    const px = cx + rr*Math.cos(ang)*0 , py = cy + rr*Math.sin(ang);
-    const size = S.size*(.22+(.281-.22)*roll);
-    ctx.font = `bold ${Math.round(size)}px "Segoe UI",system-ui`;
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    const glow = S.charging && Math.abs((( (ARC_START+nowT/9)%360+360)%360) -90) < 45;
-    ctx.fillStyle = rgba(batt(S.battery),1);
-    if(glow){ ctx.shadowColor="rgba(255,255,255,.95)"; ctx.shadowBlur=size*.5; }
-    ctx.fillText(pctText, cx + R*.86*0, py);
-    ctx.shadowBlur=0;
-  }
-
-  //──5. puntos de señal (60,80,100,120°) ──
-  const hideDots = (S.dotsMode==2 && S.charging) || (S.pctTop && S.charging);
-  const dotR = S.size*.04375;
+  /* ----5. puntos de señal (60°+20°·i sobre ARC_R) — F15b/F24/F64 ---- */
   if(!hideDots){
-    for(let i=0;i<4;i++){
-      if(S.qa && (i===1||i===3)) continue;         // F61: se van a las burbujas
-      const ang=(60+i*20)*Math.PI/180;
-      const x=cx+R*Math.cos(ang), y=cy+R*Math.sin(ang);
-      let col=t.d, a=.95;
-      if(i>=S.signal){ col=t.d; a=.28; }
-      if(S.charging && S.dotsMode===0){            // estela clásica
-        const head=((ARC_START+nowT/9)%360+360)%360;
-        const behind=(((head-(60+i*20))%360)+360)%360;
-        if(behind<85){ col=STREAK[i]; a=Math.max(a,Math.pow(1-behind/85,.7)); }
+    for(var i=0;i<4;i++){
+      var da=p.perDot ? clamp01((p.sweepIn-(.5+i*.12))/.12)
+           : p.waveDot ? clamp01((appear-(.25+i*.11))/.14)
+           : p.dropDot ? clamp01((appear-(.55+i*.13))/.14)   // F98 gotas
+           : p.dotsAlpha;
+      if(da<=.01) continue;
+      var angleDeg=60+i*20;
+      var ang=angleDeg*Math.PI/180;
+      var own=(i<S.signalLevel)?1:(t.a/255);        // dotOn (alfa1) · dotOff (alfa50/60)
+      var col=t.rgb, dAlpha=da;
+      if(chargeMode===1){                            // F64: nivel —1 punto /25%
+        var lit=Math.min(4,Math.ceil(S.bat/25));
+        col=(i<lit)?CHARGE.join(","):t.rgb;
+        own=(i<lit)?1:(t.a/255);
+      } else if(S.charging){                         // F24: estela del rayo (85°)
+        var behind=(((headDeg-angleDeg)%360)+360)%360;
+        var inten=behind<85?Math.pow(1-behind/85,.7):0;
+        if(inten>0){ dAlpha=Math.max(da,inten);
+          col=blendRgb(t.rgb,STREAK[i].join(","),inten); }
       }
-      if(S.charging && S.dotsMode===1){            // nivel:1 punto /25%
-        const lit=Math.min(4,Math.ceil(S.battery/25));
-        col = i<lit? batt(S.battery):t.d; a = i<lit?.95:.28;
-      }
-      // onda escalonada en la entrada (estilo wave)
-      if(S.anim==="wave" && S.entranceDir>0){
-        const dp2=Math.max(0,Math.min(1,(p-(.25+i*.11))/.14)); a*=dp2;
-      }
-      ctx.beginPath(); ctx.arc(x,y,dotR,0,Math.PI*2);
-      ctx.fillStyle=rgba(col,a); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(C+ARC_R*Math.cos(ang), C+ARC_R*Math.sin(ang), DOT_R,0,Math.PI*2);
+      ctx.fillStyle="rgba("+col+","+(own*dAlpha).toFixed(3)+")";
+      ctx.fill();
     }
   }
 
-  //──6. centro contextual ──
-  const k = S.size/64;
-  ctx.save(); ctx.translate(cx,cy); ctx.scale(k,k); ctx.translate(-cx,-cy);
-  drawCenter(cx,cy);
-  ctx.restore();
-  ctx.globalAlpha=1;
-  ctx.restore();   // transform de entrada
-
-  //──7. burbujas de acciones rápidas (F61) ──
-  if(S.qa>0) drawQA(cx,cy,R,p);
-  drawBadge(cx,cy,R);
-}
-
-/* ── glifos del centro (caja64dp como en la app) ── */
-function drawCenter(cx,cy){
-  const t = theme(), N = now()*1000;
-  const A = a=>rgba(t.g,a);
-  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.textAlign="center"; ctx.textBaseline="middle";
-  // prioridad: notificación > cuenta atrás > vistazo > carga > música > red
-  if(S.notifUntil > now()){
-    // icono de app (cuadrado redondeado + letra) — dura≈4 s
-    const r=11.5;
-    ctx.fillStyle="#38bdf8";
-    roundRect(cx-r,cy-r,r*2,r*2,4); ctx.fill();
-    ctx.fillStyle="#fff"; ctx.font="bold17px system-ui";
-    ctx.fillText("M",cx,cy+1);
-    return;
-  }
-  if(S.cdEnd > now()){
-    const s=Math.max(0,Math.ceil((S.cdEnd-now())));
-    ctx.fillStyle=A(1); ctx.font="bold15px ui-monospace,monospace";
-    ctx.fillText(`0:${String(s).padStart(2,"0")}`,cx,cy);
-    return;
-  }
-  if(S.glance && S.glance.until > now()){ drawGlance(cx,cy,S.glance); return; }
-  if(S.charging){ bolt(cx,cy,1,rgba(CHARGE,1)); return; }
-  if(S.media){ note(cx,cy,rgba(t.g,1)); return; }
-  if(S.center==="wifi"){
-    ctx.strokeStyle=A(1); ctx.lineWidth=2.2;
-    [4.2,7.8,11.4].forEach(r=>{
-      ctx.beginPath(); ctx.arc(cx,cy+5,r,-135*Math.PI/180,-45*Math.PI/180); ctx.stroke();
-    });
-    ctx.fillStyle=A(1); ctx.beginPath(); ctx.arc(cx,cy+5,1.7,0,Math.PI*2); ctx.fill();
-    return;
-  }
-  if(S.center==="net"){
-    ctx.fillStyle=A(1); ctx.font="bold13px system-ui";
-    ctx.fillText("5G",cx,cy);
-    ctx.font="bold9px system-ui"; ctx.fillStyle=rgba(t.g,.75);
-    ctx.fillText("MOVISTAR",cx,cy+13);
-    return;
-  }
-  // "none": solo anillo
-}
-function roundRect(x,y,w,h,r){ ctx.beginPath();
-  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
-function bolt(cx,cy,s,color){
-  ctx.save(); ctx.translate(cx,cy); ctx.scale(s,s);
-  const pu=.92+.08*Math.sin(performance.now()/380);
-  ctx.scale(pu,pu);
-  ctx.fillStyle=color; ctx.beginPath();
-  ctx.moveTo(2.2,-11); ctx.lineTo(-4.2,1.5); ctx.lineTo(-.6,1.5);
-  ctx.lineTo(-2.2,11); ctx.lineTo(5.2,-2); ctx.lineTo(1.4,-2);
-  ctx.closePath(); ctx.fill(); ctx.restore();
-}
-function note(cx,cy,color){
-  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.arc(cx-4,cy+5,3.4,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(cx-.6,cy+5); ctx.lineTo(cx-.6,cy-8);
-  ctx.lineTo(cx+7,cy-10.5); ctx.lineTo(cx+7,cy-7); ctx.stroke();
-}
-function drawGlance(cx,cy,g){
-  const a = Math.min(1,(g.until-now())/.3, (now()-(g.until-2.6))/.3);
-  const col = rgba(theme().g, Math.max(0,a));
-  ctx.fillStyle=col; ctx.strokeStyle=col; ctx.textAlign="center"; ctx.textBaseline="middle";
-  if(g.kind==="clock"){
-    ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(cx,cy-6,7,0,Math.PI*2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx,cy-6); ctx.lineTo(cx,cy-10.5);
-    ctx.moveTo(cx,cy-6); ctx.lineTo(cx+3.5,cy-4); ctx.stroke();
-    ctx.font="bold13px system-ui"; ctx.fillText(g.text,cx,cy+9);
-  } else if(g.kind==="wx"){
-    ctx.beginPath(); ctx.arc(cx-4,cy-8,4.5,0,Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(cx+3,cy-6,5.5,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.95)"; ctx.font="bold13px system-ui";
-    ctx.fillText(g.text,cx,cy+8);
-  } else { // momento de carga (F30)
-    bolt(cx,cy-5,1,rgba(CHARGE,1));
-    ctx.fillStyle="rgba(255,255,255,.97)"; ctx.font="bold13px system-ui";
-    ctx.fillText(g.text,cx,cy+10);
-  }
-}
-function drawBadge(cx,cy,R){
-  if(S.msgs<=0) return;
-  const ang=100*Math.PI/180, x=cx+R*Math.cos(ang)+6, y=cy+R*Math.sin(ang)+6;
-  ctx.beginPath(); ctx.arc(x,y,6.4,0,Math.PI*2);
-  ctx.fillStyle="#ef4444"; ctx.fill();
-  ctx.strokeStyle="#0b1020"; ctx.lineWidth=2; ctx.stroke();
-  ctx.fillStyle="#fff"; ctx.font="bold8.5px system-ui";
+  /* ----6. % ---- F64 clásico abajo · F81 número arriba→rueda · F101b ETA ---- */
   ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.fillText(String(Math.min(99,S.msgs)),x,y+.5);
-}
-function drawQA(cx,cy,R,p){
-  const e = ease.outBack(Math.min(1,(now()-S.qaAt)/.45));
-  const icons=["⏱","🧭"], angs=[80,120];
-  for(let i=0;i<2;i++){
-    const ang=angs[i]*Math.PI/180;
-    const x=cx+R*1.06*Math.cos(ang), y=cy+R*1.34*Math.sin(ang)+8;
-    const r=11*e;
-    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fillStyle="rgba(255,255,255,.94)"; ctx.fill();
-    ctx.strokeStyle="rgba(34,211,238,.85)"; ctx.lineWidth=2; ctx.stroke();
-    ctx.font=`${Math.round(12*e)}px system-ui`; ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="#0b1020"; ctx.fillText(icons[i],x,y+.5);
+  var pctAlpha=clamp01(appear/.4);
+  var winStart=50, winEnd=130;                     // F69: ventana del %
+  if(drawClassicBottom){                           // "NN%" en el sitio de los puntos
+    var sz=SIZE*.281;                              // pctTextSize (base0,281)
+    ctx.font="bold "+Math.round(sz)+"px 'Segoe UI',system-ui";
+    var py=C+ARC_R*.86;                            // pctTextPos (base0,86)
+    var pctText=S.bat+"%";
+    var tw2=ctx.measureText(pctText).width/2;
+    var endAng=Math.atan2(py-C, tw2)*180/Math.PI;
+    winStart=Math.min(endAng-3,85);
+    winEnd=Math.max(180-endAng+3,95);
+    ctx.fillStyle="rgba("+rgbCharging+","+pctAlpha.toFixed(3)+")";
+    ctx.fillText(pctText, C, py);
+    /* F69: glow blanco por fases mientras el rayo "traga" el % */
+    var hRay=headDeg;
+    var rise0=winStart-20, hold0=(winStart+winEnd)/2-10, fall0=winEnd-20;
+    var rayGlow=0;
+    if(S.charging){
+      if(hRay<rise0) rayGlow=0;
+      else if(hRay<hold0){ var u1=(hRay-rise0)/(hold0-rise0); rayGlow=u1*u1*(3-2*u1); }
+      else if(hRay<fall0) rayGlow=1;
+      else if(hRay<fall0+40){ var u2=(hRay-fall0)/40; rayGlow=1-u2*u2*(3-2*u2); }
+    }
+    if(rayGlow>.01){
+      ctx.save();
+      ctx.shadowColor="#fff"; ctx.shadowBlur=SIZE*.085;
+      ctx.fillStyle="rgba(255,255,255,"+(rayGlow*.8*pctAlpha).toFixed(3)+")";
+      ctx.fillText(pctText, C, py);
+      ctx.restore();
+    }
   }
+  if(pctNumAlpha>.01){                             // F81: el número rueda arriba→abajo
+    var numA=clamp01(appear/.4)*pctNumAlpha;
+    var angN=(270+180*pctRoll)*Math.PI/180;        //270°=arriba ·450°=abajo
+    var rN=ARC_R*.86;                              // pctTopRadius = pctTextPos =0,86
+    var nx=C+rN*Math.cos(angN)+ARC_R*0*pctRoll;    // pctTextX =0
+    var ny=C+rN*Math.sin(angN);
+    var szN=SIZE*(.22+(.281-.22)*pctRoll);         // morfa0,22 →0,281
+    ctx.font="bold "+Math.round(szN)+"px 'Segoe UI',system-ui";
+    var digits=String(S.bat);
+    ctx.fillStyle="rgba("+rgbCharging+","+numA.toFixed(3)+")";
+    ctx.fillText(digits, nx, ny);
+    if(pctRoll>.75){                               // el "%" aparece al llegar abajo
+      var pw=ctx.measureText("%").width;
+      var pa=((pctRoll-.75)/.25)*numA;
+      ctx.fillStyle="rgba("+rgbCharging+","+pa.toFixed(3)+")";
+      ctx.fillText("%", nx+ctx.measureText(digits).width/2+pw/2, ny);
+    }
+  }
+  /* F101b: ETA de carga BAJO el % — baja desde el % (rampa450 ms) */
+  if(S.etaText && now<S.etaEnd){
+    var ramp=450, pEta;
+    if(now<S.etaStart+ramp) pEta=(now-S.etaStart)/ramp;
+    else if(now>S.etaEnd-ramp) pEta=(S.etaEnd-now)/ramp;
+    else pEta=1;
+    pEta=clamp01(pEta);
+    var anchorY=(pctNumAlpha>.01) ? (C+rN*Math.sin(angN)) : C+ARC_R*.86;
+    ctx.font="bold "+Math.round(SIZE*.105)+"px 'Segoe UI',system-ui";
+    ctx.fillStyle="rgba("+rgbCharging+","+(pEta*clamp01(appear)).toFixed(3)+")";
+    ctx.fillText(S.etaText, C, anchorY+SIZE*.145*pEta);
+  }
+
+  if(location.hash.indexOf("still")>=0) document.body.setAttribute("data-f81",
+    "gap="+pctGap.toFixed(2)+" half="+gapHalf.toFixed(1)+" num="+pctNumAlpha.toFixed(2)+
+    " roll="+pctRoll.toFixed(2)+" nx="+Math.round(nx)+" ny="+Math.round(ny)+
+    " sz="+Math.round(szN)+" top="+S.pctTop+" chg="+S.charging);
+
+  if(window.ONLY===3){ ctx.restore(); return; }        // diagnóstico por capas
+
+  /* ----6b. rayo viajero (F68: se dibuja EL ÚLTIMO, sobre puntos y %) ---- */
+  if(S.charging){
+    var hR=headDeg;
+    ctx.strokeStyle="rgba(255,255,255,"+(0.55*ringAl).toFixed(3)+")";
+    ctx.lineWidth=STROKE*.45;
+    var overlaps=bottomPctActive && hR<winEnd && hR+20>winStart;
+    if(overlaps){
+      if(hR<winStart){ ctx.beginPath(); ctx.arc(C,C,ARC_R,
+        hR*Math.PI/180, winStart*Math.PI/180); ctx.stroke(); }
+      if(hR+20>winEnd){ var s2=Math.max(hR,winEnd);
+        ctx.beginPath(); ctx.arc(C,C,ARC_R, s2*Math.PI/180, (hR+20)*Math.PI/180); ctx.stroke(); }
+    } else {
+      ctx.beginPath(); ctx.arc(C,C,ARC_R, hR*Math.PI/180, (hR+20)*Math.PI/180); ctx.stroke();
+    }
+  }
+
+  /* ----7. centro contextual ---- */
+  var k=.85+.15*p.iconAlpha;
+  if(p.iconAlpha>.01) drawCenter(C,UNIT,k,p.iconAlpha);
+
+  ctx.restore();
 }
 
-/* ═══════════════ BUCLE ═══════════════ */
-let _frames = 0;
-function frame(){ _frames++; draw(); requestAnimationFrame(frame); }
-draw();            // primer frame síncrono (capturas inmediatas del navegador)
-if(location.hash==="#diag"){
-  var _h=document.getElementById("hint");
-  if(_h && !_h.textContent) _h.textContent="DIAG ok · primer frame dibujado";
+function drawCenter(C,UNIT,k,ia){
+  var t=THEME, N=nowMs();
+  ctx.save();
+  ctx.globalAlpha=ctx.globalAlpha*ia;
+  ctx.strokeStyle=t.glyph; ctx.fillStyle=t.glyph;
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  var mode=S.center;
+  if(S.glance && N<S.glance.until) mode=100+S.glance.kind;   // vistazo temporal
+  if(S.cdEnd>N) mode=3;
+  if(mode===2){                                         // notificación: icono de app
+    var r=SIZE0()*11.5/64*k*1.15;
+    ctx.fillStyle="#38bdf8";
+    rr(C-r,C-r,r*2,r*2,4*k); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(r*1.5)+"px system-ui";
+    ctx.fillText("M",C,C+1);
+  } else if(mode===3){                                  // cuenta atrás
+    var s=Math.max(0,Math.ceil((S.cdEnd-N)/1000));
+    ctx.font="bold "+Math.round(15*SIZE0()/64*k*1.3)+"px ui-monospace,monospace";
+    ctx.fillText("0:"+String(s).padStart(2,"0"),C,C);
+  } else if(mode===100||mode===101){                    // vistazo hora / clima
+    var g=S.glance;
+    if(g.kind==="clock"){
+      ctx.lineWidth=1.8*SIZE0()/64*k*1.2;
+      ctx.beginPath(); ctx.arc(C,C-6*SIZE0()/64*k*1.3,7*SIZE0()/64*k*1.3,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(C,C-6*SIZE0()/64*k*1.3); ctx.lineTo(C,C-10.5*SIZE0()/64*k*1.3);
+      ctx.moveTo(C,C-6*SIZE0()/64*k*1.3); ctx.lineTo(C+3.5*SIZE0()/64*k*1.3,C-4*SIZE0()/64*k*1.3); ctx.stroke();
+      ctx.font="bold "+Math.round(13*SIZE0()/64*k*1.3)+"px system-ui";
+      ctx.fillText(g.text,C,C+9*SIZE0()/64*k*1.3);
+    } else if(g.kind==="wx"){
+      ctx.beginPath(); ctx.arc(C-4*SIZE0()/64*k,C-8*SIZE0()/64*k,4.5*SIZE0()/64*k,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(C+3*SIZE0()/64*k,C-6*SIZE0()/64*k,5.5*SIZE0()/64*k,0,Math.PI*2); ctx.fill();
+      ctx.font="bold "+Math.round(13*SIZE0()/64*k)+"px system-ui";
+      ctx.fillText(g.text,C,C+8*SIZE0()/64*k);
+    } else {                                          // momento de carga (F30)
+      bolt(C,C-5*SIZE0()/64*k,SIZE0()/64*k);
+      ctx.font="bold "+Math.round(13*SIZE0()/64*k)+"px system-ui";
+      ctx.fillText(g.text,C,C+10*SIZE0()/64*k);
+    }
+  } else if(S.media){                                 // música: nota
+    note(C,C,SIZE0()/64*k);
+  } else if(S.qa>0){                                  // placeholder (burbujas aparte)
+    ctx.font="bold "+Math.round(13*SIZE0()/64*k)+"px system-ui";
+    ctx.fillText("…",C,C);
+  } else {                                            // Wi‑Fi (glifo original)
+    var u=SIZE0()/64*k, baseY=C+5*u;
+    ctx.lineWidth=2.2*u;
+    try{ document.body.setAttribute("data-glyph",
+      "C="+C+" UNIT="+UNIT+" k="+k+" ia="+ia+" mode="+mode+" u="+u+
+      " baseY="+baseY+" lw="+ctx.lineWidth+" S0="+SIZE0()+" fill="+ctx.fillStyle+
+      " stroke="+ctx.strokeStyle+" ga="+ctx.globalAlpha+" font="+ctx.font); }catch(e){}
+    [4.2,7.8,11.4].forEach(function(r){
+      ctx.beginPath(); ctx.arc(C,baseY,r*u,-135*Math.PI/180,(-135+90)*Math.PI/180); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(C,baseY,1.7*u,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
 }
-requestAnimationFrame(frame);
-setInterval(()=>{                      // diagnóstico opcional (chkDiag o #diag)
-  const h = document.getElementById("hint");
-  if(!h) return;
-  const on = (document.getElementById("chkDiag") && document.getElementById("chkDiag").checked)
-            || location.hash === "#diag";
-  if(on){
-    h.textContent = `frames=${_frames} · ${S.size}dp · ${S.theme} · p=${entranceP().toFixed(2)} · visible=${S.visible}`;
-  } else h.textContent = "";
-},600);
+var RINGSZ=520;                                   // diámetro del ring (lo fija drawOne)
+function SIZE0(){ return RINGSZ; }
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function bolt(cx,cy,u){
+  ctx.save(); ctx.translate(cx,cy);
+  var pu=.92+.08*Math.sin(nowMs()/380); ctx.scale(pu,pu);
+  ctx.fillStyle="rgb("+CHARGE.join(",")+")";
+  ctx.beginPath(); ctx.moveTo(2.2*u,-11*u); ctx.lineTo(-4.2*u,1.5*u);
+  ctx.lineTo(-.6*u,1.5*u); ctx.lineTo(-2.2*u,11*u); ctx.lineTo(5.2*u,-2*u);
+  ctx.lineTo(1.4*u,-2*u); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function note(cx,cy,u){
+  ctx.strokeStyle=ctx.fillStyle=THEME.glyph; ctx.lineWidth=2*u;
+  ctx.beginPath(); ctx.arc(cx-4*u,cy+5*u,3.4*u,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx-.6*u,cy+5*u); ctx.lineTo(cx-.6*u,cy-8*u);
+  ctx.lineTo(cx+7*u,cy-10.5*u); ctx.lineTo(cx+7*u,cy-7*u); ctx.stroke();
+}
 
-/* ═══════════════ CONTROLES ═══════════════ */
-const $ = id => document.getElementById(id);
-function fill(sel, arr, cur){ sel.innerHTML="";
-  arr.forEach(([v,n])=>{ const o=document.createElement("option");
-    o.value=v; o.textContent=n; if(v===cur)o.selected=true; sel.appendChild(o); }); }
-fill($("selTheme"), Object.entries(THEMES).map(([k,v])=>[k,v.n]), S.theme);
-fill($("selAnim"), ANIMS, S.anim);
-fill($("selSpeed"), SPEEDS, S.speed);
+/* burbujas de acciones rápidas (F61) + badge (F74) fuera del save/restore */
+function drawOverlays(){
+  var W=cv.width, SIZE=RINGSZ, PAD=(W-SIZE)/2, C=SIZE/2;
+  var STROKE=SIZE*.067, ARC_R=C-STROKE/2, DOT_R=SIZE*.04375;
+  ctx.save(); ctx.translate(PAD,PAD);
+  if(S.qa>0){
+    var e=Math.min(1,(nowMs()-S.qaAt)/450);
+    var eb=1+2.70158*Math.pow(e-1,3)+1.70158*Math.pow(e-1,2);   // easeOutBack
+    ["⏱","🧭"].forEach(function(ic,i){
+      var ang=(80+i*40)*Math.PI/180;
+      var x=C+ARC_R*1.12*Math.cos(ang), y=C+ARC_R*1.3*Math.sin(ang)+SIZE*.02;
+      var r=DOT_R*2.4*eb;
+      if(r<=1) return;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,.95)"; ctx.fill();
+      ctx.strokeStyle="rgba(34,211,238,.85)"; ctx.lineWidth=SIZE*.008; ctx.stroke();
+      ctx.font=Math.round(r*1.05)+"px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillStyle="#0b1020"; ctx.fillText(ic,x,y+r*.08);
+    });
+  }
+  if(S.badge>0){
+    var ang2=100*Math.PI/180;
+    var bx=C+ARC_R*Math.cos(ang2)+DOT_R*1.4, by=C+ARC_R*Math.sin(ang2)+DOT_R*1.4;
+    ctx.beginPath(); ctx.arc(bx,by,DOT_R*1.35,0,Math.PI*2);
+    ctx.fillStyle="#ef4444"; ctx.fill();
+    ctx.strokeStyle="#0b1020"; ctx.lineWidth=SIZE*.008; ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(DOT_R*1.25)+"px system-ui";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(String(Math.min(99,S.badge)),bx,by+.5);
+  }
+  ctx.restore();
+}
 
-$("rngBat").oninput = e=>{ S.battery=+e.target.value; $("vBat").textContent=S.battery+"%"; };
-$("chkChg").onchange = e=>{ S.charging=e.target.checked;
-  if(S.charging) S.chgAt=performance.now(); else S.stopAt=performance.now(); };
-$("rngSig").oninput = e=>{ S.signal=+e.target.value; $("vSig").textContent=S.signal; };
-$("rngSize").oninput = e=>{ S.size=+e.target.value; $("vSize").textContent=S.size; };
-$("selTheme").onchange = e=>S.theme=e.target.value;
-$("selAnim").onchange = e=>{ S.anim=e.target.value; replay(); };
-$("selSpeed").onchange = e=>{ S.speed=e.target.value;
-  S.entranceDur={fast:.5,normal:.9,slow:1.5,vslow:2.4}[S.speed]; replay(); };
-$("selDots").onchange = e=>S.dotsMode=+e.target.value;
-$("chkPctTop").onchange = e=>{ S.pctTop=e.target.checked;
-  if(S.pctTop) S.chgAt=performance.now(); else S.stopAt=performance.now(); };
-$("selCenter").onchange = e=>S.center=e.target.value;
-$("chkMedia").onchange = e=>{ S.media=e.target.checked; if(S.media)S.mediaAt=now(); };
-$("chkMsgs").onchange = e=>{ S.msgs = e.target.checked?3:0; };
-$("chkAmb").onchange = e=>S.ambient=e.target.checked;
-$("selBg").onchange = e=>{ S.bg=e.target.value;
-  document.querySelector(".screen").style.background=
-    `linear-gradient(165deg, ${e.target.value} 0%, #101a2e 60%, #0b1220 100%)`; };
-function replay(){ S.entranceAt=now(); S.entranceDir=1;
-  S.entranceDur={fast:.5,normal:.9,slow:1.5,vslow:2.4}[S.speed]; }
-function show(){ S.visible=true; replay(); }
-function hide(){ S.visible=false; S.entranceDir=-1; S.entranceAt=now();
-  S.entranceDur=.55; }
-$("btnHide").onclick = ()=> S.visible? hide():show();
+/* ═══════════ BUCLE DE ANIMACIÓN (misma secuencia que la landing) ═══════════ */
+var DUR=3600, HOLD=2500, FADE=850;
+function drawFrame(appear, alpha){ FR++; APPEAR=appear; lastDrawAt=nowMs();
+  drawOne(appear, alpha); drawOverlays(); }
+/* Avance basado en performance.now() (NO en el timestamp de rAF): en
+ * entornos con tiempo virtual (headless) rAF no avanza, así que el respaldo
+ * por intervalo mantiene la animación viva también ahí. */
+function advance(){
+  if(!running) return;
+  var el=nowMs()-startT;
+  if(el<DUR) drawFrame(timeMap(el/DUR),1);
+  else if(el<DUR+HOLD) drawFrame(1,1);
+  else if(el<DUR+HOLD+FADE){
+    var f=(el-DUR-HOLD)/FADE, fade=1-f*f*(3-2*f);
+    drawFrame(1,fade);
+  } else if(demoOn){ demoNext(); drawFrame(1,1); }   // el demo manda el ritmo
+  else { play(); }                                   // bucle: reentra el anillo
+}
+function schedule(){
+  if(raf) cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(function(){ raf=null; advance(); if(running) schedule(); });
+}
+function play(){ startT=nowMs(); lastDrawAt=0; schedule(); }
+function start(){ if(running) return; running=true; play(); }
+function stop(){ if(!running) return; running=false; if(raf) cancelAnimationFrame(raf);
+  raf=null; drawFrame(1,1); }
+function replay(){ if(!running) start(); else play(); }
+/* respaldo: si rAF no pinta en80 ms, pinta el intervalo */
+setInterval(function(){ if(running && nowMs()-lastDrawAt>80) advance(); },50);
 
-$("btnNotif").onclick = ()=>{
-  const f=$("fakenot"); f.classList.add("on");
-  S.notifUntil = now()+4; S.msgs=Math.min(99,S.msgs+1);
-  setTimeout(()=>f.classList.remove("on"),3400);
+/* parallax suave */
+var pt={x:0,y:0}, pc={x:0,y:0};
+cv.addEventListener("pointermove",function(e){
+  var r=cv.getBoundingClientRect();
+  pt.x=((e.clientX-r.left)/r.width-.5)*2; pt.y=((e.clientY-r.top)/r.height-.5)*2;
+});
+cv.addEventListener("pointerleave",function(){ pt.x=0; pt.y=0; });
+setInterval(function(){
+  pc.x+=(pt.x-pc.x)*.08; pc.y+=(pt.y-pc.y)*.08;
+},16);
+
+/* ═══════════ CONTROLES ═══════════ */
+var $=function(id){ return document.getElementById(id); };
+function fillSel(sel,arr,cur){ sel.innerHTML="";
+  arr.forEach(function(v){ var o=document.createElement("option");
+    o.value=v[0]; o.textContent=v[1]; if(v[0]===cur)o.selected=true; sel.appendChild(o); }); }
+fillSel($("selStyle"), STYLES.map(function(s){return [s,STYLE_NAMES[s]];}), S.style);
+fillSel($("selTheme"), THEME_ORDER.map(function(t){return [t,THEMES[t].n];}), S.theme);
+
+$("rngBat").oninput=function(e){ S.bat=+e.target.value; $("vBat").textContent=S.bat+"%"; };
+$("chkChg").onchange=function(e){ S.charging=e.target.checked; };
+$("chkPctTop").onchange=function(e){ S.pctTop=e.target.checked; };
+$("selDots").onchange=function(e){ S.dotsMode=+e.target.value; };
+$("selTheme").onchange=function(e){ S.theme=e.target.value; THEME=THEMES[S.theme]; applyGlow(); };
+$("selStyle").onchange=function(e){ S.style=e.target.value; styleIdx=STYLES.indexOf(S.style); replay(); };
+$("selSpeed").onchange=function(e){ DUR=+e.target.value||3600; replay(); };
+$("chkAmb").onchange=function(e){
+  S.ambient=e.target.checked;
+  var hex=S.bg.replace("#","");
+  var r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
+  THEME=S.ambient?{glyph:"rgb("+r+","+g+","+b+")",rgb:r+","+g+","+b,a:60,n:"Ambient"}:THEMES[S.theme];
+  applyGlow();
 };
-$("btnGlClock").onclick = ()=>{ const d=new Date();
-  S.glance={kind:"clock", text:`${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`,
-    until:now()+2.6}; };
-$("btnGlWx").onclick = ()=> S.glance={kind:"wx", text:"23°", until:now()+2.6};
-$("btnMoment").onclick = ()=>{
-  const m = S.battery>=100?"100%": S.battery<=20? "Batería baja ⚠" : `Cargando ${S.battery}%`;
-  S.glance={kind:"moment", text:m, until:now()+2.6};
-};
-$("btnCd").onclick = ()=>{ S.cdEnd = now()+10; };
-$("btnQA").onclick = ()=>{ S.qa=1; S.qaAt=now();
-  setTimeout(()=>{S.qa=0;},4000); };
-$("btnClear").onclick = ()=>S.msgs=0;
-$("chkLoop").onchange = ()=>{};
-
-/* ── reloj del mock ── */
-function tickClock(){ const d=new Date();
-  const hh=d.getHours()%12||12, mm=String(d.getMinutes()).padStart(2,"0");
-  $("sbTime").textContent=`${d.getHours()}:${mm}`;
-  $("bigTime").textContent=`${hh}:${mm}`;
-  $("bigDate").textContent=d.toLocaleDateString("es-ES",
-    {weekday:"long",day:"numeric",month:"long"});
+$("selBg").onchange=function(e){ S.bg=e.target.value;
+  if(S.ambient){ THEME={glyph:e.target.value,rgb:"0,0,0",a:60,n:"Ambient"}; applyGlow(); } };
+function applyGlow(){
+  var btn=document.querySelector('#selTheme option[value="'+S.theme+'"]');
+  cv.style.filter="drop-shadow(0 0 30px rgba(34,211,238,.4))";
 }
-tickClock(); setInterval(tickClock,10000);
+$("btnNotif").onclick=function(){ S.center=2; S.badge=Math.min(99,S.badge+1);
+  setTimeout(function(){ if(S.center===2) S.center=0; },4000); };
+$("btnGlClock").onclick=function(){ var d=new Date();
+  S.glance={kind:"clock",text:d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"),until:nowMs()+2600}; };
+$("btnGlWx").onclick=function(){ S.glance={kind:"wx",text:"23°",until:nowMs()+2600}; };
+$("btnMoment").onclick=function(){ S.charging=true; $("chkChg").checked=true;
+  S.glance={kind:"moment",text:S.bat>=100?"100%":"Cargando "+S.bat+"%",until:nowMs()+2600}; };
+$("btnCd").onclick=function(){ S.cdEnd=nowMs()+10000; };
+function showEta(pre){
+  S.etaText="≈39 min";                    // texto real del F101b (OCR «≈39 min»)
+  S.etaStart=nowMs()-(pre?1000:0);        // pre=true: ya rampa para capturas
+  S.etaEnd=S.etaStart+10000;              // se queda10 s (como la app)
+}
+$("btnEta").onclick=function(){ showEta(false); };
+$("btnQA").onclick=function(){ S.qa=1; S.qaAt=nowMs();
+  setTimeout(function(){ S.qa=0; },4500); };
+$("btnMedia").onclick=function(){ S.media=S.media?0:1; $("btnMedia").classList.toggle("on",!!S.media); };
+$("btnBadge").onclick=function(){ S.badge=Math.min(99,S.badge+1); };
+$("btnHide").onclick=function(){ stop(); setTimeout(start,900); };
 
-/* ═══════════════ DEMO AUTOMÁTICO ═══════════════ */
-const DEMO = [
-  [0   , ()=>{ S.msgs=0; S.media=false; S.charging=false; S.battery=68;
-               S.center="wifi"; S.theme="aurora"; S.anim="unfold"; show();
-               scene("Entrada del ring"); }],
-  [2.6 , ()=>{ scene("Estado: batería y red"); }],
-  [5.2 , ()=>{ $("btnNotif").click(); scene("Notificación + badge"); }],
-  [8.6 , ()=>{ S.charging=true; S.chgAt=performance.now(); S.battery=72;
-               scene("Carga: arco azul + rayo viajero"); }],
-  [12  , ()=>{ S.dotsMode=2; $("selDots").value=2;
-               scene("Porcentaje en la fila de puntos"); }],
-  [15.4, ()=>{ S.pctTop=true; S.chgAt=performance.now(); S.battery=76;
-               scene("Porcentaje arriba (anel partido)"); }],
-  [18.8, ()=>{ S.theme="fuego"; $("selTheme").value="fuego";
-               scene("Tema Fuego + Material"); }],
-  [22  , ()=>{ S.anim="spin"; $("selAnim").value="spin"; replay();
-               scene("Animación: Giro"); }],
-  [25.2, ()=>{ S.media=true; S.mediaAt=now(); S.charging=false;
-               scene("Música: segundo anillo"); }],
-  [28.6, ()=>{ $("btnGlClock").click(); scene("Vistazo: hora"); }],
-  [31.8, ()=>{ $("btnGlWx").click(); scene("Vistazo: clima"); }],
-  [35  , ()=>{ $("btnQA").click(); scene("Acciones rápidas ⏱ 🧭"); }],
-  [39  , ()=>{ $("btnCd").click(); scene("Cuenta atrás"); }],
-  [42  , ()=>{ S.theme="aurora"; $("selTheme").value="aurora";
-               S.anim="unfold"; $("selAnim").value="unfold"; S.media=false;
-               S.pctTop=true; $("chkPctTop").checked=true;
-               S.dotsMode=2; $("selDots").value=2;
-               S.charging=true; S.chgAt=performance.now(); S.battery=84;
-               scene("Vuelta al inicio"); }],
+/* ═══════════ CARACTERÍSTICAS + DEMO ═══════════ */
+var feats=Array.prototype.slice.call(document.querySelectorAll("#feats li"));
+function highlight(key){
+  feats.forEach(function(li){ li.classList.toggle("on", li.dataset.f===key); });
+}
+function scene(txt,sub){ var el=$("scene"); el.textContent=txt; el.classList.add("on");
+  $("sub").textContent=sub||"";
+  clearTimeout(scene._t); scene._t=setTimeout(function(){ el.classList.remove("on"); },3000); }
+
+/* demo:13 pasos — cada uno ilumina su característica y pone el estado */
+var DEMO=[
+ [0   ,"arc","Arco semántico de batería", "verde >50% · ámbar · rojo ≤25%", function(){
+    S.charging=false; $("chkChg").checked=false; S.pctTop=false; $("chkPctTop").checked=false;
+    S.dotsMode=0; $("selDots").value=0; S.center=0; S.badge=0; S.media=0; S.glance=null;
+    S.etaText=null; DUR=3600; $("selSpeed").value="3600";
+    S.bat=86; $("rngBat").value=86; $("vBat").textContent="86%"; }],
+ [3.2 ,"arc","Batería baja", "rojo rgb(255,107,107) al ≤25%", function(){
+    S.bat=18; $("rngBat").value=18; $("vBat").textContent="18%"; }],
+ [5.4 ,"charge","Carga en azul", "rgb(56,189,248) + glow + rayo viajero (3,24 s)", function(){
+    S.bat=64; $("rngBat").value=64; $("vBat").textContent="64%";
+    S.charging=true; $("chkChg").checked=true; S.dotsMode=0; $("selDots").value=0;
+    showEta(false); }],                                // F101b: ETA bajo el % (10 s)
+ [9.2 ,"dots","Modo Porcentaje", "el % ocupa la fila de puntos", function(){
+    S.dotsMode=2; $("selDots").value=2; }],
+ [12.4,"dots","Modo Nivel", "un punto por cada25% de carga", function(){
+    S.dotsMode=1; $("selDots").value=1; }],
+ [15.6,"pcttop","% arriba con anillo partido", "rueda por el arco al conectar (F81)", function(){
+    S.dotsMode=2; $("selDots").value=2;
+    S.pctTop=true; $("chkPctTop").checked=true; }],
+ [19  ,"center","Centro contextual", "Wi‑Fi ·5G · notificación4s · cuenta atrás", function(){
+    S.center=2; S.badge=Math.min(99,S.badge+1);
+    setTimeout(function(){ if(S.center===2){ S.center=1; } },3500);
+    setTimeout(function(){ if(S.center===1){ S.center=0; } },7000); }],
+ [22.6,"styles","11 estilos de animación", "Despliegue → Giro → Eclipse…", function(){
+    S.charging=false; $("chkChg").checked=false; S.etaText=null;
+    S.pctTop=false; $("chkPctTop").checked=false; S.dotsMode=0; $("selDots").value=0;
+    S.style="giro"; styleIdx=STYLES.indexOf("giro"); $("selStyle").value="giro"; replay(); }],
+ [25.8,"styles","estilo Pop + Súper lenta", "2600 ms (como en la app)", function(){
+    S.style="pop"; styleIdx=STYLES.indexOf("pop"); $("selStyle").value="pop";
+    DUR=2600; $("selSpeed").value="2600"; replay(); }],
+ [29  ,"styles","estilo Eclipse (F98)", "la corona late al entrar", function(){
+    DUR=3600; $("selSpeed").value="3600";
+    S.style="eclipse"; styleIdx=STYLES.indexOf("eclipse"); $("selStyle").value="eclipse"; replay(); }],
+ [32.3,"styles","estilo Flujo (F98)", "arco completo respirando", function(){
+    S.style="flow"; styleIdx=STYLES.indexOf("flow"); $("selStyle").value="flow"; replay(); }],
+ [35.6,"styles","estilo Gotas (F98)", "sube suave y los puntos caen", function(){
+    S.style="drops"; styleIdx=STYLES.indexOf("drops"); $("selStyle").value="drops"; replay(); }],
+ [38.9,"themes","10 temas", "el arco de batería NO cambia: es semántico", function(){
+    S.theme="fuego"; THEME=THEMES.fuego; $("selTheme").value="fuego"; applyGlow(); }],
+ [42.1,"themes","tema Hielo + Material", "cada tema con su glifo y rgb", function(){
+    S.theme="hielo"; THEME=THEMES.hielo; $("selTheme").value="hielo"; applyGlow(); }],
+ [45.3,"glance","Modo vistazo", "hora · clima · momentos (2,6 s)", function(){
+    S.charging=true; $("chkChg").checked=true; S.pctTop=true; $("chkPctTop").checked=true;
+    S.bat=88; $("rngBat").value=88; $("vBat").textContent="88%";
+    S.glance={kind:"clock",text:"09:41",until:nowMs()+2600};
+    setTimeout(function(){ S.glance={kind:"wx",text:"23°",until:nowMs()+2600}; },2900); }],
+ [48.9,"qa","Acciones rápidas", "mantener pulsado → ⏱ temporizador · 🧭 brújula", function(){
+    S.qa=1; S.qaAt=nowMs(); setTimeout(function(){ S.qa=0; },4200); }],
+ [52.5,"media","Música", "segundo anillo + nota en el centro", function(){
+    S.media=1; $("btnMedia").classList.add("on");
+    S.charging=false; $("chkChg").checked=false; S.pctTop=false; $("chkPctTop").checked=false;
+    S.dotsMode=2; $("selDots").value=2; }],
+ [56  ,"badge","Badge de no leídos", "contador en el punto del ring", function(){
+    S.media=0; $("btnMedia").classList.remove("on"); S.badge=3; }],
+ [59.4,"ambient","Aurora Ambient", "glifo y puntos toman el color del fondo", function(){
+    S.badge=0; S.ambient=true; $("chkAmb").checked=true;
+    THEME={glyph:"rgb(56,189,248)",rgb:"56,189,248",a:60,n:"Ambient"}; applyGlow(); }],
+ [63  ,"arc","Vuelta al inicio", "despliegue ·86% · tema Aurora", function(){
+    S.ambient=false; $("chkAmb").checked=false; THEME=THEMES.aurora; S.theme="aurora";
+    $("selTheme").value="aurora"; applyGlow();
+    S.bat=86; $("rngBat").value=86; $("vBat").textContent="86%";
+    S.charging=false; $("chkChg").checked=false; S.pctTop=false; $("chkPctTop").checked=false;
+    S.etaText=null; S.dotsMode=0; $("selDots").value=0; S.center=0; S.badge=0; S.media=0;
+    DUR=3600; $("selSpeed").value="3600";
+    S.style="folding"; styleIdx=0; $("selStyle").value="folding"; replay(); }],
 ];
-let demoT0=-1, demoI=0, demoOn=false;
-function scene(txt){ const el=$("sceneLabel");
-  el.textContent=txt; el.classList.add("on");
-  clearTimeout(scene._t); scene._t=setTimeout(()=>el.classList.remove("on"),2400); }
-function demoFrame(){
+var demoOn=false, demoT0=0, demoI=0;
+function demoNext(){
   if(!demoOn) return;
-  const el = now()-demoT0;
-  while(demoI<DEMO.length && el>=DEMO[demoI][0]){ DEMO[demoI][1](); demoI++; }
+  var el=(nowMs()-demoT0)/1000;
+  while(demoI<DEMO.length && el>=DEMO[demoI][0]){
+    var d=DEMO[demoI]; highlight(d[1]); scene(d[2],d[3]); d[4](); demoI++;
+  }
   if(demoI>=DEMO.length){
-    if($("chkLoop").checked){ demoT0=now(); demoI=0; }
-    else { demoOn=false; $("btnDemo").classList.remove("on");
-           $("btnDemo").textContent="▶ Demo automático"; scene("Fin del demo"); }
+    if($("chkLoop").checked){ demoT0=nowMs(); demoI=0; }
+    else{ demoOn=false; $("btnDemo").classList.remove("on");
+      $("btnDemo").textContent="▶ Demo automático"; highlight(""); scene("Fin del demo",""); }
   }
 }
-setInterval(demoFrame,120);
-$("btnDemo").onclick = ()=>{
+setInterval(function(){ if(demoOn) demoNext(); },250);
+$("btnDemo").onclick=function(){
   demoOn=!demoOn;
   $("btnDemo").classList.toggle("on",demoOn);
-  $("btnDemo").textContent = demoOn?"■ Parar demo":"▶ Demo automático";
-  if(demoOn){ demoT0=now(); demoI=0; } else scene("");
+  $("btnDemo").textContent=demoOn?"■ Parar demo":"▶ Demo automático";
+  if(demoOn){ demoT0=nowMs(); demoI=0; highlight(""); }
+  else{ highlight(""); scene("",""); }
 };
 
-/* ═══════════════ PRESENTACIÓN / ESCENA FINAL ═══════════════ */
-function fitPhone(){
-  const avail = window.innerHeight - (document.body.classList.contains("present")?40:210);
-  const s = Math.min(1, avail/844);
-  document.documentElement.style.setProperty("--ps", s.toFixed(3));
-  document.getElementById("phone").style.transform =
-    document.body.classList.contains("present")? `scale(${s.toFixed(3)})`:"";
+/* toque en el anillo = siguiente animación (como la landing) */
+cv.addEventListener("click",function(){
+  styleIdx=(styleIdx+1)%STYLES.length;
+  S.style=STYLES[styleIdx]; $("selStyle").value=S.style; replay();
+});
+
+/* ═══════════ PRESENTACIÓN / ESCENA FINAL ═══════════ */
+function fitPresent(){
+  if(!document.body.classList.contains("present")){ cv.style.transform=""; return; }
+  var avail=window.innerHeight-140;
+  var s=Math.min(1.15, avail/(cv.clientWidth||520));
+  cv.style.transform="scale("+s.toFixed(3)+")";
 }
-$("btnPresent").onclick = ()=>{
-  document.body.classList.toggle("present"); fitPhone();
-  if(document.body.classList.contains("present")) scene("Modo presentación — ESC sale");
+$("btnPresent").onclick=function(){
+  document.body.classList.toggle("present"); fitPresent();
+  if(document.body.classList.contains("present")) scene("Modo presentación — ESC sale","");
 };
-document.addEventListener("keydown", e=>{
+document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){
-    document.body.classList.remove("present"); fitPhone();
-    const fs=$("finalScene"); if(fs.classList.contains("show")) fs.classList.remove("show");
+    document.body.classList.remove("present"); fitPresent();
+    var fs=$("finalScene"); if(fs.classList.contains("show")) fs.classList.remove("show");
   }
 });
-fitPhone(); window.addEventListener("resize",fitPhone);
+window.addEventListener("resize",fitPresent);
 
-$("btnFinal").onclick = ()=>{
-  const fs=$("finalScene");
+$("btnFinal").onclick=function(){
+  var fs=$("finalScene");
   if(fs.classList.contains("show")){ fs.classList.remove("show"); return; }
-  fs.classList.add("show");
-  fs.innerHTML="";
-  const inner=document.createElement("div"); inner.className="inner";
+  fs.classList.add("show"); fs.innerHTML="";
+  var inner=document.createElement("div"); inner.className="inner";
   inner.appendChild($("final").querySelector(".finalBox").cloneNode(true));
   fs.appendChild(inner);
 };
-// drag & drop de logos
 function wireSlot(id){
-  const el=$(id);
-  ["dragover","dragenter"].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.add("over")}));
-  ["dragleave","drop"].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.remove("over")}));
-  el.addEventListener("drop", e=>{
-    const f=e.dataTransfer.files[0]; if(!f||!f.type.startsWith("image"))return;
-    const url=URL.createObjectURL(f);
-    el.innerHTML=`<img src="${url}" alt="logo">`;
+  var el=$(id);
+  ["dragover","dragenter"].forEach(function(ev){ el.addEventListener(ev,function(e){e.preventDefault();el.classList.add("over");}); });
+  ["dragleave","drop"].forEach(function(ev){ el.addEventListener(ev,function(e){e.preventDefault();el.classList.remove("over");}); });
+  el.addEventListener("drop",function(e){
+    var f=e.dataTransfer.files[0]; if(!f||!f.type.indexOf("image"))return;
+    el.innerHTML='<img src="'+URL.createObjectURL(f)+'" alt="logo">';
   });
 }
 wireSlot("slotAurora"); wireSlot("slotEmj");
-// conceptos de EMJ para elegir
-const EMJ=["01_EMJ_Apps_Concepto_original.png","04_EMJ_Apps_Concepto_transparencia_intento.png",
-  "05_EMJ_Apps_Concepto_alternativo.png","06_EMJ_Apps_Concepto_alternativo_luminoso.png"];
-EMJ.forEach(f=>{
-  const img=document.createElement("img");
+["01_EMJ_Apps_Concepto_original.png","04_EMJ_Apps_Concepto_transparencia_intento.png",
+ "05_EMJ_Apps_Concepto_alternativo.png","06_EMJ_Apps_Concepto_alternativo_luminoso.png"
+].forEach(function(f){
+  var img=document.createElement("img");
   img.src="../Logos/EMJ_Apps_ideas_de_logo/"+f; img.title=f;
-  img.onerror=()=>img.remove();
-  img.onclick=()=>{
-    document.querySelectorAll("#emjPick img").forEach(i=>i.classList.remove("sel"));
+  img.onerror=function(){ img.remove(); };
+  img.onclick=function(){
+    document.querySelectorAll("#emjPick img").forEach(function(i){ i.classList.remove("sel"); });
     img.classList.add("sel");
-    $("slotEmj").innerHTML=`<img src="${img.src}" alt="EMJ">`;
+    $("slotEmj").innerHTML='<img src="'+img.src+'" alt="EMJ">';
   };
   $("emjPick").appendChild(img);
 });
+
+/* diagnóstico #diag */
+var FR=0, APPEAR=0;
+setInterval(function(){
+  document.body.setAttribute("data-diag",
+    "frames="+FR+" appear="+APPEAR.toFixed(3)+" t="+Math.round(nowMs())+
+    " style="+S.style+" running="+running);
+  var h=$("sub");
+  if(!h) return;
+  var on=$("chkDiag").checked || location.hash==="#diag";
+  h.textContent = on ? ("frames="+FR+" · appear="+APPEAR.toFixed(3)+
+    " · estilo="+S.style+" · p="+(running?"run":"stop")+" · bat="+S.bat+"%") : "";
+},700);
+
+/* ═══════════ ARRANQUE ═══════════ */
+if("ResizeObserver" in window){ new ResizeObserver(function(){ fit(); }).observe(cv); }
+else window.addEventListener("resize",fit);
+var mo=location.hash.match(/only(\d+)/); if(mo) ONLY=+mo[1];
+fit();
+highlight("arc");
+start();
+if(location.hash.indexOf("demo")>=0) $("btnDemo").click();   // #demo arranca solo
+document.body.setAttribute("data-diag",
+  "canvas="+cv.width+"x"+cv.height+" client="+cv.clientWidth+" running="+running);
+/* capturas deterministas: #still[,chg][,batNN][,pcttop][,dotsN] */
+(function(){
+  var h=location.hash.replace(/^#/,"");
+  if(!h) return;
+  var p=h.split(",");
+  if(p[0]!=="still") return;
+  p.slice(1).forEach(function(k){
+    if(k==="chg"){ S.charging=true; var c=$("chkChg"); if(c) c.checked=true; }
+    else if(k.indexOf("bat")===0){ S.bat=parseInt(k.slice(3),10)||S.bat;
+      var r=$("rngBat"); if(r) r.value=S.bat;
+      var v=$("vBat"); if(v) v.textContent=S.bat+"%"; }
+    else if(k==="pcttop"){ S.pctTop=true; var t=$("chkPctTop"); if(t) t.checked=true; }
+    else if(k.indexOf("dots")===0){ S.dotsMode=parseInt(k.slice(4),10)||0;
+      var d=$("selDots"); if(d) d.value=S.dotsMode; }
+    else if(k.indexOf("sig")===0){ S.signalLevel=Math.max(0,Math.min(4,parseInt(k.slice(3),10)||0)); }
+    else if(k==="eta"){ showEta(true); }
+    else if(k==="notif"){ S.center=2; }
+  });
+  snapP81();                                  // F81 ya asentado en la captura
+  stop(); drawFrame(1,1);
+  /* muestreo de píxeles: bandas en la columna y la fila del centro */
+  try{
+    var W=cv.width, C2=W/2, d=ctx.getImageData(0,0,W,W).data;
+    function op(x,y){ return d[((y|0)*W+(x|0))*4+3]; }
+    var cy=[],inR=false,st=0;
+    for(var y=0;y<W;y++){ var o=op(C2,y)>40;
+      if(o&&!inR){inR=true;st=y;} else if(!o&&inR){inR=false;cy.push(st+"-"+(y-1));} }
+    if(inR) cy.push(st+"-"+(W-1));                    // cierra la raya final
+    var cx=[],inX=false,sx=0;
+    for(var x=0;x<W;x++){ var o2=op(x,C2)>40;
+      if(o2&&!inX){inX=true;sx=x;} else if(!o2&&inX){inX=false;cx.push(sx+"-"+(x-1));} }
+    if(inX) cx.push(sx+"-"+(W-1));                    // cierra la raya final
+    document.body.setAttribute("data-px",
+      "size="+W+" colY=["+cy.join(",")+"] rowX=["+cx.join(",")+"]");
+    /* mapa ASCII64×64 (W=blanco · G=verde · C=cian · r=alfa baja · .=vacío) */
+    var N=64, map=[];
+    for(var r0=0;r0<N;r0++){
+      var row="";
+      for(var c0=0;c0<N;c0++){
+        var px=0,py=0;
+        for(var yy=Math.floor(r0*W/N);yy<Math.floor((r0+1)*W/N);yy++)
+          for(var xx=Math.floor(c0*W/N);xx<Math.floor((c0+1)*W/N);xx++){
+            var i=((yy|0)*W+(xx|0))*4;
+            var a=d[i+3]; if(a>px){ px=a; py=i; }
+          }
+        var ch=".";
+        if(px>200){ var R=d[py],G=d[py+1],B=d[py+2];
+          ch = (G>R+40&&G>B+40)?"G":(B>150&&R<120)?"C":(R>150&&G<120)?"R":"W"; }
+        else if(px>40) ch="r";
+        row+=ch;
+      }
+      map.push(row);
+    }
+    document.body.setAttribute("data-map", map.join("|"));
+  }catch(e){ document.body.setAttribute("data-px","ERR "+e.message); }
+})();
 </script>
 </body>
 </html>
