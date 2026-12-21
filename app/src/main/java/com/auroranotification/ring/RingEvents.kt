@@ -72,6 +72,14 @@ object RingEvents {
     @Volatile
     var onDebugReply: ((String) -> Unit)? = null
 
+    /** F102/F109/F110 (depuración): destello BT (nombre:nivel). */
+    @Volatile
+    var onDebugBt: ((String, Int) -> Unit)? = null
+
+    /** F109/F110 (depuración): forzar un vistazo (steps|storage). */
+    @Volatile
+    var onDebugGlance: ((String) -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

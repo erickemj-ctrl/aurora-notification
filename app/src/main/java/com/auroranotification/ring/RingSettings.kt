@@ -435,6 +435,61 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_GLANCE_BT, value).apply()
     }
 
+    // F109: vistazo de pasos del día (sensor TYPE_STEP_COUNTER)
+    private const val KEY_GLANCE_STEPS = "ring_glance_steps"
+
+    fun glanceSteps(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GLANCE_STEPS, true)
+
+    fun setGlanceSteps(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GLANCE_STEPS, value).apply()
+    }
+
+    // F110: vistazo de almacenamiento libre + RAM
+    private const val KEY_GLANCE_STORAGE = "ring_glance_storage"
+
+    fun glanceStorage(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GLANCE_STORAGE, true)
+
+    fun setGlanceStorage(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GLANCE_STORAGE, value).apply()
+    }
+
+    // F109: contador de pasos — día actual + base (valor del sensor al
+    // empezar el día). Si el contador baja (reinicio del móvil) se rebase.
+    private const val KEY_STEPS_DAY = "steps_day"
+    private const val KEY_STEPS_BASE = "steps_base"
+
+    data class StepsState(val day: String, val base: Int)
+
+    fun stepsState(context: Context): StepsState =
+        StepsState(
+            prefs(context).getString(KEY_STEPS_DAY, "") ?: "",
+            prefs(context).getInt(KEY_STEPS_BASE, -1)
+        )
+
+    fun setStepsState(context: Context, day: String, base: Int) {
+        prefs(context).edit().putString(KEY_STEPS_DAY, day).putInt(KEY_STEPS_BASE, base).apply()
+    }
+
+    /**
+     * F109: convierte el contador acumulado del sensor (desde el último
+     * arranque) en los pasos de HOY. Devuelve también si hubo que rebasear
+     * (nuevo día o reinicio) para que el servicio lo registre.
+     */
+    fun applyStepCounter(context: Context, counter: Int): Int {
+        val hoy = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+            .format(java.util.Date())
+        val st = stepsState(context)
+        val base = when {
+            st.day != hoy || st.base < 0 -> counter          // primer lectura del día
+            counter < st.base -> counter                    // reinicio: contador a cero
+            else -> st.base
+        }
+        if (base != st.base || st.day != hoy) setStepsState(context, hoy, base)
+        return (counter - base).coerceAtLeast(0)
+    }
+
     fun glanceIntervalMin(context: Context): Int =
         prefs(context).getInt(KEY_GLANCE_INTERVAL, 60)
 

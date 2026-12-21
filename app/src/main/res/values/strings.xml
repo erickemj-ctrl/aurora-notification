@@ -209,6 +209,10 @@
     <string name="glance_bt_name">Batería de accesorios</string>
     <string name="glance_bt_desc">Destello «Aurufonos · 80%» cuando un auricular o cargador Bluetooth conectado cambia de batería</string>
     <string name="bt_device_generic">Bluetooth</string>
+    <string name="glance_steps_name">Pasos del día</string>
+    <string name="glance_steps_desc">Destello con los pasos de hoy y tu objetivo de10.000</string>
+    <string name="glance_storage_name">Almacenamiento y RAM</string>
+    <string name="glance_storage_desc">Destello con el % libre de almacenamiento y el de RAM</string>
     <!-- F105: descargas en curso -->
     <string name="dl_left">Faltan %1$s</string>
     <string name="dl_left_eta">Faltan %1$s · ~%2$s</string>

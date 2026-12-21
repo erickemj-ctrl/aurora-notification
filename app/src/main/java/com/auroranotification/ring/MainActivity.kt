@@ -1371,6 +1371,36 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
             })
 
+            // F109: pasos del día (sensor de pasos)
+            card.addView(toggleRow(
+                getString(R.string.glance_steps_name),
+                getString(R.string.glance_steps_desc),
+                { RingSettings.glanceSteps(this) }
+            ) { on ->
+                RingSettings.setGlanceSteps(this, on)
+                // El sensor de pasos exige ACTIVITY_RECOGNITION (Android 10+)
+                if (on &&
+                    ContextCompat.checkSelfPermission(
+                        this, Manifest.permission.ACTIVITY_RECOGNITION
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    ActivityCompat.requestPermissions(
+                        this, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), 10
+                    )
+                }
+                RingEvents.onSettingsChanged?.invoke()
+            })
+
+            // F110: almacenamiento libre + RAM
+            card.addView(toggleRow(
+                getString(R.string.glance_storage_name),
+                getString(R.string.glance_storage_desc),
+                { RingSettings.glanceStorage(this) }
+            ) { on ->
+                RingSettings.setGlanceStorage(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
+
         })
 
         // SECCIÓN: Permisos (F36: incluye detección de apps y cámara, antes en Comportamiento)

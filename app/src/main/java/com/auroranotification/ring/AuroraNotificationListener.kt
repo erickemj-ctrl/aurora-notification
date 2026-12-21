@@ -105,6 +105,23 @@ class AuroraNotificationListener : NotificationListenerService() {
                         RingEvents.onDebugReply?.invoke(txt)
                         return
                     }
+                    // F102 (SOLO depuración): simular la conexión de un
+                    // accesorio — `--es btconnect "Aurufonos:80"`.
+                    intent.getStringExtra("btconnect")?.let { raw ->
+                        val i = raw.lastIndexOf(':')
+                        val nm = if (i > 0) raw.substring(0, i) else raw
+                        val lv = if (i > 0) runCatching {
+                            raw.substring(i + 1).trim().toInt()
+                        }.getOrDefault(-1) else -1
+                        RingEvents.onDebugBt?.invoke(nm, lv)
+                        return
+                    }
+                    // F109/F110 (SOLO depuración): forzar un vistazo —
+                    // `--es glancepreview steps|storage`.
+                    intent.getStringExtra("glancepreview")?.let { kind ->
+                        RingEvents.onDebugGlance?.invoke(kind)
+                        return
+                    }
                     // F108c (SOLO depuración): volcar los hilos encolados
                     // (`--es dumpthreads`) — comprueba si el hilo conserva la
                     // acción de respuesta tras llegar un resumen.

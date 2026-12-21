@@ -177,8 +177,13 @@ class RingView(context: Context) : View(context) {
         /** F22b: rayo de carga (mientras el cargador está conectado). */
         object Bolt : CenterContent()
 
-        /** F30: destello temporal del modo vistazo (hora, clima, momentos…). */
-        data class Glance(val kind: String, val text: String) : CenterContent()
+        /** F30: destello temporal del modo vistazo (hora, clima, momentos…).
+         *  F109: `progress` (0..1) dibuja un arco de progreso (pasos). */
+        data class Glance(
+            val kind: String,
+            val text: String,
+            val progress: Float = -1f,
+        ) : CenterContent()
         data class AppIcon(val bmp: Bitmap) : CenterContent()
 
         /** F105: descarga en curso — icono de la app pulsante + lo que falta. */
@@ -1938,6 +1943,8 @@ class RingView(context: Context) : View(context) {
 
     // F30: estado del destello en curso y su reversión al contenido normal
     private var glanceUntil = 0L
+    /** F110: instante en que empezó el vistazo (para animar la salida). */
+    private var glanceStartAt = 0L
     private val glanceRevertRunnable = Runnable { setCenterContent(contentFor(status)) }
 
     // F50: destello sutil en el arco al recibir una notificación (700 ms)
@@ -1981,9 +1988,15 @@ class RingView(context: Context) : View(context) {
     }
 
     /** Muestra un destello del modo vistazo durante [durationMs] y vuelve. */
-    fun showGlance(kind: String, text: String, durationMs: Long = 2600) {
+    fun showGlance(
+        kind: String,
+        text: String,
+        durationMs: Long = 2600,
+        progress: Float = -1f,
+    ) {
         glanceUntil = SystemClock.uptimeMillis() + durationMs
-        setCenterContent(CenterContent.Glance(kind, text))
+        glanceStartAt = SystemClock.uptimeMillis()
+        setCenterContent(CenterContent.Glance(kind, text, progress))
         removeCallbacks(glanceRevertRunnable)
         postDelayed(glanceRevertRunnable, durationMs)
     }
@@ -2458,10 +2471,11 @@ class RingView(context: Context) : View(context) {
             val etaCx = c + arcR * pctTextX       // F85: mismo centro que el %
             textPaint.isFakeBoldText = false
             textPaint.textAlign = Paint.Align.CENTER
-            textPaint.textSize = ringSizePx * 0.105f
+            textPaint.textSize = ringSizePx * 0.14f   // F111: antes0,105 — se veía pequeño
             val etaOff = (textPaint.descent() + textPaint.ascent()) / 2f
-            // "baja" desde el %: delta =1,45 alturas de texto con el progreso
-            val etaY = anchorY + ringSizePx * 0.145f * p
+            // "baja" desde el %: delta = ahora0,21 (antes0,145) — con la
+            // letra más grande hacía falta bajar más para no pisar el % (F111)
+            val etaY = anchorY + ringSizePx * 0.21f * p
             val etaBaseline = min(etaY - etaOff, height.toFloat())
             textPaint.color = withAlpha(adaptColor(batteryColor()), p * appear)
             canvas.drawText(chargeEtaText!!, etaCx, etaBaseline, textPaint)
@@ -2847,7 +2861,8 @@ class RingView(context: Context) : View(context) {
             is CenterContent.Label -> drawLabel(canvas, cx, cy, content.text, ai)
             CenterContent.Note -> drawNote(canvas, cx, cy, ai)
             CenterContent.Bolt -> drawBolt(canvas, cx, cy, ai)
-            is CenterContent.Glance -> drawGlance(canvas, cx, cy, ai, content.kind, content.text)
+            is CenterContent.Glance ->
+                drawGlance(canvas, cx, cy, ai, content.kind, content.text, content.progress)
             is CenterContent.AppIcon -> drawAppIcon(canvas, cx, cy, content.bmp, ai)
             is CenterContent.Download -> drawDownload(canvas, cx, cy, ai, content)
         }
@@ -2926,7 +2941,10 @@ class RingView(context: Context) : View(context) {
     }
 
     /** F30: dibuja un destello del modo vistazo en el centro del ring. */
-    private fun drawGlance(canvas: Canvas, cx: Float, cy: Float, alpha: Int, kind: String, text: String) {
+    private fun drawGlance(
+        canvas: Canvas, cx: Float, cy: Float, alpha: Int,
+        kind: String, text: String, progress: Float = -1f,
+    ) {
         val a = alpha / 255f
         fun centeredText(body: String, yOff: Float, sp: Float, color: Int) {
             textPaint.textSize = dp(sp)
@@ -2999,6 +3017,63 @@ class RingView(context: Context) : View(context) {
                     1.5f * u, 1.5f * u, fillPaint
                 )
                 centeredText(text, dp(9f), 11f, Color.WHITE)
+            }
+            "steps" -> {
+                // F109: huella dentro de un arco de progreso sobre «7.432/10.000»
+                val u = dp(1f)
+                val icy = cy - dp(7f)
+                val rr = 9.5f * u
+                iconPaint.strokeWidth = 2f * u
+                iconPaint.color = withAlpha(Color.rgb(56, 66, 80), a)
+                canvas.drawArc(
+                    RectF(cx - rr, icy - rr, cx + rr, icy + rr), -90f, 360f, false, iconPaint
+                )
+                if (progress >= 0f) {
+                    iconPaint.color = withAlpha(Color.rgb(74, 222, 128), a)
+                    canvas.drawArc(
+                        RectF(cx - rr, icy - rr, cx + rr, icy + rr),
+                        -90f, 360f * progress.coerceIn(0f, 1f), false, iconPaint
+                    )
+                }
+                // huella: suela + dos dedos
+                fillPaint.color = withAlpha(Color.WHITE, a)
+                canvas.drawOval(
+                    RectF(cx - 2.6f * u, icy - 3.2f * u, cx + 1.4f * u, icy + 4.4f * u),
+                    fillPaint
+                )
+                canvas.drawCircle(cx - 1.4f * u, icy - 5.4f * u, 1.5f * u, fillPaint)
+                canvas.drawCircle(cx + 1.8f * u, icy - 5.0f * u, 1.2f * u, fillPaint)
+                iconPaint.color = withAlpha(Color.WHITE, a)
+                centeredText(text, dp(11f), 10.5f, Color.WHITE)
+            }
+            "storage" -> {
+                // F110: disco (plato + eje) en el centro…
+                val u = dp(1f)
+                val icy = cy - dp(6f)
+                val rr = 7f * u
+                iconPaint.strokeWidth = 1.7f * u
+                iconPaint.color = withAlpha(Color.WHITE, a)
+                canvas.drawCircle(cx, icy, rr, iconPaint)
+                fillPaint.color = withAlpha(Color.WHITE, a)
+                canvas.drawCircle(cx, icy, 1.7f * u, fillPaint)
+                iconPaint.color = withAlpha(Color.WHITE, a)
+                // …y los datos DEBAJO de la fila del % y los dots. F111:
+                // los datos SALEN de esa fila (donde estén: los dots si los
+                // hay, o el % mientras carga) y bajan a su sitio con rampa —
+                // igual que el ETA (F101b) — así no se desbordan del ring.
+                val arcRSt = ringSizePx / 2f
+                val anchorSt = cy + arcRSt * 0.86f              // fila dots / %
+                val finalSt = anchorSt + ringSizePx * 0.21f     // sitio final (F111: limpia el %)
+                val pSt = ((SystemClock.uptimeMillis() - glanceStartAt) / 500f)
+                    .coerceIn(0f, 1f)
+                val txtStY = anchorSt + (finalSt - anchorSt) * pSt
+                textPaint.textSize = ringSizePx * 0.105f
+                textPaint.textAlign = Paint.Align.CENTER
+                val offSt = (textPaint.descent() + textPaint.ascent()) / 2f
+                val baseSt = min(txtStY - offSt, height.toFloat() - dp(2f))
+                textPaint.color = withAlpha(Color.WHITE, a)
+                canvas.drawText(text, cx, baseSt, textPaint)
+                if (pSt < 1f) postInvalidateDelayed(33)   // anima la salida
             }
             "occasion" -> {
                 // F103: cajita de regalo (cuerpo + cinta) sobre el nombre

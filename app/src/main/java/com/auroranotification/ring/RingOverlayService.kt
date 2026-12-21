@@ -182,6 +182,7 @@ class RingOverlayService : Service() {
             applyRingSize()
             mainHandler.post {
                 applyForeground(currentForegroundPkg)
+                startStepSensor()   // F109: reintenta si se concedió el permiso
                 // F63: si desactivan la vista previa, se pliega todo al instante
                 if (!RingSettings.msgPreviewEnabled(this@RingOverlayService)) {
                     ringView?.hideMessageDot(animated = false)
@@ -261,6 +262,19 @@ class RingOverlayService : Service() {
                 }
             }
         }
+        // F102/F109/F110 (SOLO depuración): destello BT y vistazos a pedido
+        RingEvents.onDebugBt = { name, lvl ->
+            mainHandler.post { flashBt(name, lvl) }
+        }
+        RingEvents.onDebugGlance = { kind ->
+            mainHandler.post {
+                when (kind) {
+                    "steps" -> showStepsGlance()
+                    "storage" -> showStorageGlance()
+                    else -> android.util.Log.d("AuroraDbg", "glancepreview ?$kind")
+                }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -300,6 +314,8 @@ class RingOverlayService : Service() {
         RingEvents.onDebugEta = null           // F101b
         RingEvents.onDebugOpenCard = null      // F108
         RingEvents.onDebugReply = null         // F108
+        RingEvents.onDebugBt = null            // F102/F109/F110
+        RingEvents.onDebugGlance = null        // F109/F110
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -743,6 +759,10 @@ class RingOverlayService : Service() {
         btReceiver = btRecv
         android.util.Log.d("AuroraDbg", "F102 bt receiver registered")
 
+        // F109: sensor de pasos (se registra siempre para no perder la base
+        // del día; el vistazo solo se MUESTRA si el switch está activo).
+        startStepSensor()
+
         // Conectividad: Wi-Fi vs móvil
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
@@ -806,6 +826,7 @@ class RingOverlayService : Service() {
         batteryReceiver = null
         btReceiver?.let { runCatching { unregisterReceiver(it) } }
         btReceiver = null
+        stopStepSensor()   // F109
         networkCallback?.let {
             runCatching {
                 (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
@@ -1978,8 +1999,10 @@ class RingOverlayService : Service() {
 
     /**
      * F102 — batería de accesorios Bluetooth: destello «Aurufonos · 80%»
-     * cuando el sistema avisa de un cambio de nivel. Todo local (Broadcast
-     * del propio sistema); sin BLUETOOTH_CONNECT concedido no se lee nada.
+     * cuando el sistema avisa de un cambio de nivel **y ahora también al
+     * conectar** (ACL_CONNECTED — el destello real que faltaba). Todo local
+     * (broadcast del propio sistema); sin BLUETOOTH_CONNECT concedido no se
+     * lee nada.
      */
     private fun handleBluetoothIntent(intent: Intent) {
         if (!RingSettings.glanceBt(this)) return
@@ -1987,18 +2010,107 @@ class RingOverlayService : Service() {
                 this, android.Manifest.permission.BLUETOOTH_CONNECT
             ) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) return
+        val action = intent.action ?: return
         val level = intent.getIntExtra(
             "android.bluetooth.device.extra.BATTERY_LEVEL", -1
         )
-        if (level < 0) return
         val device = intent.getParcelableExtra<android.bluetooth.BluetoothDevice>(
             "android.bluetooth.device.extra.DEVICE"
         )
-        val name = runCatching { device?.name }.getOrNull()
+        when (action) {
+            // Cambio de nivel del accesorio (nivel en el propio broadcast)
+            "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" -> {
+                if (level < 0) return
+                val name = nameOf(device)
+                android.util.Log.d("AuroraDbg", "F102 bt battery: $name $level%")
+                flashBt(name, level)
+            }
+            // Conexión: el accesorio acaba de enchufarse/emparejarse — el
+            // broadcast NO trae batería, se intenta leerla del dispositivo
+            // (getBatteryLevel no es API pública → reflección con reserva).
+            "android.bluetooth.device.action.ACL_CONNECTED" -> {
+                val name = nameOf(device)
+                val lvl = if (level >= 0) level else batteryOf(device)
+                android.util.Log.d("AuroraDbg", "F102 bt connect: $name lvl=$lvl")
+                flashBt(name, lvl)
+            }
+        }
+    }
+
+    /** Nombre visible del accesorio (o «Bluetooth» genérico). */
+    private fun nameOf(device: android.bluetooth.BluetoothDevice?): String =
+        runCatching { device?.name }.getOrNull()
             ?.takeIf { it.isNotBlank() }
             ?: getString(R.string.bt_device_generic)
-        android.util.Log.d("AuroraDbg", "F102 bt battery: $name $level%")
-        triggerGlance("bt", "$name · $level%")
+
+    /**
+     * Batería del accesorio al conectar: `getBatteryLevel()` existe pero no
+     * es API pública (no está en android.jar) → se llama por reflección y,
+     * si el sistema la bloquea o no la soporta, devuelve -1 (solo nombre).
+     */
+    private fun batteryOf(device: android.bluetooth.BluetoothDevice?): Int =
+        runCatching {
+            val m = device?.javaClass?.getMethod("getBatteryLevel")
+            (m?.invoke(device) as? Int) ?: -1
+        }.getOrDefault(-1)
+
+    /** Destello F102 «Nombre · 80%» (o solo el nombre sin nivel). */
+    private fun flashBt(name: String, level: Int) {
+        val txt = if (level in 0..100) "$name · $level%" else name
+        android.util.Log.d("AuroraDbg", "F102 bt flash: $txt")
+        triggerGlance("bt", txt)
+    }
+
+    // ---------- F109: pasos del día (sensor TYPE_STEP_COUNTER) ----------
+
+    private var stepListener: android.hardware.SensorEventListener? = null
+
+    /** Pasos de HOY (contador del sensor − base del día, en memoria). */
+    @Volatile
+    private var stepsToday: Int = 0
+
+    private fun startStepSensor() {
+        if (stepListener != null) return
+        val sm = runCatching {
+            getSystemService(android.hardware.SensorManager::class.java)
+        }.getOrNull() as? android.hardware.SensorManager ?: return
+        val sensor = sm.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER)
+        if (sensor == null) {
+            android.util.Log.d("AuroraDbg", "F109 sin sensor de pasos")
+            return
+        }
+        val l = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(event: android.hardware.SensorEvent) {
+                stepsToday = RingSettings.applyStepCounter(
+                    this@RingOverlayService, event.values[0].toInt()
+                )
+            }
+
+            override fun onAccuracyChanged(
+                sensor: android.hardware.Sensor?, accuracy: Int
+            ) {}
+        }
+        val ok = runCatching {
+            sm.registerListener(l, sensor, android.hardware.SensorManager.SENSOR_DELAY_NORMAL)
+        }.getOrDefault(false)
+        if (ok) {
+            stepListener = l
+            android.util.Log.d("AuroraDbg", "F109 step sensor registered")
+        } else {
+            // Sin ACTIVITY_RECOGNITION el registro falla en silencio — se
+            // reintenta al conceder el permiso (onSettingsChanged).
+            android.util.Log.d("AuroraDbg", "F109 register=false (¿ACTIVITY_RECOGNITION?)")
+        }
+    }
+
+    private fun stopStepSensor() {
+        val l = stepListener ?: return
+        stepListener = null
+        runCatching {
+            val sm = getSystemService(android.hardware.SensorManager::class.java)
+                as? android.hardware.SensorManager
+            sm?.unregisterListener(l)
+        }
     }
 
     private fun buildStatus() = RingStatus(
@@ -2031,18 +2143,29 @@ class RingOverlayService : Service() {
             !shouldHide(currentForegroundPkg) &&
             ringView?.isAmbientShrunk != true
 
-    private fun triggerGlance(kind: String, text: String) {
+    private fun triggerGlance(kind: String, text: String, progress: Float = -1f) {
         if (!glanceAllowedHere()) return
         val view = ringView ?: return
         if (view.isGlanceActive()) return
         lastGlanceAt = SystemClock.uptimeMillis()
-        view.showGlance(kind, text)
+        android.util.Log.d("AuroraDbg", "F30 glance kind=$kind text=$text p=$progress")
+        view.showGlance(kind, text, progress = progress)
     }
 
     private fun maybeTriggerScheduledGlance() {
         val clockOn = RingSettings.glanceClock(this)
         val weatherOn = RingSettings.glanceWeather(this)
-        if (!clockOn && !weatherOn) return
+        val stepsOn = RingSettings.glanceSteps(this)      // F109
+        val storeOn = RingSettings.glanceStorage(this)    // F110
+        // F109/F110: rotación sobre la lista de vistazos ACTIVADOS — si solo
+        // hay uno encendido se repite en cada intervalo.
+        val activos = buildList {
+            if (clockOn) add("clock")
+            if (weatherOn) add("weather")
+            if (stepsOn) add("steps")
+            if (storeOn) add("storage")
+        }
+        if (activos.isEmpty()) return
         val now = SystemClock.uptimeMillis()
         val baseMs = RingSettings.glanceIntervalMin(this).toLong() * 60_000L
         // F100: ultra ahorro → el vistazo como mínimo cada2 h
@@ -2053,25 +2176,67 @@ class RingOverlayService : Service() {
         lastGlanceAt = now // se reintenta en el siguiente intervalo si no toca mostrar
         if (!glanceAllowedHere()) return
         val rot = glanceRotation++
-        if (weatherOn && rot % 2 == 1) {
-            maybeFetchWeather()
-            val temp = RingSettings.weatherTemp(this)
-            val code = RingSettings.weatherCode(this)
-            if (temp.isFinite() && code >= 0) {
-                triggerGlance(WeatherNow.kindForCode(code), "${temp.roundToInt()}°")
-                return
+        when (activos[rot % activos.size]) {
+            "weather" -> {
+                maybeFetchWeather()
+                val temp = RingSettings.weatherTemp(this)
+                val code = RingSettings.weatherCode(this)
+                if (temp.isFinite() && code >= 0) {
+                    triggerGlance(WeatherNow.kindForCode(code), "${temp.roundToInt()}°")
+                } else showClockGlance(rot)   // sin datos → la hora (como antes)
             }
-        }
-        if (clockOn) {
-            val alarmAt = nextAlarmMillis()
-            val hhmm = SimpleDateFormat("HH:mm", Locale.getDefault())
-            if (alarmAt > 0 && rot % 2 == 0) {
-                triggerGlance("alarm", hhmm.format(Date(alarmAt)))
-            } else {
-                triggerGlance("clock", hhmm.format(Date(System.currentTimeMillis())))
-            }
+            "steps" -> showStepsGlance()      // F109
+            "storage" -> showStorageGlance()  // F110
+            else -> showClockGlance(rot)
         }
     }
+
+    /** Hora (o la próxima alarma alternando) — F30, lógica original. */
+    private fun showClockGlance(rot: Int) {
+        if (!RingSettings.glanceClock(this)) return
+        val alarmAt = nextAlarmMillis()
+        val hhmm = SimpleDateFormat("HH:mm", Locale.getDefault())
+        if (alarmAt > 0 && rot % 2 == 0) {
+            triggerGlance("alarm", hhmm.format(Date(alarmAt)))
+        } else {
+            triggerGlance("clock", hhmm.format(Date(System.currentTimeMillis())))
+        }
+    }
+
+    /** F109: pasos de hoy sobre el objetivo (10.000) + arco de progreso. */
+    private fun showStepsGlance() {
+        if (!RingSettings.glanceSteps(this)) return
+        val steps = stepsToday
+        val goal = 10_000
+        // Locale de la APP (no el del sistema): la app puede estar en español
+        // con el sistema en inglés — el separador debe coincidir con la UI.
+        val loc = resources.configuration.locales[0]
+        val txt = String.format(loc, "%,d/%,d", steps, goal)
+        triggerGlance("steps", txt, steps.toFloat() / goal)
+    }
+
+    /** F110: % libre de almacenamiento + % de RAM libre. */
+    private fun showStorageGlance() {
+        if (!RingSettings.glanceStorage(this)) return
+        val free = storageFreePct()
+        val ram = ramFreePct()
+        if (free < 0 || ram < 0) return
+        triggerGlance("storage", "$free% · RAM $ram%")
+    }
+
+    /** % de espacio libre en /data (StatFs — sin permisos). */
+    private fun storageFreePct(): Int = runCatching {
+        val st = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        ((st.freeBytes.toDouble() * 100.0) / st.totalBytes.toDouble()).roundToInt()
+    }.getOrDefault(-1)
+
+    /** % de RAM libre (ActivityManager.MemoryInfo — sin permisos). */
+    private fun ramFreePct(): Int = runCatching {
+        val mi = android.app.ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager)
+            .getMemoryInfo(mi)
+        ((mi.availMem.toDouble() * 100.0) / mi.totalMem.toDouble()).roundToInt()
+    }.getOrDefault(-1)
 
     /** Próxima alarma vía broadcast pegajoso NEXT_ALARM (literales: sin constantes ocultas). */
     private fun nextAlarmMillis(): Long = runCatching {

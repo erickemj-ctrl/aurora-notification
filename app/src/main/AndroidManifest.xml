@@ -26,6 +26,8 @@
     <!-- F102: batería de accesorios Bluetooth (auriculares/cargador) — solo
          lectura local del estado; el destino de la petición es el usuario -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- F109: sensor de pasos (TYPE_STEP_COUNTER lo exige desde Android 10) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <!-- F30: clima del modo vistazo (SOLO si el usuario lo activa) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
