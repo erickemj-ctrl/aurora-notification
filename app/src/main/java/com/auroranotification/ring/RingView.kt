@@ -346,6 +346,8 @@ class RingView(context: Context) : View(context) {
         // F63: burbuja de mensaje 💬 (la última de la pila) — F77: solo el
         // disco (sin panel de texto), el contenido se ve al tocar
         if (msgActive) extra += dp(10f) + ringSizePx
+        // F107: pila de chips de suma de tiempo (+1/+5/+10 min)
+        if (addTimeVisible) extra += dp(8f) + 3f * dp(34f) + 2f * dp(5f)
         return extra
     }
 
@@ -741,6 +743,65 @@ class RingView(context: Context) : View(context) {
     private var qaPendingCompass = false // F61b: abrir la brújula al terminar la cascada
     var onQuickCountdown: (() -> Unit)? = null
     var onQuickCompass: (() -> Unit)? = null
+
+    // ---------- F107: chips de SUMA de tiempo sobre la cuenta atrás ----------
+    // Tocar el contador en marcha (centro del ring) abre tres chips debajo del
+    // ring: +1 · +5 · +10 min. SUMAN a lo que queda (no reinician el contador)
+    // y se cierran solos a los6 s o al tocar fuera. La ventana crece mientras
+    // están visibles (mismo criterio que las burbujas F61).
+    var addTimeVisible = false
+        private set
+    var onAddTime: ((Int) -> Unit)? = null
+    private var pendingAddChip = 0
+    private val addTimeChips = intArrayOf(1, 5, 10)
+    private val addTimeHide = Runnable { setAddTimeVisible(false) }
+
+    fun setAddTimeVisible(v: Boolean) {
+        if (addTimeVisible == v) return
+        addTimeVisible = v
+        if (!v) {
+            removeCallbacks(addTimeHide)
+            pendingAddChip = 0
+        }
+        requestLayout()   // la ventana crece/encoge con los chips
+        invalidate()
+    }
+
+    /** F107: abre los chips (solo con cuenta atrás en marcha) y se cierra a los6 s. */
+    fun showAddTime() {
+        if (status.countdownRemainingMs <= 0) return
+        setAddTimeVisible(true)
+        removeCallbacks(addTimeHide)
+        postDelayed(addTimeHide, 6000L)
+    }
+
+    /** F107: los3 chips en pila vertical bajo el ring — el ancho de la ventana
+     *  es ringSizePx, así que no caben en fila. */
+    private fun addTimeRects(): List<RectF> {
+        val w = ringSizePx
+        val h = dp(34f)
+        val gap = dp(5f)
+        val top = ringSizePx + dp(8f)
+        return addTimeChips.indices.map { i ->
+            val y = top + i * (h + gap)
+            RectF(0f, y, w, y + h)
+        }
+    }
+
+    private fun addTimeHitTest(x: Float, y: Float): Int {
+        val rs = addTimeRects()
+        for (i in rs.indices) if (rs[i].contains(x, y)) return i + 1
+        return 0
+    }
+
+    /** F107: ¿el toque cae en el centro del ring (donde está el contador)? */
+    private fun inCenterArea(x: Float, y: Float): Boolean {
+        val c = ringSizePx / 2f
+        val dx = x - c
+        val dy = y - c
+        val rad = ringSizePx * 0.42f
+        return dx * dx + dy * dy <= rad * rad
+    }
 
     private val qaTicker = object : Runnable {
         override fun run() {
@@ -1355,7 +1416,7 @@ class RingView(context: Context) : View(context) {
     /** Rumbo del sensor (0 = norte magnético). Solo repinta si la burbuja está visible. */
     fun setCompassHeading(deg: Float) {
         compassHeading = deg
-        if (compassBubble) invalidate()
+        if (compassBubble || qaActive) invalidate()   // F107: también la 🧭 de las burbujas
     }
 
     /** F58: burbuja de brújula — el punto 0 baja y se despliega en un círculo
@@ -1461,81 +1522,88 @@ class RingView(context: Context) : View(context) {
                 batteryPaint.color = withAlpha(adaptColor(t.dotOn), ringAlpha)
                 canvas.drawArc(rect, -90f, 360f * sweepIn, false, batteryPaint)
                 if (glyphAlpha > 0.01f) {
-                    if (k == 0) drawStopwatchGlyph(canvas, cx, cy, r, glyphAlpha)
-                    else drawCompassFace(canvas, cx, cy, r, glyphAlpha, 0f)
+                    // F107: iconos REALES del set activo; la brújula usa el
+                    // rumbo vivo del sensor (antes iba con0f fijo)
+                    if (k == 0) drawSetIcon(canvas, "timer", cx, cy, r * 1.8f, glyphAlpha)
+                    else drawCompassFace(canvas, cx, cy, r, glyphAlpha)
                 }
                 canvas.restore()
             }
         }
     }
 
-    /** F61: glifo de cronómetro (temporizador) — proporciones del panel F56
-     *  escaladas al radio interior de la burbuja. */
-    private fun drawStopwatchGlyph(canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float) {
-        val glyph = adaptColor(RingTheme.current.glyph)
-        val s = r / dp(21f)            // escala respecto al botón del panel (r=21dp)
-        val dcy = cy + dp(1.5f) * s   // centro del dial (bajo por la corona)
-        iconPaint.strokeWidth = dp(2.4f) * s
-        iconPaint.color = withAlpha(glyph, alpha)
-        fillPaint.color = withAlpha(glyph, alpha)
-        // Corona superior + botón lateral
-        canvas.drawRoundRect(
-            RectF(cx - dp(3f) * s, dcy - dp(13f) * s, cx + dp(3f) * s, dcy - dp(9.5f) * s),
-            dp(1.4f) * s, dp(1.4f) * s, fillPaint
-        )
-        canvas.drawRoundRect(
-            RectF(cx + dp(6.5f) * s, dcy - dp(12.1f) * s, cx + dp(10f) * s, dcy - dp(9.9f) * s),
-            dp(1f) * s, dp(1f) * s, fillPaint
-        )
-        val tR = dp(10.5f) * s
-        // Aro
-        canvas.drawCircle(cx, dcy, tR, iconPaint)
-        // Marcas de las 12 y las 6
-        canvas.drawLine(cx, dcy - tR + dp(1f) * s, cx, dcy - tR + dp(3.2f) * s, iconPaint)
-        canvas.drawLine(cx, dcy + tR - dp(1f) * s, cx, dcy + tR - dp(3.2f) * s, iconPaint)
-        // Doble manecilla
-        canvas.drawLine(cx, dcy, cx, dcy - dp(6.5f) * s, iconPaint)
-        canvas.drawLine(cx, dcy, cx + dp(5.6f) * s, dcy + dp(2.9f) * s, iconPaint)
-        // Centro
-        canvas.drawCircle(cx, dcy, dp(1.7f) * s, fillPaint)
+    /** F107: pila de chips +1/+5/+10 min bajo el ring — suman tiempo a la
+     *  cuenta atrás en marcha (no la reinician). */
+    private fun drawAddTimeLayer(canvas: Canvas) {
+        if (!addTimeVisible) return
+        val t = RingTheme.current
+        val rs = addTimeRects()
+        val accent = adaptColor(t.dotOn)
+        for (i in rs.indices) {
+            val rect = rs[i]
+            val on = pendingAddChip == i + 1
+            chipPaint.color = withAlpha(accent, if (on) 1f else 0.92f)
+            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, chipPaint)
+            chipTextPaint.textSize = rect.height() * 0.44f
+            chipTextPaint.color = withAlpha(Color.rgb(11, 16, 32), 1f)
+            val label = "+" + addTimeChips[i]
+            val baseline =
+                rect.centerY() - (chipTextPaint.descent() + chipTextPaint.ascent()) / 2f
+            canvas.drawText(label, rect.centerX(), baseline, chipTextPaint)
+        }
     }
 
-    /** Cara de brújula: N arriba + aguja norte roja / sur gris siguiendo el sensor.
-     *  F61: `heading` fijo (0f) para la burbuja-botón 🧭 de las acciones rápidas. */
+    // ---------- F107: iconos REALES de los sets (MenuIcons) en las burbujas ----
+    private val setIconCache = HashMap<Int, android.graphics.drawable.Drawable?>()
+
+    /** Drawable del pack de iconos activo, ya "mutado" para poder tintarlo. */
+    private fun setIcon(name: String): android.graphics.drawable.Drawable? {
+        val id = MenuIcons.res(context, name)
+        return setIconCache.getOrPut(id) {
+            androidx.core.content.ContextCompat.getDrawable(context, id)?.mutate()
+        }
+    }
+
+    /**
+     * F107 - Dibuja un icono REAL (vector24dp del set que tenga el usuario)
+     * centrado en (cx,cy) con caja [size] px, tintado al glifo del tema y con
+     * opacidad [alpha]. [rotDeg] rota el icono: la aguja de *_compass apunta
+     * al NE, asi que la bruja usa -(rumbo + 45 grados).
+     */
+    private fun drawSetIcon(
+        canvas: Canvas, name: String, cx: Float, cy: Float, size: Float,
+        alpha: Float, rotDeg: Float = 0f
+    ) {
+        val d = setIcon(name) ?: return
+        val half = size / 2f
+        canvas.save()
+        canvas.translate(cx, cy)
+        if (rotDeg != 0f) canvas.rotate(rotDeg)
+        d.setBounds((-half).toInt(), (-half).toInt(), half.toInt(), half.toInt())
+        d.setTint(adaptColor(RingTheme.current.glyph))
+        d.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
+        d.draw(canvas)
+        canvas.restore()
+    }
+
+    /**
+     * F107 - Cara de bruja con el icono REAL del set + la letra "N" junto al
+     * extremo norte de la aguja. La "N" ahora GIRA con el rumbo (antes estaba
+     * dibujada fuera de la rotacion: la aguja apuntaba al norte pero la N se
+     * quedaba arriba y parecian desalineados).
+     */
     private fun drawCompassFace(
         canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float,
         heading: Float = compassHeading
     ) {
-        val glyph = adaptColor(RingTheme.current.glyph)
-        // Letra N
-        textPaint.textAlign = Paint.Align.CENTER
-        textPaint.textSize = r * 0.30f
-        textPaint.color = withAlpha(glyph, alpha)
-        canvas.drawText("N", cx, cy - r * 0.58f, textPaint)
-        // Aguja
+        drawSetIcon(canvas, "compass", cx, cy, r * 1.8f, alpha, -(heading + 45f))
         canvas.save()
         canvas.translate(cx, cy)
         canvas.rotate(-heading)
-        val nh = r * 0.46f
-        val nw = r * 0.16f
-        val south = Path().apply {
-            moveTo(0f, nh)
-            lineTo(nw, -nh * 0.26f)
-            lineTo(-nw, -nh * 0.26f)
-            close()
-        }
-        fillPaint.color = withAlpha(Color.rgb(150, 160, 175), alpha)
-        canvas.drawPath(south, fillPaint)
-        val north = Path().apply {
-            moveTo(0f, -nh)
-            lineTo(nw, nh * 0.26f)
-            lineTo(-nw, nh * 0.26f)
-            close()
-        }
-        fillPaint.color = withAlpha(Color.rgb(239, 68, 68), alpha)
-        canvas.drawPath(north, fillPaint)
-        fillPaint.color = withAlpha(glyph, alpha)
-        canvas.drawCircle(0f, 0f, r * 0.07f, fillPaint)
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.textSize = r * 0.30f
+        textPaint.color = withAlpha(adaptColor(RingTheme.current.glyph), alpha)
+        canvas.drawText("N", 0f, -r * 0.58f, textPaint)
         canvas.restore()
     }
 
@@ -1681,6 +1749,37 @@ class RingView(context: Context) : View(context) {
             }
             return true
         }
+        // F107: chips de suma de tiempo — mientras estén visibles mandan ellos
+        // (chip = sumar · toque fuera = cerrar, sin abrir Ajustes)
+        if (addTimeVisible) {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    val c = addTimeHitTest(event.x, event.y)
+                    if (c == 0) {
+                        setAddTimeVisible(false)   // toque fuera → se cierra
+                        return true
+                    }
+                    pendingAddChip = c
+                    invalidate()
+                    return true
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val c = pendingAddChip
+                    pendingAddChip = 0
+                    if (c != 0 && addTimeHitTest(event.x, event.y) == c) {
+                        performHaptic()
+                        onAddTime?.invoke(addTimeChips[c - 1])
+                    }
+                    setAddTimeVisible(false)
+                    return true
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    pendingAddChip = 0
+                    invalidate()
+                    return true
+                }
+            }
+        }
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 longPressFired = false
@@ -1689,7 +1788,15 @@ class RingView(context: Context) : View(context) {
             }
             android.view.MotionEvent.ACTION_UP -> {
                 removeCallbacks(longPressRunnable)
-                if (!longPressFired) onTap?.invoke()
+                if (!longPressFired) {
+                    // F107: toque en el centro con cuenta atrás → chips +1/+5/+10
+                    if (status.countdownRemainingMs > 0 && inCenterArea(event.x, event.y)) {
+                        performHaptic()
+                        showAddTime()
+                        return true
+                    }
+                    onTap?.invoke()
+                }
                 return true
             }
             android.view.MotionEvent.ACTION_CANCEL -> removeCallbacks(longPressRunnable)
@@ -1884,6 +1991,8 @@ class RingView(context: Context) : View(context) {
         // de alto para que el % no se corte
         if (wasCharging != newStatus.charging) requestLayout()
         status = newStatus
+        // F107: si la cuenta atrás termina, se cierran los chips de suma
+        if (addTimeVisible && newStatus.countdownRemainingMs <= 0) setAddTimeVisible(false)
         // F75: el badge se desplaza entre el % y su punto al conectar/desconectar
         if (msgPersist && wasCharging != newStatus.charging) {
             moveBadgeTo(if (newStatus.charging) 0f else 1f)
@@ -1933,6 +2042,14 @@ class RingView(context: Context) : View(context) {
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
+    }
+    // F107: chips de suma de tiempo (+1/+5/+10 min)
+    private val chipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val chipTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
     }
     // F74: el panel de mensajes mide sus líneas con este Paint (measureText)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -2449,6 +2566,8 @@ class RingView(context: Context) : View(context) {
         drawQuickActionsLayer(canvas)
         // F63: burbuja de mensaje 💬 con badge de no leídos
         drawMsgLayer(canvas)
+        // F107: chips de suma de tiempo (+1/+5/+10 min)
+        drawAddTimeLayer(canvas)
     }
 
     /**

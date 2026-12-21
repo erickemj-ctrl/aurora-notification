@@ -1292,35 +1292,6 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             })
 
-            // F61b: duración de la brújula en pantalla (antes fija en 6 s)
-            card.addView(label(getString(R.string.compass_duration_label)))
-            card.addView(body(getString(R.string.compass_duration_desc)))
-            val compassDurButtons = mutableListOf<Button>()
-            fun refreshCompassDur() {
-                val sel = RingSettings.compassDurationMs(this@MainActivity) / 1000L
-                compassDurButtons.forEachIndexed { idx, btn ->
-                    val secs = listOf(6, 8, 10, 15)[idx]
-                    val on = sel == secs.toLong()
-                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
-                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
-                }
-            }
-            card.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                listOf(6, 8, 10, 15).forEachIndexed { idx, secs ->
-                    val btn = Button(this@MainActivity).apply { text = "${secs} s" }
-                    btn.setOnClickListener {
-                        RingSettings.setCompassDurationS(this@MainActivity, secs)
-                        refreshCompassDur()
-                    }
-                    compassDurButtons.add(btn)
-                    addView(btn, LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                    ).apply { if (idx > 0) marginStart = dp(8) })
-                }
-            })
-            refreshCompassDur()
-
             // F36: la cámara vive ahora en Permisos
         })
 
@@ -1400,40 +1371,6 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
             })
 
-            card.addView(label(getString(R.string.timer_label)))
-            card.addView(body(getString(R.string.timer_desc)))
-            val durButtons = mutableListOf<Button>()
-            fun refreshDurButtons() {
-                val sel = RingSettings.countdownMinutes(this@MainActivity)
-                durButtons.forEachIndexed { idx, btn ->
-                    val mins = listOf(1, 5, 10, 15)[idx]
-                    val on = sel == mins
-                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
-                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
-                }
-            }
-            card.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                listOf(1, 5, 10, 15).forEachIndexed { idx, mins ->
-                    val btn = Button(this@MainActivity).apply { text = "${mins} min" }
-                    btn.setOnClickListener {
-                        RingSettings.setCountdownMinutes(this@MainActivity, mins)
-                        refreshDurButtons()
-                    }
-                    durButtons.add(btn)
-                    addView(btn, LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                    ).apply { if (idx > 0) marginStart = dp(8) })
-                }
-            })
-            refreshDurButtons()
-            card.addView(Button(this).apply {
-                text = getString(R.string.countdown_start_btn)
-                setOnClickListener {
-                    RingEvents.onQuickCountdown?.invoke()
-                    Toast.makeText(this@MainActivity, getString(R.string.countdown_started_toast), Toast.LENGTH_SHORT).show()
-                }
-            })
         })
 
         // SECCIÓN: Permisos (F36: incluye detección de apps y cámara, antes en Comportamiento)
@@ -1592,14 +1529,85 @@ class MainActivity : Activity() {
             })
         })
 
+
+        // SECCIÓN: Temporizador y brújula (F107) — antes el temporizador
+        // estaba escondido en «De un vistazo» y la duración de la brújula en
+        // «Comportamiento»; ahora están juntos a2 clics (Acciones → aquí).
+        content.addView(section(getString(R.string.sec_timer_compass), "timer") { card ->
+            card.addView(body(getString(R.string.timer_add_hint)))
+            card.addView(label(getString(R.string.timer_label)))
+            card.addView(body(getString(R.string.timer_desc)))
+            val durButtons = mutableListOf<Button>()
+            fun refreshDurButtons() {
+                val sel = RingSettings.countdownMinutes(this@MainActivity)
+                durButtons.forEachIndexed { idx, btn ->
+                    val mins = listOf(1, 5, 10, 15)[idx]
+                    val on = sel == mins
+                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                listOf(1, 5, 10, 15).forEachIndexed { idx, mins ->
+                    val btn = Button(this@MainActivity).apply { text = "${mins} min" }
+                    btn.setOnClickListener {
+                        RingSettings.setCountdownMinutes(this@MainActivity, mins)
+                        refreshDurButtons()
+                    }
+                    durButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(8) })
+                }
+            })
+            refreshDurButtons()
+            card.addView(Button(this).apply {
+                text = getString(R.string.countdown_start_btn)
+                setOnClickListener {
+                    RingEvents.onQuickCountdown?.invoke()
+                    Toast.makeText(this@MainActivity, getString(R.string.countdown_started_toast), Toast.LENGTH_SHORT).show()
+                }
+            })
+
+            // F61b: duración de la brújula en pantalla (antes fija en 6 s)
+            card.addView(label(getString(R.string.compass_duration_label)))
+            card.addView(body(getString(R.string.compass_duration_desc)))
+            val compassDurButtons = mutableListOf<Button>()
+            fun refreshCompassDur() {
+                val sel = RingSettings.compassDurationMs(this@MainActivity) / 1000L
+                compassDurButtons.forEachIndexed { idx, btn ->
+                    val secs = listOf(6, 8, 10, 15)[idx]
+                    val on = sel == secs.toLong()
+                    btn.background = roundedBg(if (on) UiAccent.get(this) else Color.rgb(45, 55, 70))
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                listOf(6, 8, 10, 15).forEachIndexed { idx, secs ->
+                    val btn = Button(this@MainActivity).apply { text = "${secs} s" }
+                    btn.setOnClickListener {
+                        RingSettings.setCompassDurationS(this@MainActivity, secs)
+                        refreshCompassDur()
+                    }
+                    compassDurButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(8) })
+                }
+            })
+            refreshCompassDur()
+        })
         // F36: índice del buscador + preview inicial
         buildSearchIndex()
 
-        // F62: navegación por categorías → submenús (índices de sectionRegs:
+        // F62/F107: navegación por categorías → submenús (índices de sectionRegs:
         // 0 Apariencia · 1 Animaciones · 2 Escenas · 3 Comportamiento ·
-        // 4 De un vistazo · 5 Permisos · 6 Posición y control · 7 Información)
+        // 4 De un vistazo · 5 Permisos · 6 Posición y control · 7 Información ·
+        // 8 Temporizador y brújula (nueva, dentro de Acciones))
         categorySections = listOf(
-            listOf(0), listOf(1), listOf(2, 4),
+            listOf(0), listOf(1), listOf(2, 4, 8),
             listOf(3, 6), listOf(5), listOf(7)
         )
         showHub()
@@ -1863,8 +1871,10 @@ class MainActivity : Activity() {
         sectionRegs.forEachIndexed { i, sec ->
             sec.wrap.visibility = if (i in show) View.VISIBLE else View.GONE
         }
-        // La vista previa solo donde aporta (Apariencia y Animaciones)
-        previewWrap?.visibility = if (index == 0 || index == 1) View.VISIBLE else View.GONE
+        // La vista previa solo donde aporta (Apariencia, Animaciones y —F107—
+        // Acciones, para ver los chips de tiempo y la brújula en vivo)
+        previewWrap?.visibility =
+            if (index == 0 || index == 1 || index == 2) View.VISIBLE else View.GONE
         scrollView?.scrollTo(0, 0)
     }
 

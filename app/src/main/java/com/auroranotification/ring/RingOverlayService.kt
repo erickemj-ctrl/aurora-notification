@@ -358,6 +358,8 @@ class RingOverlayService : Service() {
             })
         }
         view.onLongPress = { toggleQuickActions() }   // F61: burbujas ⏱/🧭
+        // F107: chips +1/+5/+10 min — suman a la cuenta atrás en marcha
+        view.onAddTime = { mins -> haptic(); addCountdownMinutes(mins) }
         // F63: tocar la burbuja 💬 abre la tarjeta con el mensaje
         view.onMessageTap = { mainHandler.post { showMessageBox() } }
         // F51: toque en el ring de multimedia = play/pausa (el icono ▶/⏸
@@ -1319,10 +1321,18 @@ class RingOverlayService : Service() {
         v.onQuickCountdown = { haptic(); startCountdown(RingSettings.countdownMinutes(this)) }
         v.onQuickCompass = { haptic(); showCompass() }
         v.showQuickActionsDots()
+        // F107: la 🧭 de las burbujas sigue el rumbo vivo → sensor encendido
+        mainHandler.removeCallbacks(compassSensorStop)
+        startCompassSensor()
     }
 
     private fun hideQuickActions() {
         ringView?.hideQuickActionsDots()
+        // F107: si no está la brújula grande abierta, se apaga el sensor
+        if (ringView?.compassShowing() != true) {
+            mainHandler.removeCallbacks(compassSensorStop)
+            mainHandler.postDelayed(compassSensorStop, 500L)
+        }
     }
 
     // ---------- F63: vista previa de mensajes (opcional, apagada por defecto) ----------
@@ -1982,6 +1992,23 @@ class RingOverlayService : Service() {
 
     private fun startCountdown(minutes: Int) {
         countdownEndAt = SystemClock.uptimeMillis() + minutes * 60_000L
+        mainHandler.removeCallbacks(countdownRunnable)
+        mainHandler.post(countdownRunnable)
+        publish()
+    }
+
+    /**
+     * F107 — Suma minutos a la cuenta atrás en marcha (chips +1/+5/+10 del
+     * ring). Si no hay ninguna, la inicia con esos minutos. A diferencia de
+     * [startCountdown] NO reinicia: sigue contando desde lo que queda.
+     */
+    private fun addCountdownMinutes(minutes: Int) {
+        val now = SystemClock.uptimeMillis()
+        if (countdownEndAt <= now) {
+            startCountdown(minutes)
+            return
+        }
+        countdownEndAt += minutes * 60_000L
         mainHandler.removeCallbacks(countdownRunnable)
         mainHandler.post(countdownRunnable)
         publish()

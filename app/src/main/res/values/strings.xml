@@ -164,7 +164,7 @@
     <string name="sec_animations">Animaciones</string>
     <string name="cat_animations_sub">Estilo, velocidad y prueba</string>
     <string name="sec_actions">Acciones</string>
-    <string name="cat_actions_sub">Escenas, vistazos, contador y brújula</string>
+    <string name="cat_actions_sub">Escenas, vistazos, temporizador y brújula</string>
     <string name="cat_control_sub">Mostrar, ocultar, horarios y gestos</string>
     <string name="cat_permissions_sub">Capacidades que Aurora necesita</string>
     <string name="cat_info_sub">Versión, idioma y ayuda</string>
@@ -213,7 +213,9 @@
     <string name="dl_left_eta">Faltan %1$s · ~%2$s</string>
     <string name="dl_downloading">Descargando…</string>
     <string name="timer_label">Temporizador</string>
-    <string name="timer_desc">La cuenta atrás se ve en el centro del ring. Iníciala aquí o manteniendo pulsado el ring (botón ⏱).</string>
+    <string name="timer_desc">La cuenta atrás se ve en el centro del ring. Iníciala aquí, manteniendo pulsado el ring (botón ⏱) o tocando el contador para sumar tiempo.</string>
+    <string name="sec_timer_compass">Temporizador y brújula</string>
+    <string name="timer_add_hint">Toca el contador en el centro del ring para sumar tiempo (+1, +5 o +10 min) sin salir de lo que estés haciendo. Mantén pulsado el ring para abrir las acciones rápidas ⏱ y 🧭.</string>
     <string name="countdown_start_btn">Iniciar cuenta atrás</string>
     <string name="countdown_started_toast">Cuenta atrás iniciada</string>
     <string name="camera_name">Cámara (linterna)</string>
