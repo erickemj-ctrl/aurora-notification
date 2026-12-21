@@ -291,6 +291,14 @@
     <string name="ui_material_desc">La app viste el color de tu fondo de pantalla sin cambiar el tema del ring</string>
     <string name="scene_schedule_title">Activar escena cada día a las</string>
     <string name="scene_schedule_clear">Quitar programación</string>
+    <!-- F97: tema automático por tramo de hora (Golden hour) -->
+    <string name="auto_theme_name">Tema por hora del día</string>
+    <string name="auto_theme_desc">Cambia el tema según la franja: noche, amanecer, día y hora dorada. Tiene prioridad sobre la selección manual.</string>
+    <string name="auto_theme_pick">Elige el tema de esta franja</string>
+    <string name="auto_t0">Noche · 22:00–06:00</string>
+    <string name="auto_t1">Amanecer · 06:00–10:00</string>
+    <string name="auto_t2">Día · 10:00–17:00</string>
+    <string name="auto_t3">Hora dorada · 17:00–22:00</string>
     <string name="scene_scheduled_toast">Escena «%1$s» programada a las %2$s</string>
     <!-- F40: animaciones nuevas, súper lenta, interruptores e idioma -->
     <string name="anim_name_spin">Giro</string>

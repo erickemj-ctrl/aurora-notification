@@ -754,6 +754,63 @@ class MainActivity : Activity() {
                 recreate()
             })
 
+            // F97: tema automático por tramo de hora (Golden hour)
+            val autoRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val tramoLabels = arrayOf(
+                getString(R.string.auto_t0), getString(R.string.auto_t1),
+                getString(R.string.auto_t2), getString(R.string.auto_t3)
+            )
+            val tramoThemeViews = mutableListOf<TextView>()
+            tramoLabels.forEachIndexed { i, labelTxt ->
+                val themeView = TextView(this).apply {
+                    textSize = 13f
+                    gravity = Gravity.END
+                }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(6), 0, dp(6))
+                    isClickable = true
+                    isFocusable = true
+                    addView(TextView(this@MainActivity).apply {
+                        text = labelTxt
+                        textSize = 13f
+                        setTextColor(RingTheme.TEXT_PRIMARY)
+                        layoutParams = LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        )
+                    })
+                    addView(themeView)
+                    setOnClickListener { pickAutoThemeTramo(i, labelTxt, themeView) }
+                }
+                tramoThemeViews.add(themeView)
+                autoRows.addView(row)
+            }
+            fun syncAutoRows() {
+                val tramos = RingSettings.autoThemeTramos(this@MainActivity)
+                tramoThemeViews.forEachIndexed { i, v ->
+                    val th = RingTheme.ALL.firstOrNull { it.id == tramos[i] }
+                        ?: RingTheme.ALL[i]
+                    v.text = th.name
+                    v.setTextColor(th.accent)
+                }
+            }
+            card.addView(toggleRow(
+                getString(R.string.auto_theme_name),
+                getString(R.string.auto_theme_desc),
+                { RingSettings.autoThemeEnabled(this) }
+            ) { on ->
+                RingSettings.setAutoThemeEnabled(this, on)
+                autoRows.visibility = if (on) View.VISIBLE else View.GONE
+                if (on) syncAutoRows()
+                RingEvents.onSettingsChanged?.invoke()   // F97: aplica el tramo ya
+                refreshPreview()
+            })
+            card.addView(autoRows)
+            autoRows.visibility =
+                if (RingSettings.autoThemeEnabled(this)) View.VISIBLE else View.GONE
+            syncAutoRows()
+
         })
 
         // F62: subpantalla «Animaciones» (antes divisor dentro de Personalizar)
@@ -1894,6 +1951,26 @@ class MainActivity : Activity() {
      * su color y fondo teñido; el resto, tarjeta oscura con borde fino.
      * Tocar aplica al instante y actualiza la vista previa.
      */
+    /** F97: selector de tema para un tramo de hora (lista simple de los10 fijos). */
+    private fun pickAutoThemeTramo(index: Int, tramoName: String, label: TextView) {
+        val names = RingTheme.ALL.map { it.name }.toTypedArray()
+        val current = RingSettings.autoThemeTramos(this)[index]
+        val checked = RingTheme.ALL.indexOfFirst { it.id == current }
+            .let { if (it < 0) 0 else it }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(tramoName)
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                val th = RingTheme.ALL[which]
+                RingSettings.setAutoThemeTramo(this, index, th.id)
+                label.text = th.name
+                label.setTextColor(th.accent)
+                hapticIfEnabled()
+                RingEvents.onSettingsChanged?.invoke()   // aplica ya si es el tramo activo
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     private fun themeChip(th: RingThemeData): LinearLayout {
         val pill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

@@ -487,6 +487,43 @@ object RingSettings {
         prefs(context).edit().putInt(KEY_COMPASS_DUR_S, value).apply()
     }
 
+    // ---- F97: tema automático por tramo de hora (Golden hour) ----
+    private const val KEY_AUTO_THEME = "ring_auto_theme_enabled"
+    private const val KEY_AUTO_THEME_TRAMOS = "ring_auto_theme_tramos"
+
+    /** Temas fijos por tramo (orden: Noche, Amanecer, Día, Hora dorada). */
+    private val AUTO_THEME_DEFAULT = "violeta,sol,aurora,fuego"
+
+    fun autoThemeEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_THEME, false)
+
+    fun setAutoThemeEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_THEME, value).apply()
+    }
+
+    /** Ids de tema (uno de los10 fijos) por tramo; siempre4 elementos. */
+    fun autoThemeTramos(context: Context): List<String> {
+        val raw = prefs(context).getString(KEY_AUTO_THEME_TRAMOS, AUTO_THEME_DEFAULT)
+            ?: AUTO_THEME_DEFAULT
+        val list = raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        return if (list.size == 4) list else AUTO_THEME_DEFAULT.split(",")
+    }
+
+    fun setAutoThemeTramo(context: Context, index: Int, themeId: String) {
+        val cur = autoThemeTramos(context).toMutableList()
+        if (index in cur.indices) cur[index] = themeId
+        prefs(context).edit()
+            .putString(KEY_AUTO_THEME_TRAMOS, cur.joinToString(",")).apply()
+    }
+
+    /** F97: tramo para la hora dada —0 Noche22-06 ·1 Amanecer06-10 ·2 Día10-17 ·3 Hora dorada17-22. */
+    fun autoThemeTramoIndex(hour: Int): Int = when {
+        hour >= 22 || hour < 6 -> 0
+        hour < 10 -> 1
+        hour < 17 -> 2
+        else -> 3
+    }
+
     // ---- F63: vista previa de mensajes (opcional, APAGADA por defecto) ----
     private const val KEY_MSG_PREVIEW = "msg_preview_enabled"
 

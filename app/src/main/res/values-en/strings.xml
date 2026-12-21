@@ -278,6 +278,14 @@
     <string name="ui_material_desc">The app wears your wallpaper color without changing the ring theme</string>
     <string name="scene_schedule_title">Run this scene every day at</string>
     <string name="scene_schedule_clear">Clear schedule</string>
+    <!-- F97: theme by time of day (Golden hour) -->
+    <string name="auto_theme_name">Theme by time of day</string>
+    <string name="auto_theme_desc">Changes the theme by time slot: night, dawn, day and golden hour. Takes priority over manual selection.</string>
+    <string name="auto_theme_pick">Choose the theme for this slot</string>
+    <string name="auto_t0">Night · 22:00–06:00</string>
+    <string name="auto_t1">Dawn · 06:00–10:00</string>
+    <string name="auto_t2">Day · 10:00–17:00</string>
+    <string name="auto_t3">Golden hour · 17:00–22:00</string>
     <string name="scene_scheduled_toast">Scene “%1$s” scheduled at %2$s</string>
     <string name="anim_name_spin">Spin</string>
     <string name="anim_name_slide">Slide</string>

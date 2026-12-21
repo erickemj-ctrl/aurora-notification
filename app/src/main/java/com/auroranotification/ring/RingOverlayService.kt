@@ -162,6 +162,9 @@ class RingOverlayService : Service() {
                     ringView?.hideMessageDot(animated = false)
                     hideMessageBox()
                 }
+                // F97: re-evalúa el tramo al instante (toggle o tramo editado)
+                lastAutoTramo = -1
+                maybeApplyAutoTheme()
             }
         }
         // F4: ocultar/mostrar el ring durante la reubicación.
@@ -920,6 +923,31 @@ class RingOverlayService : Service() {
     }
 
     /** F16: revisa el horario "No molestar" periódicamente. */
+    private var lastAutoTramo = -1   // F97
+
+    /**
+     * F97 — Tema automático por tramo de hora: cuando cambia la franja (o se
+     * activa/recaba algo), persiste y aplica el tema correspondiente (select +
+     * widgets + repaint). Solo corre si el usuario lo activó; coste: una
+     * comparación por minuto.
+     */
+    private fun maybeApplyAutoTheme() {
+        if (!RingSettings.autoThemeEnabled(this)) {
+            lastAutoTramo = -1
+            return
+        }
+        val hour = java.util.Calendar.getInstance()
+            .get(java.util.Calendar.HOUR_OF_DAY)
+        val idx = RingSettings.autoThemeTramoIndex(hour)
+        if (idx == lastAutoTramo) return
+        lastAutoTramo = idx
+        val want = RingSettings.autoThemeTramos(this).getOrNull(idx) ?: return
+        if (RingTheme.current.id == want) return
+        RingSettings.setThemeId(this, want)
+        RingSettings.applyTheme(this)      // select del tema + widgets
+        ringView?.invalidate()             // repinta el ring real
+    }
+
     private val scheduleTick = object : Runnable {
         override fun run() {
             mainHandler.postDelayed(this, 60_000L)
@@ -933,6 +961,7 @@ class RingOverlayService : Service() {
                     haptic()
                 }
             }
+            maybeApplyAutoTheme()   // F97: tema por tramo de hora
             // F78: condición única (incluye el modo estricto de Aurora Ambient)
             if (shouldHide(currentForegroundPkg)) {
                 if (windowAttached) {
