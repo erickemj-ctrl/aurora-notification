@@ -29,14 +29,19 @@
     · Temas: glifo + rgb con alfa50/60 (pista), literal de RingTheme.kt
     ·11 estilos (F98 incluida) ×4 velocidades reales (550/950/1500/
       2600 ms; la landing usa3,6 s)
-    · El lienzo lleva margen (×1,28) como el overlay de la app, para
-      que el % y la ETA no se corten
+    · El lienzo mide1:1,5 (margen como el overlay de la app): abajo
+      viven las burbujas de Acciones rápidas — F61: los puntos i1(80°)
+      e i3(120°) BAJAN y se convierten en dos mini-anillos (pista +
+      acento + glifo ⏱/🧭); la app los apila en vertical a tamaño
+      anillo, aquí van en fila y a0,24·diámetro para caber
+    · Centro con la prioridad de contentFor(): notificación > cuenta
+      atrás > CARGA (rayo) > música > "5G" > Wi‑Fi
   Uso: ▶ Demo (secuencia con las características rotuladas),
   ⛶ Modo presentación (ESC sale) para GRABAR, 🎬 Escena final
   (CTA editables + logos por drag&drop).
   Banderas de URL: #demo (arranca el demo) · #still[,chg][,batNN]
-  [,pcttop][,dotsN][,sigN][,eta][,notif] (captura congelada) ·
-  #onlyN (pinta solo N capas) · #diag (fotogramas).
+  [,pcttop][,dotsN][,sigN][,eta][,notif][,qa][,glclock][,glwx][,moment]
+  (captura congelada) · #onlyN (pinta solo N capas) · #diag (fotogramas).
   ═══════════════════════════════════════════════════════════════
 -->
 <style>
@@ -81,7 +86,7 @@
 
   /* ── EL ANILLO (protagonista) ── */
   .stage{flex:0 0 auto; text-align:center}
-  .ringbox{position:relative; width:min(78vw,520px); aspect-ratio:1/1; margin:0 auto}
+  .ringbox{position:relative; width:min(78vw,520px); aspect-ratio:1/1.5; margin:0 auto}
   canvas.aurora-ring{width:100%; height:100%; display:block; cursor:pointer;
     filter:drop-shadow(0 0 34px rgba(34,211,238,.22))}
   .scene{margin-top:6px; min-height:26px; font-size:15px; font-weight:700;
@@ -192,7 +197,7 @@
   <!-- ══════ EL ANILLO ══════ -->
   <div class="stage">
     <div class="ringbox">
-      <canvas class="aurora-ring" id="ring" width="520" height="520"
+      <canvas class="aurora-ring" id="ring" width="520" height="780"
               aria-label="Anillo interactivo de Aurora Ring"></canvas>
     </div>
     <div class="scene" id="scene"></div>
@@ -302,6 +307,7 @@
   </div>
 </section>
 
+<div id="finalScene" aria-hidden="true"></div>
 <script>
 "use strict";
 window.onerror = function(m,s,l){
@@ -428,9 +434,9 @@ function params(style, appear){
 var cv=document.getElementById("ring"), ctx=cv.getContext("2d");
 var DPR=Math.min(2,window.devicePixelRatio||1);
 function fit(){
-  var cssW=cv.clientWidth||520;
-  var px=Math.max(1,Math.round(cssW*DPR));
-  if(cv.width!==px||cv.height!==px){ cv.width=px; cv.height=px; }
+  var cssW=cv.clientWidth||520, cssH=cv.clientHeight||Math.round(cssW*1.5);
+  var px=Math.max(1,Math.round(cssW*DPR)), py=Math.max(1,Math.round(cssH*DPR));
+  if(cv.width!==px||cv.height!==py){ cv.width=px; cv.height=py; }
   if(!running) drawFrame(1);
 }
 var running=false, raf=null, startT=null, lastDrawAt=0, styleIdx=0;
@@ -475,9 +481,10 @@ function blendRgb(a,b,f){
 }
 
 function drawOne(appear, globalAlpha){
-  var W=cv.width;                      // lienzo total (con margen, como el overlay)
+  var W=cv.width, H=cv.height;         // lienzo (margen como el overlay de la app)
   var SIZE=W/1.28;                     // diámetro real del ring
-  var PAD=(W-SIZE)/2;
+  var PADX=(W-SIZE)/2;
+  var PADY=Math.round((H-SIZE)*0.35);  // anillo algo arriba: DEBAJO viven las burbujas QA
   RINGSZ=SIZE;                         // para SIZE0() (glifos del centro)
   var C=SIZE/2;
   var STROKE=SIZE*.067;                // grosor6.7% del diámetro
@@ -501,10 +508,10 @@ function drawOne(appear, globalAlpha){
   var bottomPctActive = drawClassicBottom || pctTopBottom;
   var hideDots = dotsAsPct || pctTopBottom;
 
-  ctx.clearRect(0,0,W,W);
+  ctx.clearRect(0,0,W,H);
   ctx.save();
   ctx.globalAlpha=globalAlpha;
-  ctx.translate(PAD,PAD);              // margen del overlay (sitio para el % y la ETA)
+  ctx.translate(PADX,PADY);            // margen del overlay (sitio para el % y la ETA)
   if(p.transY) ctx.translate(0, p.transY*SIZE);   // estilos Desliza/Gotas
   ctx.translate(C,C); ctx.scale(p.scale,p.scale);
   if(p.rotation) ctx.rotate(p.rotation);
@@ -573,6 +580,7 @@ function drawOne(appear, globalAlpha){
   /* ----5. puntos de señal (60°+20°·i sobre ARC_R) — F15b/F24/F64 ---- */
   if(!hideDots){
     for(var i=0;i<4;i++){
+      if(S.qa>0 && (i===1||i===3)) continue;   // F61: esos2 puntos bajan a burbuja
       var da=p.perDot ? clamp01((p.sweepIn-(.5+i*.12))/.12)
            : p.waveDot ? clamp01((appear-(.25+i*.11))/.14)
            : p.dropDot ? clamp01((appear-(.55+i*.13))/.14)   // F98 gotas
@@ -700,7 +708,8 @@ function drawCenter(C,UNIT,k,ia){
   ctx.strokeStyle=t.glyph; ctx.fillStyle=t.glyph;
   ctx.textAlign="center"; ctx.textBaseline="middle";
   var mode=S.center;
-  if(S.glance && N<S.glance.until) mode=100+S.glance.kind;   // vistazo temporal
+  if(S.glance && N<S.glance.until)                     // vistazo temporal (2,6 s)
+    mode = S.glance.kind==="clock"?100 : S.glance.kind==="wx"?101 :102;
   if(S.cdEnd>N) mode=3;
   if(mode===2){                                         // notificación: icono de app
     var r=SIZE0()*11.5/64*k*1.15;
@@ -712,7 +721,7 @@ function drawCenter(C,UNIT,k,ia){
     var s=Math.max(0,Math.ceil((S.cdEnd-N)/1000));
     ctx.font="bold "+Math.round(15*SIZE0()/64*k*1.3)+"px ui-monospace,monospace";
     ctx.fillText("0:"+String(s).padStart(2,"0"),C,C);
-  } else if(mode===100||mode===101){                    // vistazo hora / clima
+  } else if(mode===100||mode===101||mode===102){      // vistazo hora / clima / momento
     var g=S.glance;
     if(g.kind==="clock"){
       ctx.lineWidth=1.8*SIZE0()/64*k*1.2;
@@ -736,6 +745,11 @@ function drawCenter(C,UNIT,k,ia){
   } else if(S.qa>0){                                  // placeholder (burbujas aparte)
     ctx.font="bold "+Math.round(13*SIZE0()/64*k)+"px system-ui";
     ctx.fillText("…",C,C);
+  } else if(S.charging){                              // F22b: manda el rayo → rayo
+    bolt(C,C,SIZE0()/64*k);
+  } else if(mode===1){                                // red móvil (Label → "5G")
+    ctx.font="bold "+Math.round(15*SIZE0()/64*k)+"px system-ui";
+    ctx.fillText("5G",C,C);
   } else {                                            // Wi‑Fi (glifo original)
     var u=SIZE0()/64*k, baseY=C+5*u;
     ctx.lineWidth=2.2*u;
@@ -769,25 +783,76 @@ function note(cx,cy,u){
   ctx.beginPath(); ctx.moveTo(cx-.6*u,cy+5*u); ctx.lineTo(cx-.6*u,cy-8*u);
   ctx.lineTo(cx+7*u,cy-10.5*u); ctx.lineTo(cx+7*u,cy-7*u); ctx.stroke();
 }
+/* F61: glifos de las burbujas — cronómetro (k=0) y brújula (k=1),
+ * proporciones del panel F56 escaladas al radio de la burbuja. */
+function qaGlyph(k,cx,cy,r,alpha,color){
+  ctx.save();
+  ctx.globalAlpha=ctx.globalAlpha*alpha;
+  ctx.strokeStyle=color; ctx.fillStyle=color;
+  ctx.lineWidth=Math.max(1,r*.085); ctx.lineCap="round";
+  if(k===0){                                       // cronómetro
+    var dcy=cy+r*.10;
+    rr(cx-r*.17,dcy-r*.66,r*.34,r*.17,r*.06); ctx.fill();   // corona
+    rr(cx+r*.28,dcy-r*.60,r*.20,r*.11,r*.05); ctx.fill();    // botón lateral
+    ctx.beginPath(); ctx.arc(cx,dcy,r*.48,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,dcy); ctx.lineTo(cx,dcy-r*.32); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,dcy); ctx.lineTo(cx+r*.24,dcy+r*.14); ctx.stroke();
+  } else {                                         // brújula
+    ctx.beginPath(); ctx.arc(cx,cy,r*.52,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-r*.34); ctx.lineTo(cx+r*.15,cy);
+    ctx.lineTo(cx,cy+r*.34); ctx.lineTo(cx-r*.15,cy); ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-r*.34); ctx.lineTo(cx+r*.15,cy); ctx.lineTo(cx,cy);
+    ctx.closePath(); ctx.fill();                   // aguja norte maciza
+  }
+  ctx.restore();
+}
 
-/* burbujas de acciones rápidas (F61) + badge (F74) fuera del save/restore */
+/* burbujas de acciones rápidas (F61) + badge (F74) fuera del save/restore.
+ * F61 en la app: los puntos i1(80°) e i3(120°) BAJAN y se convierten en dos
+ * mini-anillos (pista + acento + glifo) debajo del ring. La app los apila en
+ * vertical con radio = radio del anillo (el panel duplica la altura); aquí se
+ * reducen a0,24·diámetro y van en fila para que quepan en el lienzo. */
 function drawOverlays(){
-  var W=cv.width, SIZE=RINGSZ, PAD=(W-SIZE)/2, C=SIZE/2;
+  var W=cv.width, H=cv.height, SIZE=RINGSZ;
+  var PADX=(W-SIZE)/2, PADY=Math.round((H-SIZE)*0.35), C=SIZE/2;
   var STROKE=SIZE*.067, ARC_R=C-STROKE/2, DOT_R=SIZE*.04375;
-  ctx.save(); ctx.translate(PAD,PAD);
+  ctx.save(); ctx.translate(PADX,PADY);
   if(S.qa>0){
-    var e=Math.min(1,(nowMs()-S.qaAt)/450);
-    var eb=1+2.70158*Math.pow(e-1,3)+1.70158*Math.pow(e-1,2);   // easeOutBack
-    ["⏱","🧭"].forEach(function(ic,i){
-      var ang=(80+i*40)*Math.PI/180;
-      var x=C+ARC_R*1.12*Math.cos(ang), y=C+ARC_R*1.3*Math.sin(ang)+SIZE*.02;
-      var r=DOT_R*2.4*eb;
-      if(r<=1) return;
+    var el=nowMs()-S.qaAt;
+    var drop=clamp01(el/450);                     // el punto recorre el camino
+    var app=clamp01((el-300)/450);                // y la burbuja se despliega
+    var sm=drop*drop*(3-2*drop);                  // smoothstep
+    var eb=1+2.70158*Math.pow(app-1,3)+1.70158*Math.pow(app-1,2);  // easeOutBack
+    var Rb=SIZE*.24, gapY=SIZE*.055, off=Rb+SIZE*.05;
+    var yB=SIZE+gapY+Rb;                          // fila inferior (marco del anillo)
+    var t=THEME;
+    [0,1].forEach(function(k){
+      var ang=((k===0?80:120))*Math.PI/180;
+      var sx=C+ARC_R*Math.cos(ang), sy=C+ARC_R*Math.sin(ang);
+      var tx=(k===0? C-off : C+off);
+      var x=sx+(tx-sx)*sm, y=sy+(yB-sy)*sm;
+      if(app<=.01){                               // gota en tránsito = el punto
+        ctx.beginPath(); ctx.arc(x,y,DOT_R,0,Math.PI*2);
+        ctx.fillStyle="rgba("+t.rgb+",1)"; ctx.fill();
+        return;
+      }
+      var r=Rb*eb; if(r<=1) return;
+      var sweepIn=Math.min(1,app/.75);
+      var sc=.85+.15*sweepIn, rAl=Math.min(1,app*1.5);
+      var gAl=clamp01((app-.55)/.45);
+      var bs=Math.max(1,STROKE*(r/ARC_R));        // mismo grosor proporcional
+      ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc); ctx.translate(-x,-y);
       ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
-      ctx.fillStyle="rgba(255,255,255,.95)"; ctx.fill();
-      ctx.strokeStyle="rgba(34,211,238,.85)"; ctx.lineWidth=SIZE*.008; ctx.stroke();
-      ctx.font=Math.round(r*1.05)+"px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillStyle="#0b1020"; ctx.fillText(ic,x,y+r*.08);
+      ctx.strokeStyle="rgba("+t.rgb+","+((t.a/255)*rAl).toFixed(3)+")";
+      ctx.lineWidth=bs; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*sweepIn);
+      ctx.strokeStyle="rgba("+t.rgb+","+rAl.toFixed(3)+")";
+      ctx.lineWidth=bs; ctx.stroke();
+      if(gAl>.01) qaGlyph(k,x,y,r,gAl,t.glyph);
+      ctx.restore();
     });
   }
   if(S.badge>0){
@@ -878,7 +943,7 @@ $("btnGlClock").onclick=function(){ var d=new Date();
   S.glance={kind:"clock",text:d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"),until:nowMs()+2600}; };
 $("btnGlWx").onclick=function(){ S.glance={kind:"wx",text:"23°",until:nowMs()+2600}; };
 $("btnMoment").onclick=function(){ S.charging=true; $("chkChg").checked=true;
-  S.glance={kind:"moment",text:S.bat>=100?"100%":"Cargando "+S.bat+"%",until:nowMs()+2600}; };
+  S.glance={kind:"moment",text:"Cargando…",until:nowMs()+2600}; };
 $("btnCd").onclick=function(){ S.cdEnd=nowMs()+10000; };
 function showEta(pre){
   S.etaText="≈39 min";                    // texto real del F101b (OCR «≈39 min»)
@@ -999,8 +1064,8 @@ cv.addEventListener("click",function(){
 /* ═══════════ PRESENTACIÓN / ESCENA FINAL ═══════════ */
 function fitPresent(){
   if(!document.body.classList.contains("present")){ cv.style.transform=""; return; }
-  var avail=window.innerHeight-140;
-  var s=Math.min(1.15, avail/(cv.clientWidth||520));
+  var s=Math.min(1.15, (window.innerHeight-60)/(cv.clientHeight||780));
+  s=Math.min(s, (window.innerWidth-40)/(cv.clientWidth||520));
   cv.style.transform="scale("+s.toFixed(3)+")";
 }
 $("btnPresent").onclick=function(){
@@ -1086,31 +1151,39 @@ document.body.setAttribute("data-diag",
       var d=$("selDots"); if(d) d.value=S.dotsMode; }
     else if(k.indexOf("sig")===0){ S.signalLevel=Math.max(0,Math.min(4,parseInt(k.slice(3),10)||0)); }
     else if(k==="eta"){ showEta(true); }
+    else if(k==="qa"){ S.qa=1; S.qaAt=nowMs()-900; }   // burbujas ya desplegadas
     else if(k==="notif"){ S.center=2; }
+    else if(k==="glclock"){ S.glance={kind:"clock",text:"09:41",until:nowMs()+60000}; }
+    else if(k==="glwx"){ S.glance={kind:"wx",text:"23°",until:nowMs()+60000}; }
+    else if(k==="moment"){ S.charging=true; var cc=$("chkChg"); if(cc) cc.checked=true;
+      S.glance={kind:"moment",text:"Cargando…",until:nowMs()+60000}; }
   });
   snapP81();                                  // F81 ya asentado en la captura
   stop(); drawFrame(1,1);
   /* muestreo de píxeles: bandas en la columna y la fila del centro */
   try{
-    var W=cv.width, C2=W/2, d=ctx.getImageData(0,0,W,W).data;
+    var W=cv.width, H=cv.height, SIZE=W/1.28;
+    var C2=Math.round(W/2);                            // centro X del anillo
+    var CY=Math.round((H-SIZE)*0.35)+Math.round(SIZE/2);   // centro Y del anillo
+    var d=ctx.getImageData(0,0,W,H).data;
     function op(x,y){ return d[((y|0)*W+(x|0))*4+3]; }
     var cy=[],inR=false,st=0;
-    for(var y=0;y<W;y++){ var o=op(C2,y)>40;
+    for(var y=0;y<H;y++){ var o=op(C2,y)>40;
       if(o&&!inR){inR=true;st=y;} else if(!o&&inR){inR=false;cy.push(st+"-"+(y-1));} }
-    if(inR) cy.push(st+"-"+(W-1));                    // cierra la raya final
+    if(inR) cy.push(st+"-"+(H-1));                    // cierra la raya final
     var cx=[],inX=false,sx=0;
-    for(var x=0;x<W;x++){ var o2=op(x,C2)>40;
+    for(var x=0;x<W;x++){ var o2=op(x,CY)>40;
       if(o2&&!inX){inX=true;sx=x;} else if(!o2&&inX){inX=false;cx.push(sx+"-"+(x-1));} }
     if(inX) cx.push(sx+"-"+(W-1));                    // cierra la raya final
     document.body.setAttribute("data-px",
-      "size="+W+" colY=["+cy.join(",")+"] rowX=["+cx.join(",")+"]");
-    /* mapa ASCII64×64 (W=blanco · G=verde · C=cian · r=alfa baja · .=vacío) */
+      "size="+W+"x"+H+" colY=["+cy.join(",")+"] rowX=["+cx.join(",")+"]");
+    /* mapa ASCII (W=blanco · G=verde · C=cian · r=alfa baja · .=vacío) */
     var N=64, map=[];
     for(var r0=0;r0<N;r0++){
       var row="";
       for(var c0=0;c0<N;c0++){
         var px=0,py=0;
-        for(var yy=Math.floor(r0*W/N);yy<Math.floor((r0+1)*W/N);yy++)
+        for(var yy=Math.floor(r0*H/N);yy<Math.floor((r0+1)*H/N);yy++)
           for(var xx=Math.floor(c0*W/N);xx<Math.floor((c0+1)*W/N);xx++){
             var i=((yy|0)*W+(xx|0))*4;
             var a=d[i+3]; if(a>px){ px=a; py=i; }
