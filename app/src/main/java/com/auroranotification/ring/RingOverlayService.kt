@@ -75,6 +75,9 @@ class RingOverlayService : Service() {
     // F23: ocultar en horizontal (rotación de pantalla vía DisplayListener)
     private var displayListener: DisplayManager.DisplayListener? = null
     private var isLandscape = false
+    // F104: últimos bounds conocidos (detectar plegar/desplegar)
+    private var lastDisplayW = 0
+    private var lastDisplayH = 0
 
     // F30: modo vistazo (destellos) + cuenta atrás
     private var lastGlanceAt = 0L
@@ -363,13 +366,30 @@ class RingOverlayService : Service() {
     private fun refreshLandscapeState() {
         // Ojo: `display` del contexto de un Service puede ser null; se consulta
         // la pantalla por defecto vía DisplayManager (id 0).
-        val rot = getSystemService(DisplayManager::class.java)
-            ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.rotation
+        val dm = getSystemService(DisplayManager::class.java)
+        val rot = dm?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.rotation
             ?: Surface.ROTATION_0
         val land = rot == Surface.ROTATION_90 || rot == Surface.ROTATION_270
-        if (land != isLandscape) {
+        // F104: plegar/desplegar cambia el tamaño de pantalla SIN rotación —
+        // se detecta por los bounds y se re-aplica tamaño + posición.
+        val b = runCatching { windowManager.currentWindowMetrics.bounds }
+            .getOrDefault(null)
+        val sizeChanged = b != null && b.width() > 0 &&
+            (b.width() != lastDisplayW || b.height() != lastDisplayH)
+        if (b != null && b.width() > 0) {
+            lastDisplayW = b.width()
+            lastDisplayH = b.height()
+        }
+        if (land != isLandscape || sizeChanged) {
             isLandscape = land
             mainHandler.post {
+                if (sizeChanged) {
+                    android.util.Log.d(
+                        "AuroraDbg", "F104 display changed: " +
+                            "${lastDisplayW}x${lastDisplayH} -> reapply size+pos"
+                    )
+                    applyRingSize()   // reescala (sw≥600dp) y reposiciona
+                }
                 applyForeground(currentForegroundPkg)
                 // F78/F79: Aurora Ambient — en horizontal el ring se encoge y los
                 // puntos se recogen (si no está configurado para ocultarse
@@ -400,12 +420,10 @@ class RingOverlayService : Service() {
     }
 
     private fun updateLandscapeListener() {
-        // F78: también se escucha la rotación si Aurora Ambient está activo
-        // F83: con ocultar-en-horizontal bajo el maestro, basta el maestro
-        // (cubre encogido + ocultado; si no, no hay nada que reaccionar)
-        val enabled = RingSettings.ambientEnabled(this)
+        // F104: el listener SIEMPRE está activo (además de Aurora Ambient,
+        // detecta plegar/desplegar para reescalar/reubicar el ring)
         val dm = getSystemService(DisplayManager::class.java)
-        if (enabled && displayListener == null) {
+        if (displayListener == null) {
             val listener = object : DisplayManager.DisplayListener {
                 override fun onDisplayAdded(displayId: Int) {}
                 override fun onDisplayRemoved(displayId: Int) {}
@@ -414,13 +432,6 @@ class RingOverlayService : Service() {
             dm.registerDisplayListener(listener, mainHandler)
             displayListener = listener
             refreshLandscapeState()
-        } else if (!enabled && displayListener != null) {
-            displayListener?.let { dm.unregisterDisplayListener(it) }
-            displayListener = null
-            if (isLandscape) {
-                isLandscape = false
-                mainHandler.post { applyForeground(currentForegroundPkg) }
-            }
         }
     }
 
@@ -452,7 +463,18 @@ class RingOverlayService : Service() {
         updateLandscapeListener()
         maybeFetchWeather()
         val view = ringView ?: return
-        view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density
+        // F104: tablet / plegable abierto (sw ≥600dp) → el ring crece ×1,3
+        // para no quedarse diminuto en pantallas grandes (el usuario manda
+        // con su dp; esto es solo una escala relativa).
+        val swDp = resources.configuration.smallestScreenWidthDp
+        val bigFactor = if (swDp >= 600) 1.3f else 1f
+        view.ringSizePx = RingSettings.sizeDp(this) * resources.displayMetrics.density * bigFactor
+        if (bigFactor > 1f) {
+            android.util.Log.d(
+                "AuroraDbg", "F104 big screen sw=${swDp}dp -> ring x$bigFactor " +
+                    "(${RingSettings.sizeDp(this)}dp -> ${view.ringSizePx.toInt()}px)"
+            )
+        }
         view.glyphScaleFactor = RingSettings.glyphScale(this)
         view.animStyleId = RingSettings.animStyle(this)
         view.animDurationMs = RingSettings.animDurationMs(this)
@@ -479,6 +501,9 @@ class RingOverlayService : Service() {
     /**
      * F4/F16: posiciona el ring (esquina por defecto o posición relativa),
      * sin solaparse con la barra de estado ni el hueco de la cámara.
+     * F104: la zona segura cubre TODOS los bordes (izq/der/abajo también —
+     * en plegables/tablets el hueco y la barra de navegación pueden estar
+     * a un lado u abajo).
      */
     private fun applyRingPosition() {
         val view = ringView ?: return
@@ -488,26 +513,30 @@ class RingOverlayService : Service() {
         // F78: durante la animación de rotación los metrics pueden llegar en0
         // — no se reubica con basura (se re-aplica al terminar la rotación)
         if (bounds.width() <= 0 || bounds.height() <= 0) return
-        // F16: zona segura superior (barra de estado / cámara perforada)
-        val topInset = runCatching {
+        // F16/F104: zona segura (barra de estado / cámara / navegación)
+        val insets = runCatching {
             windowManager.currentWindowMetrics.windowInsets
                 .getInsets(
                     android.view.WindowInsets.Type.systemBars() or
                         android.view.WindowInsets.Type.displayCutout()
-                ).top
-        }.getOrDefault(0)
-        val maxX = (bounds.width() - ringPx).coerceAtLeast(0)
+                )
+        }.getOrDefault(android.graphics.Insets.NONE)
+        val topInset = insets.top
+        val rightInset = insets.right
+        val bottomInset = insets.bottom
+        val leftInset = insets.left
+        val maxX = (bounds.width() - ringPx - rightInset).coerceAtLeast(leftInset)
         // F51: con el ring de media activo la ventana es más alta; el clamp
         // considera la altura total para que el ring de media no se salga.
         // F70: idem con el hueco del % (modo Porcentaje).
-        val maxY = (bounds.height() - ringPx -
+        val maxY = (bounds.height() - ringPx - bottomInset -
             (ringView?.mediaExtraPx() ?: 0f) -
             (ringView?.pctExtraPx() ?: 0f)).toInt().coerceAtLeast(0)
         val relX = RingSettings.posX(this)
         val relY = RingSettings.posY(this)
         if (relX == RingSettings.DEFAULT_POS || relY == RingSettings.DEFAULT_POS) {
             params.gravity = Gravity.TOP or Gravity.END
-            params.x = dp(10)
+            params.x = maxOf(dp(10), rightInset + dp(4))
             params.y = maxOf(dp(10), topInset + dp(4))
         } else {
             params.gravity = Gravity.TOP or Gravity.START
@@ -516,10 +545,11 @@ class RingOverlayService : Service() {
             // el ring quedaba hasta ~0,45·tamaño (≈70px) MÁS ABAJO de donde
             // el usuario había puesto el punto.
             params.x = (relX * bounds.width() - ringPx / 2f).toInt()
-                .coerceIn(0, maxX)
+                .coerceIn(leftInset, maxX)
             // F86: sin tope superior — el usuario quiere poder llevarlo hasta
             // el borde de la barra de estado (la posición por defecto SIN
-            // guardar sigue usando la zona segura más abajo)
+            // guardar sigue usando la zona segura más abajo). F104: sí se
+            // respeta la zona segura lateral/inferior (plegables/tablets).
             params.y = (relY * bounds.height() - ringPx / 2f).toInt()
                 .coerceIn(0, maxY)
         }
