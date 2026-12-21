@@ -844,6 +844,26 @@ Feedback del usuario (tras la primera versión de la fase, que encendía los pun
   - **Dispositivos**: APK release → Xiaomi (a11y + listener de MIUI reactivados), APK debug → Pixel (mismo signature, datos intactos) — ambos con `versionName=0.3.1`.
   - **Serie futura decidida por el usuario**: el próximo verso — **«Golden hour over the hills»** — estrenará la siguiente versión **cuando haya funciones nuevas** (quedó anotado; no se usará en la0.3.1).
 
+### F97-F100 — Tanda A: tema por hora,3estilos nuevos, arco con degradado y ultra ahorro
+
+Primera tanda de la fase nueva (aprobada por el usuario con «Hazlo»). Cuatro fases independientes, todas verificadas en dispositivo **antes** de tocar la Tanda B.
+
+- **F97 — Tema por hora** (`auto_theme_enabled`, OFF por defecto):
+  - **4 tramos fijos** con color propio: **Noche** 22–06 (Violeta) · **Amanecer** 06–10 (Sol) · **Día** 10–17 (Aurora) · **Hora dorada** 17–22 (Fuego) — filas con nombre + horario en Ajustes y diálogo de selección por tramo.
+  - **Prioridad sobre la selección manual** del tema; aplicación **instantánea** vía `RingEvents.onSettingsChanged` + tick de seguridad cada60 s (`maybeApplyAutoTheme()` en `scheduleTick`).
+  - **Verificado en Xiaomi**: toggle ON → aparecen las4 filas → diálogo → aplicado; evidencia **puntos rojos0→3** en el ring (franja «Hora dorada» activa a las18 h) + label **«Tema: Fuego»** persistido ✓ ·0 crashes.
+- **F98 —3estilos nuevos de animación** (sustituye a la idea «colores del wallpaper», que ya existía como F50 «Acento Material You»):
+  - **Eclipse, Flujo y Gotas** en `RingView` (ramas nuevas en `when(animStyleId)` + stagger de puntos para Gotas), chips nuevos en `animNames` y strings ES/EN.
+  - **Verificado en Xiaomi**: label **`Animación: Eclipse → Flujo → Gotas`** en vivo y **restaurado a Folding** (estilo original) ✓ · **0 crashes**.
+  - **Lecciones**: los chips van en **MAYÚSCULAS** (`textAllCaps` de AppCompat) — los regex case-sensitive no los veían; los `.ps1` se leen como **ANSI** → nada de acentos en patrones (usar ASCII); el nodo índice del buscador F62 tiene bounds `[0,0]` → filtrar por área >8 px.
+- **F99 — Arco con degradado** (`arcGradientEnabled`, **ON por defecto**):
+  - `SweepGradient` del color semántico a su versión más luminosa (`lighterColor`), rotado al `arcStart` del arco, con **caché de shader**; toggle en Apariencia junto al %.
+  - **Verificado en Xiaomi con secuencia controlada A-B-A** (ON→OFF→ON en ~10 s, píxeles estables entre las dos capturas ON): **media ON=153 vs OFF=145,7** · **114 de219** píxeles del arco cambian >8 (delta máx **51**) · toggle restaurado a ON · **0 crashes**. (Los intentos previos de media simple fallaban por la **adaptación ambiental** entre capturas — lección: comparar en misma pantalla y en ventana corta.)
+- **F100 — Ultra ahorro** (`ultraSaverActive`, OFF por defecto):
+  - Activo si `enabled && ≤20% && !charging` — estado **en memoria, sin I/O**; muestreo de apps ×3 (**8 s → 24 s** en `ForegroundAppService.maybeSampleBackground`), vistazos **≥2 h**, media tick ×3 y **sin destello de notificación** (`pulseNotification` con guard).
+  - **Verificado en Xiaomi**: `ultraSaver=true (15%)` al simular batería (`dumpsys battery set status3/level15`) · muestreo con cambios de ventana = **1 muestra/24 s** (gap×3 ✓) · toggle restaurado a OFF · `dumpsys battery reset` hecho · `ultraSaver=false` sin activación tras OFF · a11y/listener OK · **0 crashes**.
+- **Estado al cierre de la tanda**: los4 verificados en Xiaomi (release) · F101-F102 ya en marcha en el Pixel (ver adenda Tanda B).
+
 ## Adenda F30 — Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
