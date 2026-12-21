@@ -1567,8 +1567,8 @@ class RingView(context: Context) : View(context) {
     /**
      * F107 - Dibuja un icono REAL (vector24dp del set que tenga el usuario)
      * centrado en (cx,cy) con caja [size] px, tintado al glifo del tema y con
-     * opacidad [alpha]. [rotDeg] rota el icono: la aguja de *_compass apunta
-     * al NE, asi que la bruja usa -(rumbo + 45 grados).
+     * opacidad [alpha]. [rotDeg] rota el icono alrededor de su centro (la
+     * brujula lo gira con el rumbo; el norte del icono esta a las12).
      */
     private fun drawSetIcon(
         canvas: Canvas, name: String, cx: Float, cy: Float, size: Float,
@@ -1596,14 +1596,17 @@ class RingView(context: Context) : View(context) {
         canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float,
         heading: Float = compassHeading
     ) {
-        drawSetIcon(canvas, "compass", cx, cy, r * 1.8f, alpha, -(heading + 45f))
+        drawSetIcon(canvas, "compass", cx, cy, r * 1.8f, alpha, -heading)
         canvas.save()
         canvas.translate(cx, cy)
         canvas.rotate(-heading)
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.textSize = r * 0.30f
+        // La "N" vive FUERA del circulo del icono y DENTRO del aro de la
+        // burbuja (banda libre0,66..0,93 r): el icono nuevo tiene la punta
+        // norte a0,49 r y el circulo en0,61..0,74 r.
+        textPaint.textSize = r * 0.16f
         textPaint.color = withAlpha(adaptColor(RingTheme.current.glyph), alpha)
-        canvas.drawText("N", 0f, -r * 0.58f, textPaint)
+        canvas.drawText("N", 0f, -r * 0.78f, textPaint)
         canvas.restore()
     }
 

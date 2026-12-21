@@ -898,6 +898,10 @@ Feedback del usuario (4 peticiones): «el icono del temporizador y el de la brú
 
 
 
+- **F107e - Iconos propios del ring (set «Horology»)**: el usuario entregó `Iconos\Aurora_Horology.zip` (3 variantes de cada icono en SVG + VectorDrawable + `preview.html`) y eligió **`timer_a` + `compass_a`**, aplicados **solo al set Aurora** (el por defecto) → `res/drawable/ic_aurora_timer.xml` e `ic_aurora_compass.xml` sustituidos. La aguja del nuevo icono apunta **hacia arriba** (norte a las12), así que se **quitó el `+45°`** de `drawCompassFace` (ahora rota solo `−rumbo`, igual que la «N» → quedan alineadas por construcción). La «N» se reubicó **fuera del círculo del icono y dentro del aro de la burbuja** (`textSize = r·0,16`, línea base `r·0,78`): antes se solapaba con el círculo del icono (banda libre0,66..0,93 r). Los demás sets conservan sus propios iconos.
+
+
+
 ## Adenda F30 - Modo vistazo: hora/alarma, clima, momentos especiales y cuenta atrás
 
 Feedback del usuario (tipo «de un vistazo» de Google, con flashes de 2–3 s cada 1–2 h). Elegidos: hora/alarma, clima, momentos y cuenta atrás (no calendario).
