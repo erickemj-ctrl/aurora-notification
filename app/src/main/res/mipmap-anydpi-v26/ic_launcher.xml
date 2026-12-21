@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon (F33): nuevo icono "Aurora Ring" del usuario (la A
-     arcoíris con el anillo, con márgenes transparentes para la zona segura);
-     background = fondo neón oscuro anterior. -->
+<!-- Adaptive icon (F107h): nuevo icono del usuario «Icono neón de aurora y
+     anillo Wi-Fi» (marcas Aurora + ring Wi-Fi + puntos) en la capa frontal,
+     escalado al90% para que TODA la esquina redondeada quepa dentro de la
+     mascara circular del launcher (distMax356.9 <= radio360). Fondo = color
+     solido ic_launcher_background (#000000) para fundir con el negro del
+     diseño (antes un PNG de3,1 MB). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background_neon" />
+    <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_fg_ring" />
     <!-- F60: icono temático Material You (Android 13+) -->
     <monochrome android:drawable="@drawable/ic_launcher_fg_mono" />
