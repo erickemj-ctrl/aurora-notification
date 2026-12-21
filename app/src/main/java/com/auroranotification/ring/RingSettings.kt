@@ -379,6 +379,17 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
     }
 
+    // ---- F106: What's new (aviso único tras cada actualización) ----
+    private const val KEY_LAST_SEEN_VERSION = "ring_last_seen_version"
+
+    /** Última versión mostrada en «Novedades»; vacío = nunca (instalación limpia). */
+    fun lastSeenVersion(context: Context): String =
+        prefs(context).getString(KEY_LAST_SEEN_VERSION, "") ?: ""
+
+    fun setLastSeenVersion(context: Context, version: String) {
+        prefs(context).edit().putString(KEY_LAST_SEEN_VERSION, version).apply()
+    }
+
     // ---- F23: ocultar en horizontal (se conserva al retirar la isla, F28) ----
     private const val KEY_HIDE_LANDSCAPE = "ring_hide_landscape"
 

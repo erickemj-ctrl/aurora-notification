@@ -1574,6 +1574,11 @@ class MainActivity : Activity() {
                     startActivity(Intent(this@MainActivity, AboutActivity::class.java))
                 }
             })
+            // F106: What's new — disponible siempre desde Información
+            card.addView(Button(this).apply {
+                text = getString(R.string.whats_new_btn)
+                setOnClickListener { showWhatsNew() }
+            })
             // F20: ayuda y reporte de problemas (sin telemetría: solo portapapeles)
             card.addView(Button(this).apply {
                 text = getString(R.string.info_report_btn)
@@ -1652,6 +1657,31 @@ class MainActivity : Activity() {
         }
         setContentView(outer)
         registerBackCallback()   // F62: back predictivo → volver al hub
+
+        // F106: What's new — aviso único la primera vez que se abre una
+        // versión nueva. En instalación limpia se marca como visto (el
+        // onboarding ya guía; no se interrumpe con un segundo diálogo).
+        val ver = versionName()
+        if (RingSettings.lastSeenVersion(this) != ver) {
+            if (RingSettings.onboardingDone(this)) {
+                RingSettings.setLastSeenVersion(this, ver)
+                root.post { showWhatsNew() }
+            } else {
+                RingSettings.setLastSeenVersion(this, ver)   // primera instalación
+            }
+        }
+    }
+
+    /** F106: diálogo «Novedades» — el mismo desde el aviso automático y desde Información. */
+    private fun showWhatsNew() {
+        if (isFinishing || isDestroyed) return
+        runCatching {
+            android.app.AlertDialog.Builder(this)
+                .setTitle(getString(R.string.whats_new_title, versionName()))
+                .setMessage(getString(R.string.whats_new_body))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
     }
 
     override fun onPause() {

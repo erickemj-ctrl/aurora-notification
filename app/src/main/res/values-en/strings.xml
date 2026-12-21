@@ -309,7 +309,7 @@
     <!-- F106: What's new -->
     <string name="whats_new_btn">What’s new in this version</string>
     <string name="whats_new_title">What’s new · v%1$s</string>
-    <string name="whats_new_body">Clearer settings and more control over your battery:\n\n• New icon sets (Aurora Ring v2, Origin8.0 and Singularity 7.0)\n• The percentage can now sit on top with the split ring, with its own position slider\n• New “About” section with the EMJ Apps story\n• Aurora Ambient unified into a single menu, with a glitch-free live preview\n• Fixed presets overriding the percentage and the MIUI chips</string>
+    <string name="whats_new_body">Golden hour over the hills — what’s new in this version:\n\n• Theme by time of day: night, dawn, day and golden hour\n• Three new animation styles: Eclipse, Flow and Drops\n• Battery arc with a soft gradient\n• Ultra battery saver at 20%\n• Time until fully charged in the center of the ring\n• Your Bluetooth earbuds’ battery in the ring\n• Occasion rings: Christmas, New Year and birthdays\n• Better tablet and foldable support\n• Downloads at a glance: pulsing icon with what’s left</string>
     <string name="arc_grad_name">Gradient arc</string>
     <string name="arc_grad_desc">The arc color gently lightens along its path (same meaning per level).</string>
     <string name="ultra_saver_name">Ultra battery saver</string>
