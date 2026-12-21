@@ -290,6 +290,18 @@
     <string name="auto_t1">Dawn · 06:00–10:00</string>
     <string name="auto_t2">Day · 10:00–17:00</string>
     <string name="auto_t3">Golden hour · 17:00–22:00</string>
+    <!-- F103: occasion rings -->
+    <string name="occasion_name">Occasion rings</string>
+    <string name="occasion_desc">The ring decorates itself only on the dates you choose (Christmas, birthdays…) with the theme you assign. Tap to change the color, long-press to remove.</string>
+    <string name="occasion_add">Add date</string>
+    <string name="occasion_date_hint">Date (dd-MM), e.g. 24-12</string>
+    <string name="occasion_name_hint">Name (e.g. Christmas)</string>
+    <string name="occasion_bad_date">Invalid date — use dd-MM</string>
+    <string name="occasion_dup">That date already exists</string>
+    <string name="occasion_removed">Occasion “%1$s” removed</string>
+    <string name="occ_xmas">Christmas</string>
+    <string name="occ_newyear">New Year</string>
+    <string name="occ_bday">Birthday</string>
     <string name="arc_grad_name">Gradient arc</string>
     <string name="arc_grad_desc">The arc color gently lightens along its path (same meaning per level).</string>
     <string name="ultra_saver_name">Ultra battery saver</string>

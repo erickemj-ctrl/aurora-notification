@@ -2803,6 +2803,21 @@ class RingView(context: Context) : View(context) {
                 )
                 centeredText(text, dp(9f), 11f, Color.WHITE)
             }
+            "occasion" -> {
+                // F103: cajita de regalo (cuerpo + cinta) sobre el nombre
+                val u = dp(1f)
+                val r = RectF(cx - 8f * u, cy - 9f * u, cx + 8f * u, cy - 1f * u)
+                fillPaint.color = withAlpha(Color.WHITE, a)
+                canvas.drawRoundRect(r, 1.5f * u, 1.5f * u, fillPaint)
+                iconPaint.color = withAlpha(Color.rgb(255, 92, 122), a)
+                iconPaint.strokeWidth = 1.6f * u
+                canvas.drawLine(cx, cy - 9f * u, cx, cy - 1f * u, iconPaint)
+                canvas.drawLine(cx - 8f * u, cy - 6f * u, cx + 8f * u, cy - 6f * u, iconPaint)
+                // moño
+                canvas.drawCircle(cx - 3f * u, cy - 11f * u, 2.4f * u, iconPaint)
+                canvas.drawCircle(cx + 3f * u, cy - 11f * u, 2.4f * u, iconPaint)
+                centeredText(text, dp(10f), 11f, Color.WHITE)
+            }
             "song" -> {
                 // F60: «título · artista» en dos líneas, truncado al ancho del ring
                 val pieces = text.split(" · ", limit = 2)

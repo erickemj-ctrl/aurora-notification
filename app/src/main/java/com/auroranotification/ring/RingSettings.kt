@@ -538,6 +538,57 @@ object RingSettings {
         else -> 3
     }
 
+    // ---- F103: anillos de ocasión (fechas elegidas con su color propio) ----
+    data class Occasion(val dateMd: String, val themeId: String, val name: String)
+
+    private const val KEY_OCCASIONS = "ring_occasions"
+    private const val KEY_OCCASIONS_ENABLED = "ring_occasions_enabled"
+
+    /** Ocasión por defecto: Navidad, Año Nuevo y el cumpleaños del usuario. */
+    fun defaultOccasions(context: Context): List<Occasion> = listOf(
+        Occasion("25-12", "fuego", context.getString(R.string.occ_xmas)),
+        Occasion("01-01", "sol", context.getString(R.string.occ_newyear)),
+        Occasion("26-08", "rosa", context.getString(R.string.occ_bday)),
+    )
+
+    fun occasionsEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_OCCASIONS_ENABLED, true)
+
+    fun setOccasionsEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_OCCASIONS_ENABLED, value).apply()
+    }
+
+    /** Lista de ocasiones (CSV "dd-MM|tema|nombre;…"); si nunca se guardó, las por defecto. */
+    fun occasions(context: Context): List<Occasion> {
+        val raw = prefs(context).getString(KEY_OCCASIONS, null)
+            ?: return defaultOccasions(context)
+        return raw.split(";").mapNotNull { entry ->
+            val p = entry.split("|")
+            if (p.size == 3 && p[0].matches(Regex("""\d{2}-\d{2}"""))) {
+                Occasion(p[0], p[1], p[2])
+            } else null
+        }
+    }
+
+    fun saveOccasions(context: Context, list: List<Occasion>) {
+        val raw = list.joinToString(";") { o ->
+            // sanea separadores del nombre del usuario
+            "${o.dateMd}|${o.themeId}|${o.name.replace('|', ' ').replace(';', ' ')}"
+        }
+        prefs(context).edit().putString(KEY_OCCASIONS, raw).apply()
+    }
+
+    /** F103: la ocasión de HOY (dd-MM), o null. Solo lectura local del reloj. */
+    fun occasionToday(context: Context): Occasion? {
+        if (!occasionsEnabled(context)) return null
+        val cal = java.util.Calendar.getInstance()
+        val today = "%02d-%02d".format(
+            cal.get(java.util.Calendar.DAY_OF_MONTH),
+            cal.get(java.util.Calendar.MONTH) + 1
+        )
+        return occasions(context).firstOrNull { it.dateMd == today }
+    }
+
     // ---- F99: arco de batería con degradado ----
     private const val KEY_ARC_GRADIENT = "ring_arc_gradient"
 

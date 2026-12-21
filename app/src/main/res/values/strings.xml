@@ -303,6 +303,18 @@
     <string name="auto_t1">Amanecer · 06:00–10:00</string>
     <string name="auto_t2">Día · 10:00–17:00</string>
     <string name="auto_t3">Hora dorada · 17:00–22:00</string>
+    <!-- F103: anillos de ocasión -->
+    <string name="occasion_name">Anillos de ocasión</string>
+    <string name="occasion_desc">El ring se decora solo en las fechas que elijas (Navidad, cumpleaños…) con el tema que asignes. Toca para cambiar el color, mantén pulsado para quitar.</string>
+    <string name="occasion_add">Añadir fecha</string>
+    <string name="occasion_date_hint">Fecha (dd-MM), p. ej. 24-12</string>
+    <string name="occasion_name_hint">Nombre (p. ej. Navidad)</string>
+    <string name="occasion_bad_date">Fecha no válida — usa dd-MM</string>
+    <string name="occasion_dup">Esa fecha ya existe</string>
+    <string name="occasion_removed">Ocasión «%1$s» quitada</string>
+    <string name="occ_xmas">Navidad</string>
+    <string name="occ_newyear">Año Nuevo</string>
+    <string name="occ_bday">Cumpleaños</string>
     <string name="arc_grad_name">Arco con degradado</string>
     <string name="arc_grad_desc">El color del arco aclara suavemente a lo largo del recorrido (mismo significado por nivel).</string>
     <string name="ultra_saver_name">Ultra ahorro</string>

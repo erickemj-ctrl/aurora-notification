@@ -821,6 +821,80 @@ class MainActivity : Activity() {
                 if (RingSettings.autoThemeEnabled(this)) View.VISIBLE else View.GONE
             syncAutoRows()
 
+            // F103: anillos de ocasión (fechas elegidas con su color propio)
+            val occRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            fun syncOccRows() {
+                occRows.removeAllViews()
+                val occs = RingSettings.occasions(this@MainActivity)
+                occs.forEachIndexed { i, occ ->
+                    val th = RingTheme.ALL.firstOrNull { it.id == occ.themeId }
+                        ?: RingTheme.AURORA
+                    val themeView = TextView(this@MainActivity).apply {
+                        textSize = 13f
+                        gravity = Gravity.END
+                        text = th.name
+                        setTextColor(th.accent)
+                    }
+                    val row = LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(6), 0, dp(6))
+                        isClickable = true
+                        isFocusable = true
+                        addView(TextView(this@MainActivity).apply {
+                            text = "${occ.dateMd} · ${occ.name}"
+                            textSize = 13f
+                            setTextColor(RingTheme.TEXT_PRIMARY)
+                            layoutParams = LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                            )
+                        })
+                        addView(themeView)
+                        setOnClickListener { pickOccasionTheme(i, occ.name, themeView) }
+                        setOnLongClickListener {
+                            val list = RingSettings.occasions(this@MainActivity).toMutableList()
+                            if (i in list.indices) {
+                                list.removeAt(i)
+                                RingSettings.saveOccasions(this@MainActivity, list)
+                                syncOccRows()
+                                RingEvents.onSettingsChanged?.invoke()
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    getString(R.string.occasion_removed, occ.name),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                            true
+                        }
+                    }
+                    occRows.addView(row)
+                }
+                // Añadir fecha (dd-MM + nombre)
+                occRows.addView(TextView(this).apply {
+                    text = getString(R.string.occasion_add)
+                    textSize = 13f
+                    setTextColor(UiAccent.get(this))
+                    setPadding(0, dp(10), 0, dp(4))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { addOccasionDialog { syncOccRows() } }
+                })
+            }
+            card.addView(toggleRow(
+                getString(R.string.occasion_name),
+                getString(R.string.occasion_desc),
+                { RingSettings.occasionsEnabled(this) }
+            ) { on ->
+                RingSettings.setOccasionsEnabled(this, on)
+                occRows.visibility = if (on) View.VISIBLE else View.GONE
+                RingEvents.onSettingsChanged?.invoke()
+                refreshPreview()
+            })
+            card.addView(occRows)
+            occRows.visibility =
+                if (RingSettings.occasionsEnabled(this)) View.VISIBLE else View.GONE
+            syncOccRows()
+
         })
 
         // F62: subpantalla «Animaciones» (antes divisor dentro de Personalizar)
@@ -2010,6 +2084,87 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()   // aplica ya si es el tramo activo
                 dialog.dismiss()
             }
+            .show()
+    }
+
+    /** F103: selector de tema para una ocasión (mismo patrón que F97). */
+    private fun pickOccasionTheme(index: Int, occName: String, label: TextView) {
+        val names = RingTheme.ALL.map { it.name }.toTypedArray()
+        val current = RingSettings.occasions(this).getOrNull(index)?.themeId
+            ?: RingTheme.AURORA.id
+        val checked = RingTheme.ALL.indexOfFirst { it.id == current }
+            .let { if (it < 0) 0 else it }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(occName)
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                val th = RingTheme.ALL[which]
+                val list = RingSettings.occasions(this).toMutableList()
+                if (index in list.indices) {
+                    list[index] = list[index].copy(themeId = th.id)
+                    RingSettings.saveOccasions(this, list)
+                }
+                label.text = th.name
+                label.setTextColor(th.accent)
+                hapticIfEnabled()
+                RingEvents.onSettingsChanged?.invoke()   // aplica ya si es hoy
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    /** F103: añadir una ocasión — dos campos (fecha dd-MM y nombre). */
+    private fun addOccasionDialog(onAdded: () -> Unit) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+        }
+        val dateEdit = EditText(this).apply {
+            hint = getString(R.string.occasion_date_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            maxLines = 1
+        }
+        val nameEdit = EditText(this).apply {
+            hint = getString(R.string.occasion_name_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            maxLines = 1
+        }
+        box.addView(dateEdit)
+        box.addView(nameEdit)
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.occasion_add)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok) { dialog, _ ->
+                val date = dateEdit.text.toString().trim().replace('.', '-')
+                val name = nameEdit.text.toString().trim()
+                if (!Regex("""\d{1,2}-\d{1,2}""").matches(date)) {
+                    Toast.makeText(this, R.string.occasion_bad_date, Toast.LENGTH_SHORT).show()
+                } else {
+                    val parts = date.split("-")
+                    val dd = parts[0].toIntOrNull() ?: 0
+                    val mm = parts[1].toIntOrNull() ?: 0
+                    if (dd !in 1..31 || mm !in 1..12) {
+                        Toast.makeText(this, R.string.occasion_bad_date, Toast.LENGTH_SHORT).show()
+                    } else {
+                        val norm = "%02d-%02d".format(dd, mm)
+                        val list = RingSettings.occasions(this).toMutableList()
+                        if (list.any { it.dateMd == norm }) {
+                            Toast.makeText(this, R.string.occasion_dup, Toast.LENGTH_SHORT).show()
+                        } else {
+                            list.add(
+                                RingSettings.Occasion(
+                                    norm, RingTheme.AURORA.id,
+                                    name.ifEmpty { norm }
+                                )
+                            )
+                            RingSettings.saveOccasions(this, list)
+                            RingEvents.onSettingsChanged?.invoke()
+                            onAdded()
+                        }
+                    }
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel) { dialog, _ -> dialog.dismiss() }
             .show()
     }
 

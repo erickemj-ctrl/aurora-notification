@@ -159,6 +159,7 @@ class RingOverlayService : Service() {
         // F89: el cesto de la burbuja 💬 se re-sincroniza en vivo (500 ms)
         mainHandler.post(msgTouchTick)
         RingSettings.applyTheme(this)   // F7/F8: tema persistido
+        maybeApplyOccasion()            // F103: si hoy hay ocasión, decora ya
         // F2: el listener de notificaciones avisa aquí (solo el paquete emisor).
         // Se encola en el hilo principal para tocar el estado del ring con seguridad.
         RingEvents.onAppNotification = { pkg -> mainHandler.post { showNotificationIcon(pkg) } }
@@ -175,7 +176,7 @@ class RingOverlayService : Service() {
                 }
                 // F97: re-evalúa el tramo al instante (toggle o tramo editado)
                 lastAutoTramo = -1
-                maybeApplyAutoTheme()
+                if (!maybeApplyOccasion()) maybeApplyAutoTheme()   // F103 manda un día de ocasión
             }
         }
         // F4: ocultar/mostrar el ring durante la reubicación.
@@ -1006,6 +1007,44 @@ class RingOverlayService : Service() {
 
     /** F16: revisa el horario "No molestar" periódicamente. */
     private var lastAutoTramo = -1   // F97
+    private var lastOccasionDay = "" // F103: "dd-MM" de la ocasión ya aplicada
+
+    /**
+     * F103 — Anillos de ocasión: si HOY coincide con una fecha elegida, el ring
+     * se decora con el tema asignado (prioridad sobre F97 y sobre la selección
+     * manual). No se persiste: al terminar el día vuelve el tema normal.
+     * Devuelve true si hay una ocasión activa (el llamador no debe tocar el tema).
+     */
+    private fun maybeApplyOccasion(): Boolean {
+        val cal = java.util.Calendar.getInstance()
+        val today = "%02d-%02d".format(
+            cal.get(java.util.Calendar.DAY_OF_MONTH),
+            cal.get(java.util.Calendar.MONTH) + 1
+        )
+        val occ = RingSettings.occasionToday(this)
+            ?.takeIf { RingSettings.occasionsEnabled(this) }
+        if (occ == null) {
+            if (lastOccasionDay.isNotEmpty()) {
+                // la ocasión terminó: vuelve el tema persistido (y F97 re-aplica su tramo)
+                android.util.Log.d("AuroraDbg", "F103 occasion end: $lastOccasionDay -> restore")
+                lastOccasionDay = ""
+                lastAutoTramo = -1
+                RingSettings.applyTheme(this)
+                maybeApplyAutoTheme()
+                ringView?.invalidate()
+            }
+            return false
+        }
+        if (lastOccasionDay == occ.dateMd && RingTheme.current.id == occ.themeId) return true
+        val firstOfToday = lastOccasionDay != occ.dateMd
+        lastOccasionDay = occ.dateMd
+        android.util.Log.d("AuroraDbg", "F103 occasion: ${occ.dateMd} ${occ.name} -> ${occ.themeId}")
+        RingTheme.select(occ.themeId)      // en memoria (no persistir: es solo hoy)
+        runCatching { WidgetCommon.updateAll(this) }
+        ringView?.invalidate()
+        if (firstOfToday) triggerGlance("occasion", occ.name)   // destello de saludo
+        return true
+    }
 
     /**
      * F97 — Tema automático por tramo de hora: cuando cambia la franja (o se
@@ -1043,7 +1082,7 @@ class RingOverlayService : Service() {
                     haptic()
                 }
             }
-            maybeApplyAutoTheme()   // F97: tema por tramo de hora
+            if (!maybeApplyOccasion()) maybeApplyAutoTheme()   // F103 > F97: tema por tramo de hora
             // F78: condición única (incluye el modo estricto de Aurora Ambient)
             if (shouldHide(currentForegroundPkg)) {
                 if (windowAttached) {
