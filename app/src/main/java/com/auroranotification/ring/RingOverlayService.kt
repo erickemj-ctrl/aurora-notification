@@ -228,6 +228,10 @@ class RingOverlayService : Service() {
         RingEvents.onStartCountdown = { mins ->
             mainHandler.post { startCountdown(mins) }
         }
+        // F107g: la popup suma al contador en marcha (no reinicia)
+        RingEvents.onAddCountdown = { mins ->
+            mainHandler.post { addCountdownMinutes(mins) }
+        }
         // F63: mensaje nuevo de una app permitida (vista previa activada)
         RingEvents.onMessagePosted = { pkg -> mainHandler.post { onMessagePosted(pkg) } }
         // F31: luminosidad del fondo (accesibilidad) → el ring adapta sus colores
@@ -274,6 +278,7 @@ class RingOverlayService : Service() {
         RingEvents.onQuickTorch = null
         RingEvents.onQuickCountdown = null
         RingEvents.onStartCountdown = null           // F107f
+        RingEvents.onAddCountdown = null             // F107g
         RingEvents.onMessagePosted = null
         RingEvents.onBackgroundLuminance = null
         RingEvents.onDownloadProgress = null   // F105
@@ -1995,12 +2000,18 @@ class RingOverlayService : Service() {
         }
     }
 
-    /** F107f: popup para elegir el tiempo (burbuja ⏱). */
+    /** F107f/g: popup para elegir el tiempo (burbuja ⏱) — informa si ya hay
+     *  cuenta atrás en marcha y lo que queda, para ofrecer «Añadir». */
     private fun openTimerPopup() {
+        val now = SystemClock.uptimeMillis()
+        val running = countdownEndAt > now
+        val remaining = (countdownEndAt - now).coerceAtLeast(0L)
         runCatching {
             startActivity(
                 Intent(this, TimerPopupActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(TimerPopupActivity.EXTRA_RUNNING, running)
+                    .putExtra(TimerPopupActivity.EXTRA_REMAINING, remaining)
             )
         }
     }

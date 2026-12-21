@@ -217,6 +217,9 @@
     <string name="sec_timer_compass">Temporizador y brújula</string>
     <string name="timer_min_fmt">%1$d min</string>
     <string name="timer_other_time">Otro tiempo…</string>
+    <string name="timer_add_min_fmt">Añadir %1$d min</string>
+    <string name="timer_restart_fmt">Empezar de nuevo (%1$d min)</string>
+    <string name="timer_title_running">Temporizador · %1$s</string>
     <string name="timer_add_hint">Toca el contador en el centro del ring para sumar tiempo (+1, +5 o +10 min) sin salir de lo que estés haciendo. Mantén pulsado el ring para abrir las acciones rápidas ⏱ y 🧭.</string>
     <string name="countdown_start_btn">Iniciar cuenta atrás</string>
     <string name="countdown_started_toast">Cuenta atrás iniciada</string>

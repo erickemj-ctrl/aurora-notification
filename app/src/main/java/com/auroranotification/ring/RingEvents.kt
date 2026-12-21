@@ -53,6 +53,9 @@ object RingEvents {
     /** F107f: la popup eligió el tiempo (minutos) → arrancar la cuenta atrás. */
     var onStartCountdown: ((Int) -> Unit)? = null
 
+    /** F107g: la popup pidió SUMAR tiempo a la cuenta atrás en marcha. */
+    var onAddCountdown: ((Int) -> Unit)? = null
+
     /** F105: notificación con progreso de descarga (paquete, %0-100). */
     @Volatile
     var onDownloadProgress: ((String, Int) -> Unit)? = null

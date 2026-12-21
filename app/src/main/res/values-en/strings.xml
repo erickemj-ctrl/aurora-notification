@@ -208,6 +208,9 @@
     <string name="sec_timer_compass">Timer &amp; compass</string>
     <string name="timer_min_fmt">%1$d min</string>
     <string name="timer_other_time">Custom time…</string>
+    <string name="timer_add_min_fmt">Add %1$d min</string>
+    <string name="timer_restart_fmt">Start over (%1$d min)</string>
+    <string name="timer_title_running">Timer · %1$s</string>
     <string name="timer_add_hint">Tap the counter in the center of the ring to add time (+1, +5 or +10 min) without leaving what you are doing. Long-press the ring to open the quick actions.</string>
     <string name="countdown_start_btn">Start countdown</string>
     <string name="countdown_started_toast">Countdown started</string>
