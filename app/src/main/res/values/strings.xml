@@ -215,6 +215,8 @@
     <string name="timer_label">Temporizador</string>
     <string name="timer_desc">La cuenta atrás se ve en el centro del ring. Iníciala aquí, manteniendo pulsado el ring (botón ⏱) o tocando el contador para sumar tiempo.</string>
     <string name="sec_timer_compass">Temporizador y brújula</string>
+    <string name="timer_min_fmt">%1$d min</string>
+    <string name="timer_other_time">Otro tiempo…</string>
     <string name="timer_add_hint">Toca el contador en el centro del ring para sumar tiempo (+1, +5 o +10 min) sin salir de lo que estés haciendo. Mantén pulsado el ring para abrir las acciones rápidas ⏱ y 🧭.</string>
     <string name="countdown_start_btn">Iniciar cuenta atrás</string>
     <string name="countdown_started_toast">Cuenta atrás iniciada</string>

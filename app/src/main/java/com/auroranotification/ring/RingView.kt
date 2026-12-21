@@ -1587,26 +1587,46 @@ class RingView(context: Context) : View(context) {
     }
 
     /**
-     * F107 - Cara de bruja con el icono REAL del set + la letra "N" junto al
-     * extremo norte de la aguja. La "N" ahora GIRA con el rumbo (antes estaba
-     * dibujada fuera de la rotacion: la aguja apuntaba al norte pero la N se
-     * quedaba arriba y parecian desalineados).
+     * F107b - Cara de brujula DIBUJADA (como antes): aguja norte ROJA /
+     * sur gris + pivote, y la letra "N" DENTRO del frame rotado por el rumbo
+     * (F107b: antes se dibujaba fuera de la rotacion - la aguja giraba con el
+     * sensor y la N se quedaba arriba, parecian desalineados). [heading] va en
+     * vivo del sensor: la burbuja de acciones rapidas ya no usa0f fijo.
      */
     private fun drawCompassFace(
         canvas: Canvas, cx: Float, cy: Float, r: Float, alpha: Float,
         heading: Float = compassHeading
     ) {
-        drawSetIcon(canvas, "compass", cx, cy, r * 1.8f, alpha, -heading)
+        val glyph = adaptColor(RingTheme.current.glyph)
         canvas.save()
         canvas.translate(cx, cy)
         canvas.rotate(-heading)
+        // Letra N junto al extremo norte (gira con la aguja)
         textPaint.textAlign = Paint.Align.CENTER
-        // La "N" vive FUERA del circulo del icono y DENTRO del aro de la
-        // burbuja (banda libre0,66..0,93 r): el icono nuevo tiene la punta
-        // norte a0,49 r y el circulo en0,61..0,74 r.
-        textPaint.textSize = r * 0.16f
-        textPaint.color = withAlpha(adaptColor(RingTheme.current.glyph), alpha)
-        canvas.drawText("N", 0f, -r * 0.78f, textPaint)
+        textPaint.textSize = r * 0.30f
+        textPaint.color = withAlpha(glyph, alpha)
+        canvas.drawText("N", 0f, -r * 0.58f, textPaint)
+        // Aguja: punta norte roja / cola sur gris
+        val nh = r * 0.46f
+        val nw = r * 0.16f
+        val south = Path().apply {
+            moveTo(0f, nh)
+            lineTo(nw, -nh * 0.26f)
+            lineTo(-nw, -nh * 0.26f)
+            close()
+        }
+        fillPaint.color = withAlpha(Color.rgb(150, 160, 175), alpha)
+        canvas.drawPath(south, fillPaint)
+        val north = Path().apply {
+            moveTo(0f, -nh)
+            lineTo(nw, nh * 0.26f)
+            lineTo(-nw, nh * 0.26f)
+            close()
+        }
+        fillPaint.color = withAlpha(Color.rgb(239, 68, 68), alpha)
+        canvas.drawPath(north, fillPaint)
+        fillPaint.color = withAlpha(glyph, alpha)
+        canvas.drawCircle(0f, 0f, r * 0.07f, fillPaint)
         canvas.restore()
     }
 

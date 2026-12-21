@@ -224,6 +224,10 @@ class RingOverlayService : Service() {
         RingEvents.onQuickCountdown = {
             mainHandler.post { startCountdown(RingSettings.countdownMinutes(this)) }
         }
+        // F107f: la popup de tiempo (burbuja ⏱) elige los minutos
+        RingEvents.onStartCountdown = { mins ->
+            mainHandler.post { startCountdown(mins) }
+        }
         // F63: mensaje nuevo de una app permitida (vista previa activada)
         RingEvents.onMessagePosted = { pkg -> mainHandler.post { onMessagePosted(pkg) } }
         // F31: luminosidad del fondo (accesibilidad) → el ring adapta sus colores
@@ -269,6 +273,7 @@ class RingOverlayService : Service() {
         RingEvents.onQuickMedia = null
         RingEvents.onQuickTorch = null
         RingEvents.onQuickCountdown = null
+        RingEvents.onStartCountdown = null           // F107f
         RingEvents.onMessagePosted = null
         RingEvents.onBackgroundLuminance = null
         RingEvents.onDownloadProgress = null   // F105
@@ -1318,7 +1323,7 @@ class RingOverlayService : Service() {
     private fun showQuickActions() {
         val v = ringView ?: return
         // F55: solo cuenta atrás + brújula (la música vive en su propio ring)
-        v.onQuickCountdown = { haptic(); startCountdown(RingSettings.countdownMinutes(this)) }
+        v.onQuickCountdown = { haptic(); openTimerPopup() }   // F107f: popup con el tiempo
         v.onQuickCompass = { haptic(); showCompass() }
         v.showQuickActionsDots()
         // F107: la 🧭 de las burbujas sigue el rumbo vivo → sensor encendido
@@ -1987,6 +1992,16 @@ class RingOverlayService : Service() {
         val loc = WeatherNow.lastLocation(this) ?: return
         WeatherNow.fetch(loc.first, loc.second) { temp, code ->
             RingSettings.setWeatherCache(this, temp, code, SystemClock.uptimeMillis())
+        }
+    }
+
+    /** F107f: popup para elegir el tiempo (burbuja ⏱). */
+    private fun openTimerPopup() {
+        runCatching {
+            startActivity(
+                Intent(this, TimerPopupActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         }
     }
 

@@ -124,6 +124,14 @@
             android:label="@string/about_title"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- F107f: popup para elegir el tiempo (burbuja ⏱ de acciones rápidas) -->
+        <activity
+            android:name=".TimerPopupActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- F12: selector de apps donde se oculta el ring -->
         <activity
             android:name=".AppPickerActivity"
