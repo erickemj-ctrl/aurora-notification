@@ -208,6 +208,10 @@
     <string name="glance_bt_name">Batería de accesorios</string>
     <string name="glance_bt_desc">Destello «Aurufonos · 80%» cuando un auricular o cargador Bluetooth conectado cambia de batería</string>
     <string name="bt_device_generic">Bluetooth</string>
+    <!-- F105: descargas en curso -->
+    <string name="dl_left">Faltan %1$s</string>
+    <string name="dl_left_eta">Faltan %1$s · ~%2$s</string>
+    <string name="dl_downloading">Descargando…</string>
     <string name="timer_label">Temporizador</string>
     <string name="timer_desc">La cuenta atrás se ve en el centro del ring. Iníciala aquí o manteniendo pulsado el ring (botón ⏱).</string>
     <string name="countdown_start_btn">Iniciar cuenta atrás</string>
@@ -315,6 +319,10 @@
     <string name="occ_xmas">Navidad</string>
     <string name="occ_newyear">Año Nuevo</string>
     <string name="occ_bday">Cumpleaños</string>
+    <!-- F106: What's new -->
+    <string name="whats_new_btn">Novedades de esta versión</string>
+    <string name="whats_new_title">Novedades · v%1$s</string>
+    <string name="whats_new_body">Ajustes más claros y más control sobre tu batería:\n\n• Nuevos sets de iconos (Aurora Ring v2, Origin8.0 y Singularity 7.0)\n• El porcentaje puede ir arriba con el anillo partido, con su propio slider de posición\n• Sección «Acerca de» con la historia de EMJ Apps\n• Aurora Ambient unificado en un solo menú, con vista previa sin solapes\n• Corregidos los presets que pisaban el porcentaje y los chips en MIUI</string>
     <string name="arc_grad_name">Arco con degradado</string>
     <string name="arc_grad_desc">El color del arco aclara suavemente a lo largo del recorrido (mismo significado por nivel).</string>
     <string name="ultra_saver_name">Ultra ahorro</string>

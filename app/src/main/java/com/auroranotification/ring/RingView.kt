@@ -180,6 +180,9 @@ class RingView(context: Context) : View(context) {
         /** F30: destello temporal del modo vistazo (hora, clima, momentos…). */
         data class Glance(val kind: String, val text: String) : CenterContent()
         data class AppIcon(val bmp: Bitmap) : CenterContent()
+
+        /** F105: descarga en curso — icono de la app pulsante + lo que falta. */
+        data class Download(val icon: Bitmap?, val text: String) : CenterContent()
     }
 
     // ---------- Tamaño y escala del icono ----------
@@ -1837,6 +1840,8 @@ class RingView(context: Context) : View(context) {
     }
 
     private fun contentFor(s: RingStatus): CenterContent = when {
+        // F105: la descarga manda mientras dure (icono pulsante + lo que falta)
+        s.downloadText != null -> CenterContent.Download(s.downloadIcon, s.downloadText)
         s.notificationIcon != null -> CenterContent.AppIcon(s.notificationIcon)
         s.countdownRemainingMs > 0 -> CenterContent.Glance("countdown", formatCountdown(s.countdownRemainingMs))
         // F22b: el rayo de carga manda sobre música/red (la notificación sigue primera)
@@ -2604,6 +2609,14 @@ class RingView(context: Context) : View(context) {
 
     private fun setCenterContent(content: CenterContent) {
         if (content == currentContent) return
+        // F105: la descarga solo actualiza el texto cada2s — sin morph (evita
+        // que el icono parpadee entre transiciones; el pulso lo da su dibujo)
+        if (content is CenterContent.Download && currentContent is CenterContent.Download &&
+            content.icon == (currentContent as CenterContent.Download).icon
+        ) {
+            currentContent = content
+            return
+        }
         previousContent = currentContent
         currentContent = content
         transition = 0f
@@ -2644,6 +2657,7 @@ class RingView(context: Context) : View(context) {
             CenterContent.Bolt -> drawBolt(canvas, cx, cy, ai)
             is CenterContent.Glance -> drawGlance(canvas, cx, cy, ai, content.kind, content.text)
             is CenterContent.AppIcon -> drawAppIcon(canvas, cx, cy, content.bmp, ai)
+            is CenterContent.Download -> drawDownload(canvas, cx, cy, ai, content)
         }
         canvas.restore()
     }
@@ -2886,5 +2900,47 @@ class RingView(context: Context) : View(context) {
         canvas.clipPath(path)
         canvas.drawBitmap(icon, null, RectF(cx - r, cy - r, cx + r, cy + r), fillPaint)
         canvas.restore()
+    }
+
+    /**
+     * F105 — Descarga en curso: el icono de la app PULSA (escala suave
+     * continua) y debajo se ve lo que falta ("Faltan 45,3 MB · ~4 min").
+     * Si no hay icono (app desconocida), dibuja una flecha de descarga.
+     */
+    private fun drawDownload(
+        canvas: Canvas, cx: Float, cy: Float, alpha: Int, content: CenterContent.Download
+    ) {
+        val a = alpha / 255f
+        val pulse = 0.9f + 0.1f * sin(SystemClock.uptimeMillis() / 380.0).toFloat()
+        val iconY = cy - dp(5f)
+        val icon = content.icon
+        if (icon != null) {
+            canvas.save()
+            canvas.translate(cx, iconY)
+            canvas.scale(pulse, pulse)
+            canvas.translate(-cx, -iconY)
+            drawAppIcon(canvas, cx, iconY, icon, alpha)
+            canvas.restore()
+        } else {
+            // flecha de descarga genérica (línea + punta + bandeja)
+            iconPaint.color = withAlpha(Color.WHITE, a)
+            iconPaint.strokeWidth = dp(2.2f) * pulse
+            canvas.drawLine(cx, iconY - dp(8f), cx, iconY + dp(1f), iconPaint)
+            canvas.drawLine(cx - dp(5f), iconY - dp(3f), cx, iconY + dp(2f), iconPaint)
+            canvas.drawLine(cx + dp(5f), iconY - dp(3f), cx, iconY + dp(2f), iconPaint)
+            canvas.drawLine(cx - dp(7f), iconY + dp(7f), cx + dp(7f), iconY + dp(7f), iconPaint)
+        }
+        // lo que falta, debajo (se trunca al ancho del ring)
+        textPaint.textSize = dp(9.5f)
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.color = withAlpha(Color.WHITE, a)
+        var t = content.text
+        val maxW = ringSizePx * 0.86f
+        while (t.length > 6 && textPaint.measureText("$t…") > maxW) t = t.dropLast(1)
+        if (t != content.text) t += "…"
+        val fm = textPaint.fontMetrics
+        canvas.drawText(t, cx, cy + dp(9f) - (fm.ascent + fm.descent) / 2f, textPaint)
+        // mantiene el pulso mientras la descarga siga activa
+        postInvalidateDelayed(50)
     }
 }

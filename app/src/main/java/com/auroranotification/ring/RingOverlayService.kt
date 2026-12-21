@@ -142,6 +142,16 @@ class RingOverlayService : Service() {
     private var chargeStartPct = -1
     private var chargeRatePerMin = 0f   // %/min con suavizado (EMA)
     private var chargeWatts = -1f       // vatios cuando el hardware los da (-1 = no)
+    // F105: descargas en curso (DownloadManager primario, % de notif de respaldo)
+    private var dlIcon: Bitmap? = null
+    private var dlIconPkg: String? = null
+    private var dlText: String? = null
+    private var dlPct = -1
+    private var dlActiveUntil = 0L      // uptime hasta el que el % de notif sigue fresco
+    private var dlTicking = false
+    private var dlLastBytes = -1L
+    private var dlLastAt = 0L
+    private var dlRateBps = 0f          // velocidad de bajada (EMA, bytes/s)
     private var charging = false
     private var onWifi = true
     private var networkLabel = "•"
@@ -220,6 +230,10 @@ class RingOverlayService : Service() {
         RingEvents.onBackgroundLuminance = { lum ->
             ringView?.post { ringView?.setLightBackground(lum) }
         }
+        // F105: notificación con progreso de descarga → icono + lo que falta
+        RingEvents.onDownloadProgress = { pkg, pct ->
+            mainHandler.post { onDownloadProgress(pkg, pct) }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -253,6 +267,9 @@ class RingOverlayService : Service() {
         RingEvents.onQuickCountdown = null
         RingEvents.onMessagePosted = null
         RingEvents.onBackgroundLuminance = null
+        RingEvents.onDownloadProgress = null   // F105
+        mainHandler.removeCallbacks(downloadTick)   // F105
+        dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.removeCallbacks(mediaHideRunnable)   // F51
@@ -909,6 +926,143 @@ class RingOverlayService : Service() {
         return if (w > 0f) "$eta|${"%.0f".format(w)}W" else eta
     }
 
+    // ---------- F105: descargas en curso (icono pulsante + lo que falta) ----------
+
+    /** F105: bucle de muestreo; corre mientras haya descarga o % de notif fresco. */
+    private val downloadTick = object : Runnable {
+        override fun run() {
+            // Blindaje: cualquier error de F105 se loguea y sigue, sin tumbar el ring
+            val active = runCatching { updateDownloadState() }.getOrElse {
+                android.util.Log.d("AuroraDbg", "F105 error recuperado: $it")
+                false
+            }
+            if (active) mainHandler.postDelayed(this, 2_000L)
+            else dlTicking = false
+        }
+    }
+
+    /** Arranca el bucle (si ya corre, no hace nada). */
+    private fun startDownloadTick() {
+        if (dlTicking) return
+        dlTicking = true
+        mainHandler.post(downloadTick)
+    }
+
+    /** Nueva notificación con barra de progreso (paquete + %). */
+    private fun onDownloadProgress(pkg: String, pct: Int) {
+        android.util.Log.d("AuroraDbg", "F105 progress: $pkg $pct%")
+        dlPct = pct
+        dlActiveUntil = SystemClock.uptimeMillis() + 15_000L
+        if (dlIconPkg != pkg) {
+            dlIconPkg = pkg
+            dlIcon = runCatching { packageManager.getApplicationIcon(pkg).toBitmap(96, 96) }
+                .getOrNull()
+        }
+        startDownloadTick()
+    }
+
+    /**
+     * F105 — Primario: DownloadManager (bytes restantes + velocidad → ETA).
+     * Respaldo: el % de la notificación (apps con descargador propio, p. ej.
+     * Chrome). Devuelve true si el bucle debe seguir.
+     */
+    private fun updateDownloadState(): Boolean {
+        val now = SystemClock.uptimeMillis()
+        var remaining = -1L
+        var running = false
+        val dm = getSystemService(android.app.DownloadManager::class.java)
+        if (dm != null) {
+            val cur = runCatching {
+                dm.query(
+                    android.app.DownloadManager.Query()
+                        .setFilterByStatus(android.app.DownloadManager.STATUS_RUNNING)
+                )
+            }.getOrNull()
+            cur?.use { c ->
+                // Literales del API público de DownloadManager (mapea a los
+                // nombres internos del provider: total_size/bytes_so_far).
+                // DEFENSA: getColumnIndex (sin Throw) + guardas — F105 jamás
+                // debe poder tumbar el servicio del ring por un cambio del SO.
+                val iT = c.getColumnIndex("total_size")
+                val iS = c.getColumnIndex("bytes_so_far")
+                if (iT < 0 || iS < 0) {
+                    android.util.Log.d("AuroraDbg", "F105 sin columnas DM: ${c.columnNames.joinToString()}")
+                    return@use
+                }
+                while (c.moveToNext()) {
+                    running = true
+                    val total = c.getLong(iT)
+                    val sofar = c.getLong(iS)
+                    if (total > 0 && sofar in 0..total) {
+                        val rem = total - sofar
+                        remaining = if (remaining < 0) rem else remaining + rem
+                    }
+                }
+            }
+        }
+        // velocidad de bajada (EMA entre muestras de2s)
+        if (remaining >= 0) {
+            if (dlLastBytes >= 0 && now > dlLastAt) {
+                val inst = (dlLastBytes - remaining) * 1000f / (now - dlLastAt)
+                if (inst > 0f) {
+                    dlRateBps = if (dlRateBps <= 0f) inst else dlRateBps * 0.7f + inst * 0.3f
+                }
+            }
+            dlLastBytes = remaining
+            dlLastAt = now
+        } else {
+            dlLastBytes = -1L
+        }
+        val notifFresh = now < dlActiveUntil
+        if (running || notifFresh) {
+            android.util.Log.d(
+                "AuroraDbg", "F105 tick: running=$running rem=$remaining " +
+                    "pct=$dlPct rate=${dlRateBps.toInt()}B/s"
+            )
+        }
+        val text = when {
+            remaining >= 0 -> {
+                val size = fmtBytes(remaining)
+                if (dlRateBps > 1024f) {
+                    getString(R.string.dl_left_eta, size, fmtDur((remaining / dlRateBps).toLong()))
+                } else getString(R.string.dl_left, size)
+            }
+            notifFresh && dlPct >= 0 -> getString(R.string.dl_left, "$dlPct %")
+            running -> getString(R.string.dl_downloading)
+            else -> null
+        }
+        val active = text != null
+        if (text != dlText) {
+            dlText = text
+            android.util.Log.d("AuroraDbg", "F105 state: $text (dm=$remaining notif=$notifFresh)")
+            publish()
+        }
+        if (!active) {
+            // se acabó: limpia icono, % y velocidad
+            dlIcon = null
+            dlIconPkg = null
+            dlPct = -1
+            dlRateBps = 0f
+            dlActiveUntil = 0L
+        }
+        return active
+    }
+
+    /** Bytes → "45,3 MB" (con Locale del usuario: coma decimal en ES). */
+    private fun fmtBytes(b: Long): String = when {
+        b >= 1024L * 1024 * 1024 ->
+            String.format(Locale.getDefault(), "%.1f GB", b / (1024.0 * 1024 * 1024))
+        b >= 1024L * 1024 ->
+            String.format(Locale.getDefault(), "%.1f MB", b / (1024.0 * 1024))
+        else -> String.format(Locale.getDefault(), "%.0f KB", b / 1024.0)
+    }
+
+    /** Segundos → "4 min" / "1 h 05". */
+    private fun fmtDur(sec: Long): String {
+        val m = (sec / 60).coerceAtLeast(1)
+        return if (m < 60) "$m min" else "${m / 60} h ${"%02d".format(m % 60)}"
+    }
+
     private fun updateNetworkLabel() {
         networkLabel = try {
             when (telephonyManager.dataNetworkType) {
@@ -1113,6 +1267,7 @@ class RingOverlayService : Service() {
                 }
             }
             if (!maybeApplyOccasion()) maybeApplyAutoTheme()   // F103 > F97: tema por tramo de hora
+            startDownloadTick()     // F105: red de seguridad por si la notif no trajo progreso
             // F78: condición única (incluye el modo estricto de Aurora Ambient)
             if (shouldHide(currentForegroundPkg)) {
                 if (windowAttached) {
@@ -1727,6 +1882,8 @@ class RingOverlayService : Service() {
         countdownRemainingMs = if (countdownEndAt > SystemClock.uptimeMillis())
             countdownEndAt - SystemClock.uptimeMillis() else 0L,
         chargeEta = chargeEtaText(),   // F101
+        downloadIcon = dlIcon,         // F105
+        downloadText = dlText,         // F105
     )
 
     private fun publish() {

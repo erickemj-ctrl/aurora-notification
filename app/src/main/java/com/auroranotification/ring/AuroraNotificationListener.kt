@@ -46,6 +46,22 @@ class AuroraNotificationListener : NotificationListenerService() {
                         RingEvents.onSettingsChanged?.invoke()
                         return
                     }
+                    // F105 (SOLO depuración): encolar una descarga real de
+                    // prueba vía DownloadManager (`--es dl <url>`).
+                    intent.getStringExtra("dl")?.let { url ->
+                        val dm = ctx.getSystemService(
+                            android.content.Context.DOWNLOAD_SERVICE
+                        ) as android.app.DownloadManager
+                        val id = dm.enqueue(
+                            android.app.DownloadManager.Request(android.net.Uri.parse(url))
+                                .setTitle("aurora-test")
+                                .setNotificationVisibility(
+                                    android.app.DownloadManager.Request.VISIBILITY_VISIBLE
+                                )
+                        )
+                        android.util.Log.d("AuroraDbg", "F105 debug enqueue id=$id url=$url")
+                        return
+                    }
                     val pkg = intent.getStringExtra("pkg") ?: return
                     val title = intent.getStringExtra("title") ?: return
                     val text = intent.getStringExtra("text") ?: return
@@ -66,6 +82,7 @@ class AuroraNotificationListener : NotificationListenerService() {
             } else {
                 registerReceiver(debugPushReceiver, filter)
             }
+            android.util.Log.d("AuroraDbg", "F105 debug receiver registered")
         }
     }
 
@@ -80,6 +97,22 @@ class AuroraNotificationListener : NotificationListenerService() {
         val pkg = sbn?.packageName ?: return
         // F2: se transmite SOLO el nombre de paquete (para mostrar su icono ~4 s).
         RingEvents.onAppNotification?.invoke(pkg)
+
+        // F105: notificación con barra de progreso (descargas) → avisa al
+        // servicio para mostrar icono pulsante + lo que falta. Solo paquete y
+        // % (REQ-007: ni título ni contenido salen de aquí).
+        val n0 = sbn.notification
+        val ex0 = n0?.extras
+        if (ex0 != null) {
+            val total = ex0.getInt(android.app.Notification.EXTRA_PROGRESS_MAX, 0)
+            val cur = ex0.getInt(android.app.Notification.EXTRA_PROGRESS, -1)
+            val indeterminate = ex0.getBoolean(
+                android.app.Notification.EXTRA_PROGRESS_INDETERMINATE, false
+            )
+            if (total > 0 && cur in 0..total && !indeterminate) {
+                RingEvents.onDownloadProgress?.invoke(pkg, (cur * 100) / total)
+            }
+        }
 
         // F63: vista previa de mensajes — apagada por defecto.
         if (!RingSettings.msgPreviewEnabled(this)) return
