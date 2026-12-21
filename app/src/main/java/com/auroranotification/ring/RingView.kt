@@ -1840,7 +1840,10 @@ class RingView(context: Context) : View(context) {
         s.notificationIcon != null -> CenterContent.AppIcon(s.notificationIcon)
         s.countdownRemainingMs > 0 -> CenterContent.Glance("countdown", formatCountdown(s.countdownRemainingMs))
         // F22b: el rayo de carga manda sobre música/red (la notificación sigue primera)
-        s.charging -> CenterContent.Bolt
+        // F101: ETA real de la sesión de carga (si no hay estimación, el rayo)
+        s.charging -> if (s.chargeEta != null) {
+            CenterContent.Glance("charging", s.chargeEta)
+        } else CenterContent.Bolt
         s.musicPlaying -> CenterContent.Note
         s.onWifi -> CenterContent.Wifi
         else -> CenterContent.Label(s.networkLabel)
@@ -2758,7 +2761,12 @@ class RingView(context: Context) : View(context) {
             }
             "charging" -> {
                 drawBolt(canvas, cx, cy - dp(4f), alpha)
-                centeredText(text, dp(10f), 11f, Color.WHITE)
+                // F101: alterna ETA ↔ vatios cuando vienen juntos ("a|b")
+                val parts = text.split("|")
+                val shown = if (parts.size == 2 &&
+                    (SystemClock.uptimeMillis() / 3500L) % 2L == 1L
+                ) parts[1] else parts[0]
+                centeredText(shown, dp(10f), 11f, Color.WHITE)
             }
             "done" -> {
                 val check = Path().apply {

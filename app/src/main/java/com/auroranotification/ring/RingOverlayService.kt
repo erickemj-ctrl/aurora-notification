@@ -132,6 +132,11 @@ class RingOverlayService : Service() {
 
     // Estado acumulado
     private var batteryPct = 100
+    // F101: sesión de carga actual (ETA = velocidad real de esta sesión)
+    private var chargeStartAt = 0L
+    private var chargeStartPct = -1
+    private var chargeRatePerMin = 0f   // %/min con suavizado (EMA)
+    private var chargeWatts = -1f       // vatios cuando el hardware los da (-1 = no)
     private var charging = false
     private var onWifi = true
     private var networkLabel = "•"
@@ -797,9 +802,59 @@ class RingOverlayService : Service() {
             android.os.BatteryManager.EXTRA_STATUS,
             android.os.BatteryManager.BATTERY_STATUS_UNKNOWN
         )
+        val wasCharging = charging
         charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
             status == android.os.BatteryManager.BATTERY_STATUS_FULL
+        // F101: velocidad de esta sesión de carga (ETA) + vatios si el hardware los da
+        val now = SystemClock.uptimeMillis()
+        if (charging && !wasCharging) {
+            chargeStartAt = now
+            chargeStartPct = batteryPct
+            chargeRatePerMin = 0f
+        } else if (!charging && wasCharging) {
+            chargeStartAt = 0L
+            chargeStartPct = -1
+            chargeRatePerMin = 0f
+            chargeWatts = -1f
+        }
+        if (charging && chargeStartPct >= 0 && chargeStartAt > 0) {
+            val elapsedMin = (now - chargeStartAt) / 60_000f
+            val gained = batteryPct - chargeStartPct
+            if (elapsedMin >= 1f && gained > 0) {
+                val inst = gained / elapsedMin
+                chargeRatePerMin =
+                    if (chargeRatePerMin <= 0f) inst else chargeRatePerMin * 0.7f + inst * 0.3f
+            }
+            val volts = intent.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, 0)
+            val amps = getSystemService(android.os.BatteryManager::class.java)
+                ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
+            chargeWatts = if (volts > 0 && amps != 0 && kotlin.math.abs(amps) in 50..3000) {
+                kotlin.math.abs(amps) * volts / 1_000_000f
+            } else -1f
+        }
+        RingSettings.updateBatteryState(this, batteryPct, charging)   // F100
         publish()
+    }
+
+    /**
+     * F101 — ETA de carga a partir de la velocidad real de la sesión:
+     * "≈45 min" (+ "· 18W" cuando el hardware da vatios plausibles). Los
+     * separador "|" permite alternar ETA ↔ vatios en el centro (poco ancho).
+     */
+    private fun chargeEtaText(): String? {
+        if (!charging || chargeRatePerMin <= 0.01f) return null
+        val remaining = (100 - batteryPct).coerceAtLeast(0)
+        if (remaining <= 0) return null          // ya está al100%
+        val totalMin = (remaining / chargeRatePerMin).toInt().coerceAtLeast(1)
+        val eta = if (totalMin < 60) {
+            "≈$totalMin min"
+        } else {
+            val h = totalMin / 60
+            val m = totalMin % 60
+            if (m == 0) "≈$h h" else "≈$h h" + m.toString().padStart(2, '0')
+        }
+        val w = chargeWatts
+        return if (w > 0f) "$eta|${"%.0f".format(w)}W" else eta
     }
 
     private fun updateNetworkLabel() {
@@ -1556,6 +1611,7 @@ class RingOverlayService : Service() {
         notificationIcon = notifIcon,
         countdownRemainingMs = if (countdownEndAt > SystemClock.uptimeMillis())
             countdownEndAt - SystemClock.uptimeMillis() else 0L,
+        chargeEta = chargeEtaText(),   // F101
     )
 
     private fun publish() {
