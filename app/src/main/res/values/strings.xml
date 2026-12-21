@@ -204,6 +204,10 @@
     <string name="interval_2h">2 horas</string>
     <string name="weather_name">Clima</string>
     <string name="weather_desc">Una nube con la temperatura cada 1-2 h (Open-Meteo, gratis y sin clave). Necesita Internet y ubicación — solo si lo activas; el resto de la app sigue sin Internet</string>
+    <!-- F102: batería de accesorios Bluetooth -->
+    <string name="glance_bt_name">Batería de accesorios</string>
+    <string name="glance_bt_desc">Destello «Aurufonos · 80%» cuando un auricular o cargador Bluetooth conectado cambia de batería</string>
+    <string name="bt_device_generic">Bluetooth</string>
     <string name="timer_label">Temporizador</string>
     <string name="timer_desc">La cuenta atrás se ve en el centro del ring. Iníciala aquí o manteniendo pulsado el ring (botón ⏱).</string>
     <string name="countdown_start_btn">Iniciar cuenta atrás</string>

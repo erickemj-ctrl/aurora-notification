@@ -392,6 +392,8 @@ object RingSettings {
     // ---- F30: modo vistazo (destellos breves en el centro del ring) ----
     private const val KEY_GLANCE_CLOCK = "ring_glance_clock"
     private const val KEY_GLANCE_WEATHER = "ring_glance_weather"
+    // F102
+    private const val KEY_GLANCE_BT = "ring_glance_bt"
     private const val KEY_GLANCE_INTERVAL = "ring_glance_interval_min"
     private const val KEY_COUNTDOWN_MIN = "ring_countdown_minutes"
     // F61b: duración de la brújula en pantalla (segundos)
@@ -412,6 +414,14 @@ object RingSettings {
 
     fun setGlanceWeather(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_GLANCE_WEATHER, value).apply()
+    }
+
+    // F102: destello con la batería del accesorio Bluetooth conectado
+    fun glanceBt(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GLANCE_BT, true)
+
+    fun setGlanceBt(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GLANCE_BT, value).apply()
     }
 
     fun glanceIntervalMin(context: Context): Int =

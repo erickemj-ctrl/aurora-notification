@@ -1307,6 +1307,25 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
             })
 
+            // F102: batería de accesorios Bluetooth (destello al cambiar de nivel)
+            card.addView(toggleRow(
+                getString(R.string.glance_bt_name),
+                getString(R.string.glance_bt_desc),
+                { RingSettings.glanceBt(this) }
+            ) { on ->
+                RingSettings.setGlanceBt(this, on)
+                if (on && Build.VERSION.SDK_INT >= 31 &&
+                    ContextCompat.checkSelfPermission(
+                        this, Manifest.permission.BLUETOOTH_CONNECT
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    ActivityCompat.requestPermissions(
+                        this, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 8
+                    )
+                }
+                RingEvents.onSettingsChanged?.invoke()
+            })
+
             card.addView(label(getString(R.string.timer_label)))
             card.addView(body(getString(R.string.timer_desc)))
             val durButtons = mutableListOf<Button>()

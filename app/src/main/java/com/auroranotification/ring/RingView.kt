@@ -2781,6 +2781,28 @@ class RingView(context: Context) : View(context) {
                 canvas.drawPath(check, iconPaint)
                 centeredText(text, dp(9f), 11f, Color.WHITE)
             }
+            "bt" -> {
+                // F102: auricular (arco + dos almohadillas) sobre «Nombre · 80%»
+                val u = dp(1f)
+                val r = 8f * u
+                val iy = cy - dp(6f)
+                iconPaint.color = withAlpha(Color.WHITE, a)
+                iconPaint.strokeWidth = 2f * u
+                canvas.drawArc(
+                    RectF(cx - r, iy - r, cx + r, iy + r),
+                    200f, 140f, false, iconPaint
+                )
+                fillPaint.color = withAlpha(Color.WHITE, a)
+                canvas.drawRoundRect(
+                    RectF(cx - r - 1.5f * u, iy + 1f * u, cx - r + 3.5f * u, iy + 7f * u),
+                    1.5f * u, 1.5f * u, fillPaint
+                )
+                canvas.drawRoundRect(
+                    RectF(cx + r - 3.5f * u, iy + 1f * u, cx + r + 1.5f * u, iy + 7f * u),
+                    1.5f * u, 1.5f * u, fillPaint
+                )
+                centeredText(text, dp(9f), 11f, Color.WHITE)
+            }
             "song" -> {
                 // F60: «título · artista» en dos líneas, truncado al ancho del ring
                 val pieces = text.split(" · ", limit = 2)

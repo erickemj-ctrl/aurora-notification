@@ -124,6 +124,8 @@ class RingOverlayService : Service() {
     }
 
     private var batteryReceiver: BroadcastReceiver? = null
+    // F102: batería de accesorios Bluetooth
+    private var btReceiver: BroadcastReceiver? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var telephonyCallback: TelephonyCallback? = null
     private var mediaCallback: MediaController.Callback? = null
@@ -642,6 +644,23 @@ class RingOverlayService : Service() {
         ContextCompat.registerReceiver(this, null, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             ?.let { handleBatteryIntent(it) }
 
+        // F102: batería de accesorios Bluetooth (auriculares/cargador).
+        // Estas acciones son protected-broadcast del sistema Bluetooth: solo el
+        // OS puede enviarlas, por eso el receiver va EXPORTED (y además solo se
+        // lee tras pedir BLUETOOTH_CONNECT al usuario).
+        val btFilter = IntentFilter().apply {
+            addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED")
+            addAction("android.bluetooth.device.action.ACL_CONNECTED")
+        }
+        val btRecv = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                handleBluetoothIntent(intent)
+            }
+        }
+        ContextCompat.registerReceiver(this, btRecv, btFilter, ContextCompat.RECEIVER_EXPORTED)
+        btReceiver = btRecv
+        android.util.Log.d("AuroraDbg", "F102 bt receiver registered")
+
         // Conectividad: Wi-Fi vs móvil
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
@@ -703,6 +722,8 @@ class RingOverlayService : Service() {
     private fun unregisterSources() {
         batteryReceiver?.let { runCatching { unregisterReceiver(it) } }
         batteryReceiver = null
+        btReceiver?.let { runCatching { unregisterReceiver(it) } }
+        btReceiver = null
         networkCallback?.let {
             runCatching {
                 (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
@@ -1599,6 +1620,31 @@ class RingOverlayService : Service() {
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.postDelayed(clearNotifRunnable, 4000)
         publish()
+    }
+
+    /**
+     * F102 — batería de accesorios Bluetooth: destello «Aurufonos · 80%»
+     * cuando el sistema avisa de un cambio de nivel. Todo local (Broadcast
+     * del propio sistema); sin BLUETOOTH_CONNECT concedido no se lee nada.
+     */
+    private fun handleBluetoothIntent(intent: Intent) {
+        if (!RingSettings.glanceBt(this)) return
+        if (ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.BLUETOOTH_CONNECT
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        val level = intent.getIntExtra(
+            "android.bluetooth.device.extra.BATTERY_LEVEL", -1
+        )
+        if (level < 0) return
+        val device = intent.getParcelableExtra<android.bluetooth.BluetoothDevice>(
+            "android.bluetooth.device.extra.DEVICE"
+        )
+        val name = runCatching { device?.name }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.bt_device_generic)
+        android.util.Log.d("AuroraDbg", "F102 bt battery: $name $level%")
+        triggerGlance("bt", "$name · $level%")
     }
 
     private fun buildStatus() = RingStatus(
