@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "producto": "Aurora Ring",
+    "paquete": "com.auroranotification.ring",
+    "version_objetivo": "0.4.0",
+    "verso": "Golden hour over the hills",
+    "plataforma": "Android (overlay SYSTEM_ALERT_WINDOW)",
+    "nota": "Spec visual1:1 con RingView.kt y con docs/ring.js (landing). Los colores y geometria son literales del codigo de la app."
+  },
+  "urls": {
+    "descarga": "https://github.com/erickemj-ctrl/aurora-notification/releases/latest",
+    "telegram": "https://t.me/+aqNAxPRv4L0wZWIx",
+    "codigo": "https://github.com/erickemj-ctrl/aurora-notification"
+  },
+  "copy": {
+    "titulo": "AURORA RING",
+    "tagline": "Inspired by iPhone · Designed for Android",
+    "promesa": "Tu estado, en un anillo",
+    "privacidad": "Sin internet por defecto · sin rastreo · datos locales",
+    "cta_descarga": "Descargar APK",
+    "cta_telegram": "Unirme al grupo de Telegram",
+    "cierre": "Golden hour over the hills"
+  },
+  "ring": {
+    "descripcion": "Anillo contextual que se superpone a cualquier app",
+    "arco": {
+      "grados_inicio": -210.8,
+      "grados_barrido": 241.6,
+      "grosor_ratio": 0.067,
+      "hueco_inferior": "los4 puntos de senal viven ahi"
+    },
+    "puntos_senal": {
+      "cantidad": 4,
+      "angulos_grados": [60, 80, 100, 120],
+      "radio_sobre": "radio central del arco (ARC_R)",
+      "radio_ratio": 0.04375,
+      "encendidos": "signalLevel (0..4) del estado de senal",
+      "apagados": "mismo color del tema con alfa50-60"
+    },
+    "centro": {
+      "caja_diseno": "64 unidades (glifo Wi-Fi: arcos de90 desde -135)",
+      "prioridad": [
+        "notificacion de la app (4 s)",
+        "cuenta atras",
+        "CARGA -> rayo (F22b)",
+        "musica -> nota",
+        "red movil -> '5G'",
+        "Wi-Fi"
+      ]
+    },
+    "overlay": {
+      "lienzo": "1:1,5 respecto al diametro del anillo (sitio para el %, la ETA y las burbujas de acciones rapidas)",
+      "margen_lateral": "x1,28 del diametro"
+    }
+  },
+  "colores": {
+    "bateria_semantica": {
+      "mayor_50": "rgb(80,220,130)",
+      "entre_50_y_25": "rgb(255,197,61)",
+      "menor_igual_25": "rgb(255,107,107)"
+    },
+    "carga": {
+      "arco": "rgb(56,189,248)",
+      "glow": "0.16 + 0.10 * sin(t/620) de alfa, grosor +2px",
+      "destello_por_vuelta": "blanco alfa0.20, dura450 ms cada3240 ms",
+      "rayo_viajero": "blanco alfa0.55, arco de20 grados, velocidad9 ms/grado (3240 ms por vuelta)",
+      "estela_puntos": ["#38BDF8", "#2DD4BF", "#4ADE80", "#FACC15"],
+      "ventana_del_porcentaje": "el rayo NO cruza detras del %, se lo come (F69)"
+    },
+    "pista": "color del tema con alfa50-60 (batteryTrack)",
+    "temas": [
+      { "id": "aurora",   "nombre": "Aurora",      "rgb": "255,255,255", "alfa_pista": 60 },
+      { "id": "neon",     "nombre": "Neon",        "rgb": "53,217,255",  "alfa_pista": 50 },
+      { "id": "fiel",     "nombre": "Fiel Apple",  "rgb": "255,255,255", "alfa_pista": 60 },
+      { "id": "violeta",  "nombre": "Violeta",     "rgb": "167,139,250", "alfa_pista": 50 },
+      { "id": "sol",      "nombre": "Sol",         "rgb": "255,184,77",  "alfa_pista": 50 },
+      { "id": "fuego",    "nombre": "Fuego",       "rgb": "255,92,122",  "alfa_pista": 50 },
+      { "id": "oceano",   "nombre": "Oceano",      "rgb": "79,168,255",  "alfa_pista": 50 },
+      { "id": "lima",     "nombre": "Lima",        "rgb": "184,241,74",  "alfa_pista": 50 },
+      { "id": "rosa",     "nombre": "Rosa",        "rgb": "255,122,217", "alfa_pista": 50 },
+      { "id": "hielo",    "nombre": "Hielo",       "rgb": "191,239,255", "alfa_pista": 50 }
+    ],
+    "material_you": "tema dinamico extraido del wallpaper"
+  },
+  "animaciones": {
+    "appear_easing": "DecelerateInterpolator: y = 1-(1-t)^2",
+    "ciclo_landing": { "entrada_ms": 3600, "mantener_ms": 2500, "fundido_ms": 850 },
+    "velocidades_app_ms": { "rapida": 550, "normal": 950, "lenta": 1500, "super_lenta": 2600 },
+    "estilos": [
+      { "id": "unfold",  "nombre": "Despliegue", "detalle": "nace de un punto, barrido y puntos uno a uno" },
+      { "id": "soft",    "nombre": "Suave",      "detalle": "escala0.8->1 con fundido" },
+      { "id": "circle",  "nombre": "Circulo",    "detalle": "escala0.55->1 y el hueco se cierra" },
+      { "id": "spring",  "nombre": "Rebote",     "detalle": "overshoot con sin(t*PI)" },
+      { "id": "spin",    "nombre": "Giro",       "detalle": "rota -150 grados hasta encajar" },
+      { "id": "slide",   "nombre": "Desliza",    "detalle": "entra desde arriba (1 diametro)" },
+      { "id": "wave",    "nombre": "Onda",       "detalle": "respiracion suave + puntos en cascada" },
+      { "id": "pop",     "nombre": "Pop",        "detalle": "aparece de golpe con overshoot" },
+      { "id": "eclipse", "nombre": "Eclipse",    "detalle": "F98 - la corona late (-60 grados)" },
+      { "id": "flow",    "nombre": "Flujo",      "detalle": "F98 - arco completo respirando" },
+      { "id": "drops",   "nombre": "Gotas",      "detalle": "F98 - sube suave y los puntos caen" }
+    ]
+  },
+  "estados": [
+    { "id": "bateria",        "texto": "arco semantico en verde/ambar/rojo" },
+    { "id": "carga",          "texto": "arco azul + glow + rayo + estela" },
+    { "id": "porcentaje",     "texto": "F64 - la fila de puntos se sustituye por el % durante la carga" },
+    { "id": "nivel",          "texto": "F64 - un punto por cada25% de carga" },
+    { "id": "pct_arriba",     "texto": "F81 - % arriba con el anillo partido; al cargar RUEDA por el arco hasta abajo (alpha450 / hueco700-550 / roll900 ms)" },
+    { "id": "eta",            "texto": "F101b - ETA bajo el % (baja desde el % con rampa450 ms, se queda10 s, se repite cada15 min). Ejemplo: '≈39 min'" },
+    { "id": "notificacion",   "texto": "icono de la app en el centro durante4 s + badge de no leidos" },
+    { "id": "cuenta_atras",   "texto": "contador '0:10' en el centro" },
+    { "id": "vistazo_hora",   "texto": "reloj con manecillas + '09:41' durante2,6 s" },
+    { "id": "vistazo_clima",  "texto": "nube + '23°' durante2,6 s" },
+    { "id": "acciones",       "texto": "F61 - los puntos i1(80) e i3(120) bajan y se abren como dos mini-anillos: cronometro y brujula" },
+    { "id": "musica",         "texto": "segundo anillo de progreso + nota en el centro" },
+    { "id": "ambient",        "texto": "Aurora Ambient - glifo y puntos toman el color del fondo" },
+    { "id": "descarga",       "texto": "F105 - 'Faltan X MB · ~Y min' con icono pulsante" },
+    { "id": "whats_new",      "texto": "F106 - dialogo 'Novedades de esta version'" }
+  ],
+  "grabacion": {
+    "simulador": "beta/simulador-ring.html",
+    "banderas": {
+      "#st,estado,present": "estado aplicado, anillo ANIMANDO y solo el anillo en pantalla (para video)",
+      "#still,estado": "estado congelado (fotografia/OCR)",
+      "#demo": "secuencia completa de63 s",
+      "#diag": "muestra los fotogramas en pantalla"
+    },
+    "estados_utiles": ["chg", "bat18", "pcttop", "dots0", "dots1", "dots2", "eta", "qa", "notif", "glclock", "glwx", "moment", "sig2", "present"],
+    "resolucion_recomendada": "1400x1150"
+  }
+}

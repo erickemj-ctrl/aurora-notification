@@ -1,0 +1,103 @@
+═══════════════════════════════════════════════════════════════════
+PROMPT PARA GEMINI — VÍDEO PUBLICITARIO DE AURORA RING v0.4.0
+Pégame esto tal cual y adjunta: los MP4 grabados + aurora_ring_spec.json
++ los PNG de Logos\EMJ_Apps_ideas_de_logo\
+═══════════════════════════════════════════════════════════════════
+
+Eres director y editor de vídeo publicitario. Monta un anuncio de30-45
+segundos para **Aurora Ring**, una app de Android que dibuja un "ring"
+(anillo) contextual en la pantalla: batería, carga, notificaciones,
+hora, clima, temporizador y brújula.
+
+═══════════════════════════════════════════════════════════════
+1 · ATMÓSFERA (dirección de arte)
+═══════════════════════════════════════════════════════════════
+- Temática: **aurora boreal sobre montañas al amanecer** — «Golden hour
+  over the hills». Cielo nocturno que se va tiñendo de dorado.
+- Paleta de fondo: azul noche #04060C → #071019, con cintas de aurora
+  en cian #22D3EE y violeta #A78BFA desenfocadas y en movimiento lento.
+- Estilo: limpio, oscuro, premium. Nada de neón chillón ni texto
+  parpadeante. Movimiento de cámara suave (panorámica lenta, sin zoom
+  brusco). Música: electrónica ambiental suave, sin letra.
+
+═══════════════════════════════════════════════════════════════
+2 · EL PROTAGONISTA: EL ANILLO (NO LO REDIBUJES CON IA)
+═══════════════════════════════════════════════════════════════
+Te paso clips **reales** grabados del simulador oficial. Úsalos TAL
+CUÁL, sin recolorear ni deformar: son1:1 con la app. Si necesitas el
+anillo en otro plano, recorta el clip; nunca lo regeneres.
+
+Especificación exacta (está en aurora_ring_spec.json):
+- Arco: arranca en -210,8°, barre241,6°, grosor =6,7% del diámetro.
+-4 puntos de señal abajo, sobre el radio del arco, en60°+20°·i.
+- Batería **semántica**: >50% verde rgb(80,220,130) ·50-25% ámbar
+  rgb(255,197,61) · ≤25% rojo rgb(255,107,107). La pista es del color
+  del tema al50-60% de alfa.
+- **Carga**: todo el arco pasa a **azul rgb(56,189,248)** con glow
+  pulsante y un **rayo blanco** que da la vuelta en3,24 s, encendiendo
+  los puntos con estela de4 colores (cian #38BDF8, teal #2DD4BF,
+  verde #4ADE80, ámbar #FACC15).
+- **%**: número en bold; al cargar **rueda por el arco** desde arriba
+  hasta abajo (F81) y al llegar muestra también el «%».
+- **ETA**: «≈39 min» aparece **debajo** del % bajando desde él.
+- Centro contextual: Wi‑Fi →5G → notificación (4 s) → cuenta atrás →
+  hora/clima (2,6 s) → nota de música → «…» de acciones rápidas.
+-11 estilos de animación (Despliegue, Suave, Círculo, Rebote, Giro,
+  Desliza, Onda, Pop, Eclipse, Flujo, Gotas) y10 temas de color.
+- Fondo del anillo: **transparente** (se superpone a la aurora).
+
+═══════════════════════════════════════════════════════════════
+3 · GUION (textos en pantalla — español)
+═══════════════════════════════════════════════════════════════
+0-3 s   | Clip01 (anillo base) + título:
+        «AURORA RING»
+        «Inspired by iPhone · Designed for Android»
+3-9 s   | Clip02 (carga azul):
+        «Tu estado, en un anillo»
+        «Batería · carga · notificaciones»
+9-14 s  | Clip03 (% rueda) + Clip04 (ETA):
+        «El % se mueve contigo»
+        «¿Cuánto falta? ≈39 min»
+14-19 s | Clip05+06 (vistazos) + Clip07 (acciones rápidas):
+        «Info sin abrir la app»
+        «Temporizador y brújula a un toque»
+19-22 s | Clip08 (notificación):
+        «Cada aviso, en su sitio»
+22-32 s | Clip09 (demo: estilos y temas) — acelerado1,5×:
+        «11 estilos ·10 temas · infinitas combinaciones»
+32-38 s | Clip10 (escena final con logos) + CTA:
+        «Descarga gratis · sin internet · sin rastreo»
+        Botón: «⬇ Descargar APK»
+        Botón: «💬 Únete a Telegram»
+38-45 s | Final: logotipo **EMJ APPS** + logotipo **Aurora**,
+        con el versículo «Golden hour over the hills» debajo.
+
+Enlaces (para los botones):
+- Descarga: https://github.com/erickemj-ctrl/aurora-notification/releases/latest
+- Telegram: https://t.me/+aqNAxPRv4L0wZWIx
+
+═══════════════════════════════════════════════════════════════
+4 · REQUISITOS DE ENTREGA
+═══════════════════════════════════════════════════════════════
+-1920×1080,30 o60 fps, H.264/MP4.
+- Subtítulos en español con tipografía limpia (Inter/SF-like), brillo
+  suficiente sobre el fondo oscuro.
+- Los clips del anillo van **en primer plano** (grande, centrado) y
+  pueden ir superpuestos a la aurora con una sombra suave detrás.
+- El logo de **EMJ APPS** y el de **Aurora** deben aparecer **solo en
+  los últimos5-7 segundos**, juntos, legibles y sin recortar (usa los
+  PNG adjuntos; si un logo es oscuro sobre fondo oscuro, ponle un
+  sutil resplandor o un fondo claro redondeado detrás).
+- Audio: música libre de derechos; sin voces en off.
+- Duración final:30-45 s.
+
+═══════════════════════════════════════════════════════════════
+5 · LISTA DE COMPROBACIÓN (pídela tú tras la primera versión)
+═══════════════════════════════════════════════════════════════
+[ ] El anillo sale nítido y con sus colores exactos (sin alterarlos)
+[ ] Se leen los textos: «64 %», «≈39 min», «09:41», «23°»
+[ ] El rayo de carga da vueltas y los puntos se encienden con estela
+[ ] Los dos logos aparecen completos al final (sin recorte)
+[ ] Los botones de descarga y Telegram muestran la URL correcta
+[ ] No hay frames en negro ni saltos entre tomas
+[ ] Duración entre30 y45 s · subtítulos en español

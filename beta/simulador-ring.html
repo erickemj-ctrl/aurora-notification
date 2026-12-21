@@ -753,7 +753,7 @@ function drawCenter(C,UNIT,k,ia){
   } else {                                            // Wi‑Fi (glifo original)
     var u=SIZE0()/64*k, baseY=C+5*u;
     ctx.lineWidth=2.2*u;
-    try{ document.body.setAttribute("data-glyph",
+    try{ if(location.hash.indexOf("still")>=0) document.body.setAttribute("data-glyph",
       "C="+C+" UNIT="+UNIT+" k="+k+" ia="+ia+" mode="+mode+" u="+u+
       " baseY="+baseY+" lw="+ctx.lineWidth+" S0="+SIZE0()+" fill="+ctx.fillStyle+
       " stroke="+ctx.strokeStyle+" ga="+ctx.globalAlpha+" font="+ctx.font); }catch(e){}
@@ -1135,12 +1135,19 @@ start();
 if(location.hash.indexOf("demo")>=0) $("btnDemo").click();   // #demo arranca solo
 document.body.setAttribute("data-diag",
   "canvas="+cv.width+"x"+cv.height+" client="+cv.clientWidth+" running="+running);
-/* capturas deterministas: #still[,chg][,batNN][,pcttop][,dotsN] */
+/* Banderas de URL para captura y GRABACIÓN:
+ *   #still[,...] → estado aplicado y lienzo CONGELADO (foto / OCR)
+ *   #st[,...]    → estado aplicado y anillo ANIMANDO (vídeo: rayo, glow…)
+ *   ,present     → además abre en modo presentación (solo el anillo)
+ *   estados: chg · batNN · pcttop · dotsN · sigN · eta · qa · notif
+ *            glclock · glwx · moment */
 (function(){
   var h=location.hash.replace(/^#/,"");
   if(!h) return;
   var p=h.split(",");
-  if(p[0]!=="still") return;
+  if(p.indexOf("present")>=0){ document.body.classList.add("present"); fitPresent(); }
+  var modo=p[0];
+  if(modo!=="still" && modo!=="st") return;
   p.slice(1).forEach(function(k){
     if(k==="chg"){ S.charging=true; var c=$("chkChg"); if(c) c.checked=true; }
     else if(k.indexOf("bat")===0){ S.bat=parseInt(k.slice(3),10)||S.bat;
@@ -1158,6 +1165,7 @@ document.body.setAttribute("data-diag",
     else if(k==="moment"){ S.charging=true; var cc=$("chkChg"); if(cc) cc.checked=true;
       S.glance={kind:"moment",text:"Cargando…",until:nowMs()+60000}; }
   });
+  if(modo!=="still") return;                   // #st: el anillo sigue animando
   snapP81();                                  // F81 ya asentado en la captura
   stop(); drawFrame(1,1);
   /* muestreo de píxeles: bandas en la columna y la fila del centro */
