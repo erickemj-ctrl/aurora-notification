@@ -1831,6 +1831,25 @@ class RingView(context: Context) : View(context) {
 
     fun isGlanceActive(): Boolean = SystemClock.uptimeMillis() < glanceUntil
 
+    // F101b: ETA bajo el % — baja desde el %, se queda y vuelve (cada15 min)
+    private var chargeEtaText: String? = null
+    private var chargeEtaStartAt = 0L
+    private var chargeEtaEndAt = 0L
+
+    /**
+     * F101b — muestra el ETA de carga BAJO el % durante [durationMs]:
+     * el texto baja desde el % hasta su sitio, se queda y vuelve al %
+     * (rampa lineal, el mismo espíritu de fundido de los dots).
+     */
+    fun showChargeEta(text: String, durationMs: Long = 10_000L) {
+        if (RingSettings.ultraSaverActive(context)) return   // F100: sin animaciones
+        android.util.Log.d("AuroraDbg", "F101b showChargeEta: '$text' ${durationMs}ms")
+        chargeEtaText = text
+        chargeEtaStartAt = SystemClock.uptimeMillis()
+        chargeEtaEndAt = chargeEtaStartAt + durationMs
+        postInvalidate()
+    }
+
     /** Muestra un destello del modo vistazo durante [durationMs] y vuelve. */
     fun showGlance(kind: String, text: String, durationMs: Long = 2600) {
         glanceUntil = SystemClock.uptimeMillis() + durationMs
@@ -1845,10 +1864,8 @@ class RingView(context: Context) : View(context) {
         s.notificationIcon != null -> CenterContent.AppIcon(s.notificationIcon)
         s.countdownRemainingMs > 0 -> CenterContent.Glance("countdown", formatCountdown(s.countdownRemainingMs))
         // F22b: el rayo de carga manda sobre música/red (la notificación sigue primera)
-        // F101: ETA real de la sesión de carga (si no hay estimación, el rayo)
-        s.charging -> if (s.chargeEta != null) {
-            CenterContent.Glance("charging", s.chargeEta)
-        } else CenterContent.Bolt
+        // F101b: el ETA ya NO va en el centro — se dibuja bajo el % (showChargeEta)
+        s.charging -> CenterContent.Bolt
         s.musicPlaying -> CenterContent.Note
         s.onWifi -> CenterContent.Wifi
         else -> CenterContent.Label(s.networkLabel)
@@ -2278,6 +2295,39 @@ class RingView(context: Context) : View(context) {
             }
             textPaint.isFakeBoldText = false
         }
+
+        // F101b: ETA de carga BAJO el % — baja desde el % hasta su sitio,
+        // se queda (10 s) y vuelve al % con rampa lineal (mismo espíritu de
+        // fundido que los dots). Se repite cada15 min desde el servicio.
+        val etaNow = SystemClock.uptimeMillis()
+        if (chargeEtaText != null && etaNow < chargeEtaEndAt) {
+            val ramp = 450f
+            val p = when {
+                etaNow < chargeEtaStartAt + ramp -> (etaNow - chargeEtaStartAt) / ramp
+                etaNow > chargeEtaEndAt - ramp -> (chargeEtaEndAt - etaNow) / ramp
+                else -> 1f
+            }.coerceIn(0f, 1f)
+            // ancla = sitio del % (F81 arriba→rueda abajo; si no, el clásico)
+            val anchorY = if (pctNumAlpha > 0.01f) {
+                val angEta = 270f + 180f * pctRoll
+                val rTop2 = arcR * pctTopRadius
+                val rBot2 = arcR * pctTextPos
+                val r2 = rTop2 + (rBot2 - rTop2) * pctRoll
+                c + (r2 * sin(Math.toRadians(angEta.toDouble()))).toFloat()
+            } else c + arcR * pctTextPos
+            val etaCx = c + arcR * pctTextX       // F85: mismo centro que el %
+            textPaint.isFakeBoldText = false
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.textSize = ringSizePx * 0.105f
+            val etaOff = (textPaint.descent() + textPaint.ascent()) / 2f
+            // "baja" desde el %: delta =1,45 alturas de texto con el progreso
+            val etaY = anchorY + ringSizePx * 0.145f * p
+            val etaBaseline = min(etaY - etaOff, height.toFloat())
+            textPaint.color = withAlpha(adaptColor(batteryColor()), p * appear)
+            canvas.drawText(chargeEtaText!!, etaCx, etaBaseline, textPaint)
+            postInvalidateDelayed(50)   // anima mientras esté activo
+        }
+
         if (!hideDots) for (i in 0 until 4) {
             // F51: el punto 2 es el que "baja" a formar el ring de multimedia;
             // F52: al mantener pulsado, los puntos 1 y 3 también bajan (skip);
@@ -2772,15 +2822,6 @@ class RingView(context: Context) : View(context) {
             "low" -> {
                 drawBolt(canvas, cx, cy - dp(4f), alpha, Color.rgb(255, 107, 107))
                 centeredText(text, dp(10f), 11f, Color.rgb(255, 107, 107))
-            }
-            "charging" -> {
-                drawBolt(canvas, cx, cy - dp(4f), alpha)
-                // F101: alterna ETA ↔ vatios cuando vienen juntos ("a|b")
-                val parts = text.split("|")
-                val shown = if (parts.size == 2 &&
-                    (SystemClock.uptimeMillis() / 3500L) % 2L == 1L
-                ) parts[1] else parts[0]
-                centeredText(shown, dp(10f), 11f, Color.WHITE)
             }
             "done" -> {
                 val check = Path().apply {

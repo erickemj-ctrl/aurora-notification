@@ -46,6 +46,18 @@ class AuroraNotificationListener : NotificationListenerService() {
                         RingEvents.onSettingsChanged?.invoke()
                         return
                     }
+                    // F101b (SOLO depuración): forzar el ETA bajo el ring
+                    // para probar la animación (`--es eta "≈9 min"`).
+                    if (intent.hasExtra("eta")) {
+                        android.util.Log.d(
+                            "AuroraDbg",
+                            "F101b recv eta=${intent.getStringExtra("eta")}"
+                        )
+                        intent.getStringExtra("eta")?.let {
+                            RingEvents.onDebugEta?.invoke(it)
+                            return
+                        }
+                    }
                     // F105 (SOLO depuración): encolar una descarga real de
                     // prueba vía DownloadManager (`--es dl <url>`).
                     intent.getStringExtra("dl")?.let { url ->

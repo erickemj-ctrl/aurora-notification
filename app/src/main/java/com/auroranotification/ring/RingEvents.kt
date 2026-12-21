@@ -54,6 +54,10 @@ object RingEvents {
     @Volatile
     var onDownloadProgress: ((String, Int) -> Unit)? = null
 
+    /** F101b (depuración): forzar el ETA bajo el % del ring. */
+    @Volatile
+    var onDebugEta: ((String) -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

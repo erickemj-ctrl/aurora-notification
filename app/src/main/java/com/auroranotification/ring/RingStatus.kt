@@ -26,8 +26,6 @@ data class RingStatus(
     val notificationIcon: Bitmap? = null,
     /** F30: ms restantes de la cuenta atrás activa (0 = ninguna). */
     val countdownRemainingMs: Long = 0L,
-    /** F101: datos de carga para el centro ("≈45 min" o "≈45 min|18W"; null = sin estimación). */
-    val chargeEta: String? = null,
     /** F105: icono de la app que está descargando (pulsa en el centro; null = sin descarga). */
     val downloadIcon: Bitmap? = null,
     /** F105: lo que falta ("Faltan45,3 MB · ~4 min" o "Faltan45 %"; null = sin descarga). */

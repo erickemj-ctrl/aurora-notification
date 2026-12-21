@@ -234,6 +234,10 @@ class RingOverlayService : Service() {
         RingEvents.onDownloadProgress = { pkg, pct ->
             mainHandler.post { onDownloadProgress(pkg, pct) }
         }
+        // F101b (SOLO depuración): forzar el ETA bajo el ring (--es eta "≈9 min")
+        RingEvents.onDebugEta = { eta ->
+            mainHandler.post { ringView?.showChargeEta(eta, 10_000L) }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -268,6 +272,7 @@ class RingOverlayService : Service() {
         RingEvents.onMessagePosted = null
         RingEvents.onBackgroundLuminance = null
         RingEvents.onDownloadProgress = null   // F105
+        RingEvents.onDebugEta = null           // F101b
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -880,11 +885,13 @@ class RingOverlayService : Service() {
             chargeStartAt = now
             chargeStartPct = batteryPct
             chargeRatePerMin = 0f
+            lastEtaShownAt = 0L      // F101b: nueva sesión → primer ETA al haber estimación
         } else if (!charging && wasCharging) {
             chargeStartAt = 0L
             chargeStartPct = -1
             chargeRatePerMin = 0f
             chargeWatts = -1f
+            lastEtaShownAt = 0L      // F101b
         }
         if (charging && chargeStartPct >= 0 && chargeStartAt > 0) {
             val elapsedMin = (now - chargeStartAt) / 60_000f
@@ -906,24 +913,36 @@ class RingOverlayService : Service() {
     }
 
     /**
-     * F101 — ETA de carga a partir de la velocidad real de la sesión:
-     * "≈45 min" (+ "· 18W" cuando el hardware da vatios plausibles). Los
-     * separador "|" permite alternar ETA ↔ vatios en el centro (poco ancho).
+     * F101b — minutos hasta el100% con la velocidad real de la sesión
+     * (EMA de %/min); null mientras no haya estimación.
      */
-    private fun chargeEtaText(): String? {
+    private fun chargeEtaMinutes(): Int? {
         if (!charging || chargeRatePerMin <= 0.01f) return null
         val remaining = (100 - batteryPct).coerceAtLeast(0)
         if (remaining <= 0) return null          // ya está al100%
-        val totalMin = (remaining / chargeRatePerMin).toInt().coerceAtLeast(1)
-        val eta = if (totalMin < 60) {
-            "≈$totalMin min"
-        } else {
-            val h = totalMin / 60
-            val m = totalMin % 60
-            if (m == 0) "≈$h h" else "≈$h h" + m.toString().padStart(2, '0')
+        return (remaining / chargeRatePerMin).toInt().coerceAtLeast(1)
+    }
+
+    // F101b: último momento en que se enseñó el ETA bajo el % (0 = nunca)
+    private var lastEtaShownAt = 0L
+
+    /**
+     * F101b — el ETA baja desde el %, se queda10 s y vuelve (RingView):
+     * primer aviso en cuanto hay estimación de la sesión y después cada15 min
+     * hasta completar la carga. Sin animación en ultra ahorro (F100).
+     */
+    private fun maybeShowChargeEta() {
+        if (!charging || batteryPct >= 100) {
+            lastEtaShownAt = 0L
+            return
         }
-        val w = chargeWatts
-        return if (w > 0f) "$eta|${"%.0f".format(w)}W" else eta
+        val now = SystemClock.uptimeMillis()
+        if (lastEtaShownAt != 0L && now - lastEtaShownAt < 15 * 60_000L) return
+        val min = chargeEtaMinutes() ?: return   // aún sin estimación
+        lastEtaShownAt = now
+        val text = "≈" + fmtDur(min * 60L)
+        android.util.Log.d("AuroraDbg", "F101b eta show: $text (próximo en15 min)")
+        ringView?.showChargeEta(text, 10_000L)
     }
 
     // ---------- F105: descargas en curso (icono pulsante + lo que falta) ----------
@@ -1267,6 +1286,7 @@ class RingOverlayService : Service() {
                 }
             }
             if (!maybeApplyOccasion()) maybeApplyAutoTheme()   // F103 > F97: tema por tramo de hora
+            maybeShowChargeEta()     // F101b: ETA bajo el % (al conectar y cada15 min)
             startDownloadTick()     // F105: red de seguridad por si la notif no trajo progreso
             // F78: condición única (incluye el modo estricto de Aurora Ambient)
             if (shouldHide(currentForegroundPkg)) {
@@ -1881,7 +1901,6 @@ class RingOverlayService : Service() {
         notificationIcon = notifIcon,
         countdownRemainingMs = if (countdownEndAt > SystemClock.uptimeMillis())
             countdownEndAt - SystemClock.uptimeMillis() else 0L,
-        chargeEta = chargeEtaText(),   // F101
         downloadIcon = dlIcon,         // F105
         downloadText = dlText,         // F105
     )
