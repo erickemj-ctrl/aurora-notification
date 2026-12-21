@@ -1766,6 +1766,39 @@ class RingView(context: Context) : View(context) {
         }
     }
 
+    // F99: arco de batería con degradado (misma tonalidad, más luz al final)
+    var arcGradient: Boolean = true
+        set(value) { if (field != value) { field = value; invalidate() } }
+
+    /** F99: versión más luminosa del color (mismo tono) para el degradado. */
+    private fun lighterColor(color: Int): Int {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(color, hsv)
+        hsv[2] = (hsv[2] * 1.35f).coerceAtMost(1f)
+        hsv[1] = hsv[1] * 0.92f
+        return android.graphics.Color.HSVToColor(hsv)
+    }
+
+    // F99: caché del shader (se reconstruye solo si cambia color/alfa/centro)
+    private var gradKey: String? = null
+    private var gradShader: android.graphics.Shader? = null
+
+    private fun arcGradientShader(base: Int, alpha: Float, c: Float): android.graphics.Shader {
+        val key = "$base|${(alpha * 100).toInt()}|$c"
+        if (key == gradKey && gradShader != null) return gradShader!!
+        val sg = android.graphics.SweepGradient(
+            c, c,
+            intArrayOf(withAlpha(base, alpha), withAlpha(lighterColor(base), alpha)),
+            null
+        )
+        val m = android.graphics.Matrix()
+        m.postRotate(arcStart, c, c)   // el degradado arranca donde empieza el arco
+        sg.setLocalMatrix(m)
+        gradKey = key
+        gradShader = sg
+        return sg
+    }
+
     /** F22b/F24: color del arco — azul mientras carga; semántico por nivel si no. */
     private fun batteryColor(): Int =
         if (status.charging) chargeColor else RingTheme.batteryColorFor(status.batteryPct)
@@ -2057,7 +2090,10 @@ class RingView(context: Context) : View(context) {
         val sweep = min(batteryFull, arcSweep * sweepIn)
         batteryPaint.strokeWidth = stroke
         // F22b: mientras carga el arco cambia a ámbar (si no, color semántico)
-        batteryPaint.color = withAlpha(adaptColor(batteryColor()), ringAlpha)
+        // F99: con degradado, el color aclara a lo largo del arco (mismo tono)
+        val arcBase = adaptColor(batteryColor())
+        batteryPaint.color = withAlpha(arcBase, ringAlpha)
+        batteryPaint.shader = if (arcGradient) arcGradientShader(arcBase, ringAlpha, c) else null
         if (status.charging && chargeAnimOn) {   // F40: interruptor de animación de carga
             // F29: glow sutil (antes exagerado) + destello suave al completar la vuelta
             val now = SystemClock.uptimeMillis()

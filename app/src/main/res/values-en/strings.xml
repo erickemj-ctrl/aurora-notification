@@ -286,6 +286,8 @@
     <string name="auto_t1">Dawn · 06:00–10:00</string>
     <string name="auto_t2">Day · 10:00–17:00</string>
     <string name="auto_t3">Golden hour · 17:00–22:00</string>
+    <string name="arc_grad_name">Gradient arc</string>
+    <string name="arc_grad_desc">The arc color gently lightens along its path (same meaning per level).</string>
     <string name="scene_scheduled_toast">Scene “%1$s” scheduled at %2$s</string>
     <string name="anim_name_spin">Spin</string>
     <string name="anim_name_slide">Slide</string>

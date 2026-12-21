@@ -528,6 +528,17 @@ object RingSettings {
         else -> 3
     }
 
+    // ---- F99: arco de batería con degradado ----
+    private const val KEY_ARC_GRADIENT = "ring_arc_gradient"
+
+    /** Por defecto activo: el color semántico aclara a lo largo del arco. */
+    fun arcGradientEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ARC_GRADIENT, true)
+
+    fun setArcGradientEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ARC_GRADIENT, value).apply()
+    }
+
     // ---- F63: vista previa de mensajes (opcional, APAGADA por defecto) ----
     private const val KEY_MSG_PREVIEW = "msg_preview_enabled"
 

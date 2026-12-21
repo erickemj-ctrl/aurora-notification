@@ -585,6 +585,16 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
                 refreshPreview()
             })
+            // F99: arco de batería con degradado (mismo tono, más luz al final)
+            card.addView(toggleRow(
+                getString(R.string.arc_grad_name),
+                getString(R.string.arc_grad_desc),
+                { RingSettings.arcGradientEnabled(this) }
+            ) { on ->
+                RingSettings.setArcGradientEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+                refreshPreview()
+            })
             // F64/F65: qué muestran los puntos mientras carga (3 opciones)
             card.addView(label(getString(R.string.dots_mode_label)))
             card.addView(body(getString(R.string.dots_mode_desc)))
