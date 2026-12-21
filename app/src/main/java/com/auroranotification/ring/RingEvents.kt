@@ -64,6 +64,14 @@ object RingEvents {
     @Volatile
     var onDebugEta: ((String) -> Unit)? = null
 
+    /** F108 (depuración): abrir la tarjeta de mensajes directamente. */
+    @Volatile
+    var onDebugOpenCard: (() -> Unit)? = null
+
+    /** F108 (depuración): enviar una respuesta al hilo más reciente. */
+    @Volatile
+    var onDebugReply: ((String) -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

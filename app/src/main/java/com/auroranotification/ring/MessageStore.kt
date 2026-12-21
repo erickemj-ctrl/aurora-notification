@@ -43,6 +43,10 @@ object MessageStore {
     /** El hilo más reciente (el que ve la burbuja). */
     val latest: Msg? get() = threads.firstOrNull()
 
+    /** F108b: ¿este mensaje permite respuesta inline (acción con RemoteInput)? */
+    fun hasReply(msg: Msg): Boolean =
+        msg.notification.actions?.any { !it.remoteInputs.isNullOrEmpty() } == true
+
     fun push(
         pkg: String,
         label: String,
@@ -54,8 +58,19 @@ object MessageStore {
     ) {
         if (pkg in muted) return
         val msg = Msg(pkg, label, title, body, System.currentTimeMillis(), icon, n, key)
-        // Mismo emisor → actualiza SU hilo y lo sube al frente (máx.5)
-        threads = (listOf(msg) + threads.filter { it.pkg != pkg }).take(5)
+        // F108b: un resumen («N mensajes nuevos», SIN acciones) NO debe
+        // reemplazar al hilo del chat individual que sí tiene «Responder»:
+        // si el hilo actual de esa app permite responder y el nuevo no, se
+        // conserva el actual (el chat individual se sigue actualizando con
+        // cada mensaje, así que el texto no se queda cortado).
+        val actual = threads.firstOrNull { it.pkg == pkg }
+        val conservar = actual != null && hasReply(actual) && !hasReply(msg)
+        val lista = if (conservar) {
+            listOf(actual) + threads.filter { it.pkg != pkg }
+        } else {
+            (listOf(msg) + threads.filter { it.pkg != pkg })
+        }
+        threads = lista.take(5)
         count += 1
     }
 

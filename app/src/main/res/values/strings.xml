@@ -195,6 +195,7 @@
     <string name="msg_badge_name">Badge de no leídos</string>
     <string name="msg_badge_desc">Al cerrarse la burbuja, el punto del ring conserva el contador mientras haya mensajes sin leer.</string>
     <string name="msg_sent_toast">Respuesta enviada</string>
+    <string name="msg_reply_failed">No se pudo enviar: la notificación ya no está activa</string>
     <string name="section_glance">De un vistazo</string>
     <string name="glance_intro">Destellos de 2-3 segundos con información útil, sin abrir la app. El centro vuelve solo a su icono habitual.</string>
     <string name="glance_clock_name">Hora y alarma</string>

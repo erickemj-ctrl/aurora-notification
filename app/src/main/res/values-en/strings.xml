@@ -186,6 +186,7 @@
     <string name="msg_badge_name">Unread badge</string>
     <string name="msg_badge_desc">When the bubble closes, the ring dot keeps the counter while there are unread messages.</string>
     <string name="msg_sent_toast">Reply sent</string>
+    <string name="msg_reply_failed">Couldn\'t send: the notification is no longer active</string>
     <string name="section_glance">At a glance</string>
     <string name="glance_intro">2–3 second flashes with useful info, without opening the app. The center returns to its usual icon by itself.</string>
     <string name="glance_clock_name">Clock &amp; alarm</string>

@@ -246,6 +246,21 @@ class RingOverlayService : Service() {
         RingEvents.onDebugEta = { eta ->
             mainHandler.post { ringView?.showChargeEta(eta, 10_000L) }
         }
+        // F108 (SOLO depuración): abrir la tarjeta de mensajes (--es opencard)
+        RingEvents.onDebugOpenCard = { mainHandler.post { showMessageBox() } }
+        // F108 (SOLO depuración): responder al hilo más reciente (--es replymsg)
+        RingEvents.onDebugReply = { txt ->
+            mainHandler.post {
+                val m = MessageStore.latest
+                if (m == null) {
+                    android.util.Log.d("AuroraDbg", "F108 reply SKIP (sin hilos)")
+                } else {
+                    android.util.Log.d(
+                        "AuroraDbg", "F108 reply intento '${txt}' -> ${sendReply(m, txt)}"
+                    )
+                }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -283,6 +298,8 @@ class RingOverlayService : Service() {
         RingEvents.onBackgroundLuminance = null
         RingEvents.onDownloadProgress = null   // F105
         RingEvents.onDebugEta = null           // F101b
+        RingEvents.onDebugOpenCard = null      // F108
+        RingEvents.onDebugReply = null         // F108
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -1385,8 +1402,22 @@ class RingOverlayService : Service() {
     /** Tocar la burbuja 💬: marca como vista y abre la tarjeta con el texto. */
     private fun showMessageBox() {
         val ring = ringView ?: return
-        if (msgBox != null) return
-        val first = MessageStore.latest ?: return
+        if (msgBox != null) {
+            android.util.Log.d("AuroraDbg", "F108 card SKIP (ya abierta)")
+            return
+        }
+        val first = MessageStore.latest
+        if (first == null) {
+            android.util.Log.d(
+                "AuroraDbg", "F108 card SKIP (sin hilos: count=${MessageStore.count})"
+            )
+            return
+        }
+        android.util.Log.d(
+            "AuroraDbg",
+            "F108 card OPEN hilos=${MessageStore.threads.size} " +
+                "reply=${MessageStore.hasReply(first)}"
+        )
         MessageStore.markSeen()
         ring.setMessageCount(0)
 
@@ -1589,10 +1620,19 @@ class RingOverlayService : Service() {
             setOnClickListener {
                 val reply = input.text.toString().trim()
                 if (reply.isNotEmpty()) {
-                    sendReply(msg, reply)
-                    Toast.makeText(
-                        this@RingOverlayService, R.string.msg_sent_toast, Toast.LENGTH_SHORT
-                    ).show()
+                    // F108a: sendReply avisa si el envío falló (p. ej. la
+                    // notificación de origen ya fue cancelada por la app).
+                    if (sendReply(msg, reply)) {
+                        Toast.makeText(
+                            this@RingOverlayService, R.string.msg_sent_toast,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            this@RingOverlayService, R.string.msg_reply_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                     MessageStore.removeThread(msg.key)
                     afterThreadChange(accent)
                 }
@@ -1605,7 +1645,7 @@ class RingOverlayService : Service() {
         root.addView(editRow)
         // Fila principal: Responder (si la app lo permite) · Abrir · ✕
         val notif = msg.notification
-        val hasReply = notif?.actions?.any { !it.remoteInputs.isNullOrEmpty() } == true
+        val hasReply = MessageStore.hasReply(msg)
         val hasOpen = notif?.contentIntent != null ||
             packageManager.getLaunchIntentForPackage(msg.pkg) != null
         val btnRow = LinearLayout(this).apply {
@@ -1630,8 +1670,17 @@ class RingOverlayService : Service() {
                         runCatching { windowManager.updateViewLayout(msgBox, p) }
                     }
                     input.requestFocus()
+                    // F108a: el foco de la ventana se concede en el siguiente
+                    // passe de layout — pedir el teclado al instante fallaba en
+                    // silencio. Se pide tras el layout y, por si acaso, otra
+                    // vez a los250 ms.
                     val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-                    imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+                    input.post { imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) }
+                    input.postDelayed({
+                        if (editRow.visibility == View.VISIBLE) {
+                            imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+                        }
+                    }, 250L)
                 }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(8)
@@ -1725,6 +1774,7 @@ class RingOverlayService : Service() {
         }
         val addRes = runCatching { windowManager.addView(root, params) }
         if (addRes.isFailure) android.util.Log.e("AuroraDbg", "CARD addView FAIL", addRes.exceptionOrNull())
+        else android.util.Log.d("AuroraDbg", "F108 card ventana add OK")
         msgBox = root
         msgBoxParams = params
         // F63c: al abrir la tarjeta, la burbuja 💬 se pliega (la tarjeta la
@@ -1760,26 +1810,66 @@ class RingOverlayService : Service() {
     }
 
     /** Respuesta inline: se rellena el RemoteInput de la acción de la app. */
-    private fun sendReply(msg: MessageStore.Msg, text: String) {
-        val action = msg.notification.actions?.firstOrNull { !it.remoteInputs.isNullOrEmpty() } ?: return
-        runCatching {
+    private fun sendReply(msg: MessageStore.Msg, text: String): Boolean {
+        val action = msg.notification.actions
+            ?.firstOrNull { !it.remoteInputs.isNullOrEmpty() }
+        if (action == null) {
+            android.util.Log.d("AuroraDbg", "F108 reply sin accion con RemoteInput")
+            return false
+        }
+        val res = runCatching {
             val fillIn = Intent()
             val results = Bundle()
             for (ri in action.remoteInputs) results.putCharSequence(ri.resultKey, text)
             RemoteInput.addResultsToIntent(action.remoteInputs, fillIn, results)
-            action.actionIntent.send(this, 0, fillIn)
+            // F108a: igual que al abrir — el emisor (nosotros) debe otorgar
+            // sus privilegios de arranque en segundo plano (Android 14+).
+            action.actionIntent.send(this, 0, fillIn, null, null, null, balOptions())
         }
+        android.util.Log.d(
+            "AuroraDbg",
+            "F108 reply ok=${res.isSuccess} err=${res.exceptionOrNull()?.message}"
+        )
+        return res.isSuccess
     }
+
+    /**
+     * F108a: `ActivityOptions` con el modo de arranque en segundo plano
+     * otorgado. Sin esto, Android 14+ **bloquea en silencio** el envío de un
+     * `PendingIntent` creado por otra app (no lanza excepción: el sistema
+     * solo lo anota en Logcat), y por eso «Abrir» cerraba la tarjeta sin
+     * hacer nada. `ALLOW_IF_VISIBLE` lo permite solo si nuestra app está
+     * visible en pantalla (lo está: la tarjeta es una ventana overlay con
+     * permiso `SYSTEM_ALERT_WINDOW`, excepción general de BAL).
+     */
+    private fun balOptions(): Bundle =
+        android.app.ActivityOptions.makeBasic().apply {
+            setPendingIntentBackgroundActivityStartMode(
+                android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+            )
+        }.toBundle()
 
     /** Abre el chat real (contentIntent) o, en su defecto, la app. */
     private fun openMessageApp(msg: MessageStore.Msg) {
         val contentIntent = msg.notification.contentIntent
-        val handled = contentIntent != null && runCatching { contentIntent.send() }.isSuccess
-        if (!handled) {
-            packageManager.getLaunchIntentForPackage(msg.pkg)?.let { launch ->
+        var abierto = false
+        if (contentIntent != null) {
+            abierto = runCatching {
+                contentIntent.send(this, 0, null, null, null, null, balOptions())
+            }.also {
+                android.util.Log.d(
+                    "AuroraDbg",
+                    "F108 open send ok=${it.isSuccess} err=${it.exceptionOrNull()?.message}"
+                )
+            }.isSuccess
+        }
+        if (!abierto) {
+            val launch = packageManager.getLaunchIntentForPackage(msg.pkg)
+            val ok = launch != null && runCatching {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { startActivity(launch) }
-            }
+                startActivity(launch)
+            }.isSuccess
+            android.util.Log.d("AuroraDbg", "F108 open fallback pkg=${msg.pkg} ok=$ok")
         }
         // F74: consume solo ese hilo (los demás siguen en la lista)
         MessageStore.removeThread(msg.key)

@@ -74,6 +74,122 @@ class AuroraNotificationListener : NotificationListenerService() {
                         android.util.Log.d("AuroraDbg", "F105 debug enqueue id=$id url=$url")
                         return
                     }
+                    // F108c (SOLO depuración): abrir la tarjeta directamente
+                    // (`--es opencard 1`) para probar sus botones sin gesto.
+                    if (intent.hasExtra("opencard")) {
+                        RingEvents.onDebugOpenCard?.invoke()
+                        android.util.Log.d("AuroraDbg", "F108 opencard solicitado")
+                        return
+                    }
+                    // F108c (SOLO depuración): inspeccionar las notificaciones
+                    // activas (acciones y RemoteInput) — `--es dumpnotif`.
+                    if (intent.hasExtra("dumpnotif")) {
+                        val activas = getActiveNotifications()
+                        for (sbn in activas) {
+                            val n = sbn.notification ?: continue
+                            val acts = n.actions?.joinToString(" | ") { a ->
+                                "${a.title} ri=${a.remoteInputs?.size ?: 0}"
+                            } ?: "SIN ACCIONES"
+                            android.util.Log.d(
+                                "AuroraDbg",
+                                "F108 dump ${sbn.packageName} tag=${sbn.tag} " +
+                                    "content=${n.contentIntent != null} actions: $acts"
+                            )
+                        }
+                        android.util.Log.d("AuroraDbg", "F108 dump total=${activas.size}")
+                        return
+                    }
+                    // F108c (SOLO depuración): enviar respuesta directa al
+                    // hilo más reciente (`--es replymsg "hola"`).
+                    intent.getStringExtra("replymsg")?.let { txt ->
+                        RingEvents.onDebugReply?.invoke(txt)
+                        return
+                    }
+                    // F108c (SOLO depuración): volcar los hilos encolados
+                    // (`--es dumpthreads`) — comprueba si el hilo conserva la
+                    // acción de respuesta tras llegar un resumen.
+                    if (intent.hasExtra("dumpthreads")) {
+                        val ts = MessageStore.threads
+                        android.util.Log.d(
+                            "AuroraDbg",
+                            "F108 threads n=${ts.size} count=${MessageStore.count} " +
+                                ts.joinToString(" || ") {
+                                    "${it.pkg}/${it.title} reply=${MessageStore.hasReply(it)}"
+                                }
+                        )
+                        return
+                    }
+                    // F108c (SOLO depuración): notificación de prueba REAL con
+                    // «Abrir» (contentIntent) y «Responder» (RemoteInput hacia
+                    // este mismo receptor) para verificar ambos flujos de la
+                    // tarjeta sin esperar mensajes reales:
+                    //   `--es testnotif "https://example.com"`
+                    intent.getStringExtra("testnotif")?.let { destino ->
+                        val nm = ctx.getSystemService(
+                            android.app.NotificationManager::class.java
+                        )
+                        nm.createNotificationChannel(
+                            android.app.NotificationChannel(
+                                "aurora_debug", "Aurora depuración",
+                                android.app.NotificationManager.IMPORTANCE_DEFAULT
+                            )
+                        )
+                        // Creador del contentIntent: Android 15+ exige que el
+                        // creador otorgue también sus privilegios (debug).
+                        val abrir = android.app.PendingIntent.getActivity(
+                            ctx, 9101,
+                            Intent(Intent.ACTION_VIEW, android.net.Uri.parse(destino))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                                android.app.PendingIntent.FLAG_IMMUTABLE,
+                            android.app.ActivityOptions.makeBasic().apply {
+                                setPendingIntentCreatorBackgroundActivityStartMode(
+                                    android.app.ActivityOptions
+                                        .MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                                )
+                            }.toBundle()
+                        )
+                        val replyPi = android.app.PendingIntent.getBroadcast(
+                            ctx, 9102,
+                            Intent("com.auroranotification.ring.DEBUG_PUSH")
+                                .setPackage(ctx.packageName)
+                                .putExtra("replydebug", true),
+                            // FLAG_MUTABLE: con IMMUTABLE el sistema ignora el
+                            // relleno del RemoteInput y no llegaría el texto.
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                                android.app.PendingIntent.FLAG_MUTABLE
+                        )
+                        val ri = android.app.RemoteInput.Builder("aurora_reply")
+                            .setLabel("Respuesta de prueba").build()
+                        val n = android.app.Notification.Builder(ctx, "aurora_debug")
+                            .setSmallIcon(android.R.drawable.ic_dialog_info)
+                            .setContentTitle("Prueba Aurora")
+                            .setContentText("Mensaje de prueba con Abrir y Responder")
+                            .setContentIntent(abrir)
+                            .addAction(
+                                android.app.Notification.Action.Builder(
+                                    null, "Responder", replyPi
+                                ).addRemoteInput(ri).build()
+                            )
+                            .build()
+                        runCatching { nm.notify(9100, n) }
+                        MessageStore.push(
+                            "com.whatsapp.w4b", "WhatsApp Business",
+                            "Prueba Aurora", "Mensaje de prueba con Abrir y Responder",
+                            n, null, "debug:testnotif:9100",
+                        )
+                        RingEvents.onMessagePosted?.invoke("com.whatsapp.w4b")
+                        android.util.Log.d("AuroraDbg", "F108 testnotif publicada")
+                        return
+                    }
+                    // F108c: respuesta de prueba recibida (RemoteInput).
+                    android.app.RemoteInput.getResultsFromIntent(intent)?.let { res ->
+                        android.util.Log.d(
+                            "AuroraDbg",
+                            "F108 REPLY recibido: '${res.getCharSequence("aurora_reply")}'"
+                        )
+                        return
+                    }
                     val pkg = intent.getStringExtra("pkg") ?: return
                     val title = intent.getStringExtra("title") ?: return
                     val text = intent.getStringExtra("text") ?: return
