@@ -305,6 +305,9 @@
     <string name="anim_name_slide">Desliza</string>
     <string name="anim_name_wave">Onda</string>
     <string name="anim_name_pop">Pop</string>
+    <string name="anim_name_eclipse">Eclipse</string>
+    <string name="anim_name_flow">Flujo</string>
+    <string name="anim_name_drops">Gotas</string>
     <string name="speed_super_slow">Súper lenta</string>
     <string name="anim_enabled_name">Animaciones</string>
     <string name="anim_enabled_desc">Despliegue y salida animados del ring. Desactivado: aparece y desaparece al instante</string>

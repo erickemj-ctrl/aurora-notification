@@ -291,6 +291,9 @@
     <string name="anim_name_slide">Slide</string>
     <string name="anim_name_wave">Wave</string>
     <string name="anim_name_pop">Pop</string>
+    <string name="anim_name_eclipse">Eclipse</string>
+    <string name="anim_name_flow">Flow</string>
+    <string name="anim_name_drops">Drops</string>
     <string name="speed_super_slow">Super slow</string>
     <string name="anim_enabled_name">Animations</string>
     <string name="anim_enabled_desc">Animated ring entrance and exit. Off: it appears and disappears instantly</string>

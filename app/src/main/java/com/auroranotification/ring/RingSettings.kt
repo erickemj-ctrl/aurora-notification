@@ -167,6 +167,10 @@ object RingSettings {
     const val ANIM_SLIDE = "slide"
     const val ANIM_WAVE = "wave"
     const val ANIM_POP = "pop"
+    // F98: estilos nuevos (Eclipse, Flujo, Gotas)
+    const val ANIM_ECLIPSE = "eclipse"
+    const val ANIM_FLOW = "flow"
+    const val ANIM_DROPS = "drops"
 
     const val SPEED_FAST = "fast"
     const val SPEED_NORMAL = "normal"

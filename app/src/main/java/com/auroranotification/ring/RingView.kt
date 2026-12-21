@@ -1952,6 +1952,28 @@ class RingView(context: Context) : View(context) {
                 dotsAlpha = ((appear - 0.2f) / 0.5f).coerceIn(0f, 1f)
                 iconAlpha = ((appear - 0.25f) / 0.4f).coerceIn(0f, 1f)
             }
+            // F98: estilos nuevos (Eclipse, Flujo, Gotas)
+            RingSettings.ANIM_ECLIPSE -> {   // el anillo late como una corona eclipse
+                rotation = (1f - appear) * -60f
+                sweepIn = (appear / 0.6f).coerceIn(0f, 1f)
+                scale = 0.92f + 0.08f * sin(appear * PI).toFloat()
+                ringAlpha = min(1f, appear * 1.4f)
+                dotsAlpha = ((appear - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                iconAlpha = ((appear - 0.6f) / 0.4f).coerceIn(0f, 1f)
+            }
+            RingSettings.ANIM_FLOW -> {   // F98: arco completo respirando como la aurora
+                sweepIn = 1f
+                scale = 1f + sin(appear * PI * 2).toFloat() * (1f - appear) * 0.05f
+                ringAlpha = min(1f, appear * 1.3f)
+                dotsAlpha = ((appear - 0.35f) / 0.45f).coerceIn(0f, 1f)
+                iconAlpha = ((appear - 0.25f) / 0.75f).coerceIn(0f, 1f)
+            }
+            RingSettings.ANIM_DROPS -> {   // F98: sube suave y los puntos caen gota a gota
+                transY = -(1f - appear) * dp(16f)
+                ringAlpha = min(1f, appear * 1.5f)
+                dotsAlpha = appear
+                iconAlpha = ((appear - 0.6f) / 0.4f).coerceIn(0f, 1f)
+            }
             else -> {   // ANIM_UNFOLD
                 sweepIn = (appear / 0.7f).coerceIn(0f, 1f)
                 scale = 0.85f + 0.15f * sweepIn
@@ -2231,6 +2253,9 @@ class RingView(context: Context) : View(context) {
             } else if (animStyleId == RingSettings.ANIM_WAVE) {
                 // F40: cascada de onda (al salir, al revés)
                 ((appear - (0.25f + i * 0.11f)) / 0.14f).coerceIn(0f, 1f)
+            } else if (animStyleId == RingSettings.ANIM_DROPS) {
+                // F98: gota a gota (al salir, al revés)
+                ((appear - (0.55f + i * 0.13f)) / 0.14f).coerceIn(0f, 1f)
             } else {
                 dotsAlpha
             }

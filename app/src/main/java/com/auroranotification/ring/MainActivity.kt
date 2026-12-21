@@ -847,6 +847,9 @@ class MainActivity : Activity() {
                 RingSettings.ANIM_SLIDE to getString(R.string.anim_name_slide),
                 RingSettings.ANIM_WAVE to getString(R.string.anim_name_wave),
                 RingSettings.ANIM_POP to getString(R.string.anim_name_pop),
+                RingSettings.ANIM_ECLIPSE to getString(R.string.anim_name_eclipse),
+                RingSettings.ANIM_FLOW to getString(R.string.anim_name_flow),
+                RingSettings.ANIM_DROPS to getString(R.string.anim_name_drops),
             )
             stateProviders[animLabel] = {
                 getString(
