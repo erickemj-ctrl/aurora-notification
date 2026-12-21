@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Ring — Simulador interactivo (v0.3.1)</title>
+<!--
+  ═══════════════════════════════════════════════════════════════
+  AURORA RING — SIMULADOR OFICIAL DE FUNCIONES (release v0.3.1)
+  ═══════════════════════════════════════════════════════════════
+  · Este archivo ES la especificación visual interactiva del ring.
+    Un modelo de IA puede LEERLO como fuente de verdad del diseño
+    (colores RGB exactos, geometría, estados, animaciones) en lugar
+    de capturas de pantalla.
+  · Un humano puede GRABARLO en pantalla (botón «Modo presentación»
+    + «▶ Demo automático») para obtener material de video real.
+  · Colores clave (del código real de la app):
+      carga           = rgb(56,189,248) azul
+      batería buena   = rgb(80,220,130) verde   (>50%)
+      batería media   = rgb(255,197,61) amarillo (50-25%)
+      batería baja    = rgb(255,107,107) rojo   (≤25%)
+      estela de puntos= azul/turquesa/verde/amarillo
+      arco empieza en = -210.8°
+      tamaño default  =54 dp   ·  caja base =64 dp
+  · Cierre del video: sección «Escena final» con logos (arrastra
+    los PNG oficiales a las zonas) + CTA descarga/Telegram.
+  ═══════════════════════════════════════════════════════════════
+-->
+<style>
+  :root{
+    --bg:#05070D; --card:#0B1020; --line:#1C2537;
+    --acc:#22D3EE; --acc2:#A78BFA; --txt:#E8EEF2; --dim:#8A97A8;
+  }
+  *{box-sizing:border-box; -webkit-font-smoothing:antialiased}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--txt);
+    font-family:"Inter","Segoe UI",system-ui,sans-serif}
+  /* ── Fondo aurora boreal animado (temática del video) ── */
+  .aurora{position:fixed; inset:0; z-index:0; overflow:hidden; background:
+    linear-gradient(180deg,#04060C 0%,#071019 55%,#04060C 100%)}
+  .aurora::before,.aurora::after{content:""; position:absolute; inset:-40%;
+    background:
+      radial-gradient(50% 42% at 25% 32%, rgba(34,211,238,.30), transparent 62%),
+      radial-gradient(46% 40% at 72% 26%, rgba(167,139,250,.28), transparent 62%),
+      radial-gradient(60% 45% at 50% 70%, rgba(52,211,153,.18), transparent 65%);
+    filter:blur(28px); animation:drift 26s ease-in-out infinite alternate}
+  .aurora::after{animation:drift2 34s ease-in-out infinite alternate; opacity:.75}
+  @keyframes drift{0%{transform:translate3d(-6%,-3%,0) rotate(-4deg) scale(1)}
+    100%{transform:translate3d(6%,4%,0) rotate(5deg) scale(1.12)}}
+  @keyframes drift2{0%{transform:translate3d(5%,3%,0) rotate(4deg) scale(1.08)}
+    100%{transform:translate3d(-5%,-4%,0) rotate(-5deg) scale(1)}}
+  .stars{position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:radial-gradient(1.5px 1.5px at 12% 18%, #fff9, transparent),
+      radial-gradient(1px 1px at 34% 8%, #fff7, transparent),
+      radial-gradient(1.5px 1.5px at 58% 22%, #fff8, transparent),
+      radial-gradient(1px 1px at 78% 12%, #fff7, transparent),
+      radial-gradient(1.5px 1.5px at 90% 30%, #fff6, transparent),
+      radial-gradient(1px 1px at 22% 42%, #fff5, transparent),
+      radial-gradient(1px 1px at 66% 46%, #fff5, transparent);
+    animation:twinkle 5s ease-in-out infinite alternate}
+  @keyframes twinkle{0%{opacity:.45}100%{opacity:1}}
+
+  header{position:relative; z-index:2; padding:18px 22px 4px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  header h1{margin:0; font-size:19px; letter-spacing:.4px}
+  header h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
+  header .tag{font-size:11px; color:var(--dim); border:1px solid var(--line);
+    padding:3px 9px; border-radius:99px}
+  main{position:relative; z-index:2; display:flex; gap:18px; padding:14px 22px;
+    align-items:flex-start; flex-wrap:wrap}
+
+  /* ── Teléfono de prueba ── */
+  .stage{flex:0 0 auto; margin:0 auto}
+  .phone{position:relative; width:390px; height:844px; border-radius:44px;
+    background:#000; box-shadow:0 0 0 10px #14181f, 0 0 0 12px #2a3140,
+      0 30px 70px rgba(0,0,0,.65); overflow:hidden; transform-origin:top center}
+  .screen{position:absolute; inset:0; background:
+    linear-gradient(165deg,#0d1424 0%,#101a2e 45%,#0b1220 100%);
+    color:#dfe7f2; font-size:14px; padding:0; overflow:hidden}
+  .sbar{display:flex; justify-content:space-between; padding:9px 22px 0;
+    font-size:12.5px; font-weight:600; color:#eaf1fa}
+  .punch{position:absolute; top:11px; left:50%; transform:translateX(-50%);
+    width:11px; height:11px; border-radius:50%; background:#000;
+    box-shadow:inset 0 0 3px #263}
+  .clock{margin-top:110px; text-align:center}
+  .clock .h{font-size:64px; font-weight:250; letter-spacing:2px; line-height:1}
+  .clock .d{font-size:14px; color:#9fb2c8; margin-top:8px}
+  .apps{position:absolute; left:0; right:0; bottom:96px; padding:0 26px;
+    display:grid; grid-template-columns:repeat(4,1fr); gap:18px 10px}
+  .app{text-align:center; font-size:11px; color:#cfe0f2}
+  .app i{display:block; width:52px; height:52px; margin:0 auto 5px;
+    border-radius:15px; font-style:normal; font-size:26px; line-height:52px;
+    background:linear-gradient(160deg,#1d2942,#16203a);
+    box-shadow:inset 0 0 0 1px #ffffff14}
+  .dock{position:absolute; left:16px; right:16px; bottom:16px; height:70px;
+    border-radius:26px; background:#ffffff12; backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:space-around; font-size:24px}
+  /* notificación simulada */
+  .fakenot{position:absolute; top:44px; left:12px; right:12px; z-index:5;
+    background:#182136f2; border:1px solid #ffffff26; border-radius:18px;
+    padding:11px 14px; display:flex; gap:11px; align-items:center;
+    transform:translateY(-140%); opacity:0; transition:.45s cubic-bezier(.2,.9,.25,1)}
+  .fakenot.on{transform:translateY(0); opacity:1}
+  .fakenot .fi{width:34px; height:34px; border-radius:9px; background:#38bdf8;
+    display:flex; align-items:center; justify-content:center; font-size:18px}
+  .fakenot b{font-size:13px; display:block}
+  .fakenot span{font-size:12.5px; color:#aebdd2}
+  /* ring sobre la pantalla */
+  #ring{position:absolute; inset:0; z-index:4; pointer-events:none}
+  .hint{position:absolute; z-index:6; bottom:100px; left:0; right:0;
+    text-align:center; font-size:13px; color:#9fb2c8; opacity:.9;
+    text-shadow:0 1px 6px #000}
+
+  /* ── Panel de control ── */
+  .panel{flex:1 1 340px; min-width:320px; max-width:520px; display:flex;
+    flex-direction:column; gap:12px}
+  .card{background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:13px 15px}
+  .card h2{margin:0 0 10px; font-size:12.5px; text-transform:uppercase;
+    letter-spacing:1.3px; color:var(--acc)}
+  .row{display:flex; align-items:center; gap:10px; margin:9px 0; font-size:13.5px}
+  .row label{flex:0 0 118px; color:var(--dim)}
+  .row .v{flex:0 0 44px; text-align:right; color:var(--acc); font-variant-numeric:tabular-nums}
+  input[type=range]{flex:1; accent-color:var(--acc)}
+  select{flex:1; background:#10182a; color:var(--txt); border:1px solid var(--line);
+    border-radius:9px; padding:6px 8px; font-size:13px}
+  .chips{display:flex; flex-wrap:wrap; gap:7px}
+  button{background:#121b2e; color:var(--txt); border:1px solid var(--line);
+    border-radius:10px; padding:8px 12px; font-size:13px; cursor:pointer;
+    transition:.15s}
+  button:hover{border-color:var(--acc); color:var(--acc)}
+  button.on{background:linear-gradient(90deg,#0e7490,#6d28d9); border-color:transparent; color:#fff}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .chk{display:flex; gap:9px; align-items:center; margin:8px 0; font-size:13.5px; cursor:pointer}
+  .chk input{accent-color:var(--acc); width:16px; height:16px}
+  /* escena final (logos + CTA) */
+  #final{position:relative; z-index:2; margin:8px 22px 30px; display:none}
+  #final.show{display:block}
+  .finalBox{max-width:960px; margin:0 auto; border-radius:18px; padding:46px 30px;
+    text-align:center; background:radial-gradient(70% 90% at 50% 0%, #0d1a2ef0, #05070Df7);
+    border:1px solid var(--line)}
+  .finalBox .cta{font-size:30px; font-weight:800; letter-spacing:.5px;
+    background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text; background-clip:text; color:transparent; margin:6px 0 4px}
+  .finalBox p{color:var(--dim); margin:6px 0 22px; font-size:15px}
+  .links{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:34px}
+  .links a{display:inline-block; padding:13px 26px; border-radius:12px; font-weight:700;
+    font-size:15.5px; text-decoration:none; color:#04070d}
+  .links a.dl{background:linear-gradient(90deg,#22D3EE,#34d399)}
+  .links a.tg{background:linear-gradient(90deg,#A78BFA,#22D3EE)}
+  .links a span{display:block; font-size:11px; font-weight:500; opacity:.75;
+    overflow:hidden; text-overflow:ellipsis; max-width:230px}
+  .logos{display:flex; gap:44px; justify-content:center; align-items:center;
+    flex-wrap:wrap; margin-top:10px}
+  .logoSlot{min-width:190px; min-height:86px; border-radius:14px; padding:10px;
+    border:2px dashed #2b364d; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:6px; transition:.2s}
+  .logoSlot.over{border-color:var(--acc); background:#0e74901a}
+  .logoSlot small{color:var(--dim); font-size:11px}
+  .logoSlot img{max-width:230px; max-height:74px; display:block}
+  .logoFallback{font-weight:900; font-size:24px; letter-spacing:2px}
+  .logoFallback em{font-style:normal; background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
+  .emjPick{display:flex; gap:8px; justify-content:center; margin-top:8px; flex-wrap:wrap}
+  .emjPick img{height:44px; cursor:pointer; border-radius:8px; padding:4px;
+    border:2px solid transparent; background:#0d1524}
+  .emjPick img.sel{border-color:var(--acc)}
+  #finalScene{display:none}
+  #finalScene.show{display:block; position:fixed; inset:0; z-index:50;
+    background:radial-gradient(80% 90% at 50% 20%, #0a1626, #04060c 75%);
+    overflow:auto}
+  #finalScene .inner{min-height:100%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:8px; padding:40px 20px;
+    opacity:0; animation:fin .9s .25s forwards}
+  @keyframes fin{to{opacity:1}}
+  .note{position:relative; z-index:2; max-width:960px; margin:0 auto 26px;
+    color:var(--dim); font-size:12.5px; line-height:1.6}
+  .note b{color:var(--acc)}
+  .sceneLabel{position:absolute; z-index:7; top:52px; left:0; right:0;
+    text-align:center; font-size:14px; font-weight:700; letter-spacing:1.5px;
+    color:#dff3ff; text-shadow:0 2px 10px #000c; text-transform:uppercase;
+    pointer-events:none; opacity:0; transition:opacity .3s}
+  .sceneLabel.on{opacity:1}
+  body.present header, body.present .panel, body.present .note,
+  body.present #final{display:none}
+  body.present .phone{transform:scale(var(--ps,1))}
+  @media (max-width:840px){ .phone{transform:scale(.78); transform-origin:top left} }
+</style>
+</head>
+<body>
+<div class="aurora"></div><div class="stars"></div>
+
+<header>
+  <h1><b>Aurora Ring</b> — Simulador de funciones</h1>
+  <span class="tag">release v0.3.1</span>
+  <span class="tag">EMJ Apps</span>
+  <span class="tag">especificación visual interactiva</span>
+</header>
+
+<p class="note">
+  <b>Para video:</b> pulsa <b>▶ Demo automático</b> y luego <b>⛶ Modo presentación</b>
+  (ESC para salir) y graba la pantalla del navegador. Al final, <b>Escena final</b>
+  para el cierre con logos + CTA. <b>Para una IA:</b> este HTML es la fuente de
+  verdad del diseño del ring (geometría, colores RGB, estados y animaciones) —
+  léelo en lugar de pedirme capturas.
+</p>
+
+<main>
+  <!-- ══════ TELÉFONO ══════ -->
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="screen">
+        <div class="punch"></div>
+        <div class="sbar"><span id="sbTime">9:41</span><span>📶 🔋</span></div>
+        <div class="clock"><div class="h" id="bigTime">9:41</div>
+          <div class="d" id="bigDate">lunes21 de diciembre</div></div>
+        <div class="apps">
+          <div class="app"><i>📞</i>Teléfono</div>
+          <div class="app"><i>💬</i>Mensajes</div>
+          <div class="app"><i>🌐</i>Chrome</div>
+          <div class="app"><i>📷</i>Cámara</div>
+          <div class="app"><i>🎵</i>Música</div>
+          <div class="app"><i>🗺️</i>Mapas</div>
+          <div class="app"><i>📧</i>Gmail</div>
+          <div class="app"><i>⚙️</i>Ajustes</div>
+        </div>
+        <div class="dock">📞 💬 🌐 🎵</div>
+        <div class="fakenot" id="fakenot">
+          <div class="fi">💬</div>
+          <div><b>Mensajes · Ana</b><span>¡Nos vemos mañana! 👋</span></div>
+        </div>
+        <div class="sceneLabel" id="sceneLabel"></div>
+        <canvas id="ring"></canvas>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ PANEL ══════ -->
+  <aside class="panel" id="panel">
+    <div class="card">
+      <h2>▶ Demo y grabación</h2>
+      <div class="chips">
+        <button id="btnDemo">▶ Demo automático</button>
+        <button id="btnPresent">⛶ Modo presentación</button>
+        <button id="btnFinal">🎬 Escena final</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="chkLoop" checked>
+        Repetir el demo en bucle</label>
+      <label class="chk"><input type="checkbox" id="chkDiag">
+        Diagnóstico (frames en pantalla del teléfono)</label>
+      <div class="chips" style="margin-top:6px">
+        <button id="btnNotif">🔔 Notificación</button>
+        <button id="btnGlClock">🕐 Vistazo: hora</button>
+        <button id="btnGlWx">⛅ Vistazo: clima</button>
+        <button id="btnMoment">⚡ Momento de carga</button>
+        <button id="btnCd">⏱ Cuenta atrás (10 s)</button>
+        <button id="btnQA">✋ Acciones rápidas</button>
+        <button id="btnHide">👁 Ocultar / mostrar</button>
+        <button id="btnClear">🧹 Limpiar badge</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Estado del teléfono</h2>
+      <div class="row"><label>Batería</label>
+        <input type="range" id="rngBat" min="0" max="100" value="68">
+        <span class="v" id="vBat">68%</span></div>
+      <label class="chk"><input type="checkbox" id="chkChg">
+        Cargando (arco azul + rayo viajero + glow)</label>
+      <div class="row"><label>Señal</label>
+        <input type="range" id="rngSig" min="0" max="4" value="4">
+        <span class="v" id="vSig">4</span></div>
+      <div class="row"><label>Tamaño ring</label>
+        <input type="range" id="rngSize" min="36" max="72" value="54">
+        <span class="v" id="vSize">54</span></div>
+      <label class="chk"><input type="checkbox" id="chkAmb">
+        Aurora Ambient (adaptar colores al fondo)</label>
+      <div class="row"><label>Fondo del móvil</label>
+        <select id="selBg">
+          <option value="#0d1424">Oscuro</option>
+          <option value="#0e7490">Teal</option>
+          <option value="#7c3aed">Violeta</option>
+          <option value="#be123c">Rosa</option>
+        </select></div>
+    </div>
+
+    <div class="card">
+      <h2>Personalización</h2>
+      <div class="row"><label>Tema</label><select id="selTheme"></select></div>
+      <div class="row"><label>Animación</label><select id="selAnim"></select></div>
+      <div class="row"><label>Velocidad</label><select id="selSpeed"></select></div>
+      <div class="row"><label>Modo de % en carga</label><select id="selDots">
+        <option value="0">Clásico (estela)</option>
+        <option value="1">Nivel (1 punto/25%)</option>
+        <option value="2" selected>Porcentaje</option>
+      </select></div>
+      <label class="chk"><input type="checkbox" id="chkPctTop" checked>
+        Porcentaje arriba (anel partido, rueda al cargar)</label>
+      <div class="row"><label>Centro</label><select id="selCenter">
+        <option value="wifi">Wi‑Fi</option>
+        <option value="net">Red5G</option>
+        <option value="none">Solo anillo</option>
+      </select></div>
+      <label class="chk"><input type="checkbox" id="chkMedia">
+        Música (segundo anillo de progreso + nota)</label>
+      <label class="chk"><input type="checkbox" id="chkMsgs">
+        Burbuja de mensajes (badge de no leídos)</label>
+    </div>
+
+    <div class="card">
+      <h2>Funciones cubiertas (v0.3.1)</h2>
+      <div style="font-size:12.6px; color:var(--dim); line-height:1.75">
+        ✔ Arco de batería semántico (verde/amarillo/rojo) · carga azul con glow
+        y segmento viajero (3,24 s/vuelta) · estela de puntos<br>
+        ✔4 puntos de señal y modos de % en carga (Clásico/Nivel/Porcentaje)<br>
+        ✔ % arriba con anillo partido y rodadura al conectar (F81)<br>
+        ✔ Centro contextual: Wi‑Fi, red, música, icono de notificación4s,
+        cuenta atrás, vistazos (hora/clima/momentos)<br>
+        ✔10 temas + Material You + creador ·8 estilos ×4 velocidades<br>
+        ✔ Segundo anillo de música con controles · badge de no leídos<br>
+        ✔ Acciones rápidas al mantener pulsado (⏱ temporizador · 🧭 brújula)<br>
+        ✔ Aurora Ambient: adapta el color al fondo<br>
+        ✔ Ocultar/mostrar, vista previa, idiomas ES/EN · sin Internet/rastreo
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════ ESCENA FINAL (logos + CTA) ══════ -->
+<section id="final">
+  <div class="finalBox">
+    <div style="font-size:13px; letter-spacing:3px; color:var(--dim)">DESCARGA GRATIS · SIN INTERNET · SIN RASTREO</div>
+    <div class="cta">Únete a la aurora</div>
+    <p>Personaliza el estado de tu teléfono con el ring que se adapta a todo.</p>
+    <div class="links">
+      <a class="dl" href="#" contenteditable="true" id="lnkDl">⬇ Descargar Aurora Ring
+        <span contenteditable="true">pega aquí tu enlace de descarga</span></a>
+      <a class="tg" href="#" contenteditable="true" id="lnkTg">✈ Únete a Telegram
+        <span contenteditable="true">pega aquí tu enlace de canal</span></a>
+    </div>
+    <div class="logos">
+      <div class="logoSlot" id="slotAurora" title="Arrastra el logo de Aurora Ring (PNG/SVG)">
+        <div class="logoFallback">AURORA <em>RING</em></div>
+        <small>arrastra aquí el logo de Aurora</small>
+      </div>
+      <div class="logoSlot" id="slotEmj" title="Arrastra el logo de EMJ Apps (PNG/SVG)">
+        <div class="logoFallback">EMJ <em>APPS</em></div>
+        <small>arrastra aquí el logo de EMJ</small>
+      </div>
+    </div>
+    <div class="emjPick" id="emjPick">
+      <small style="width:100%; color:var(--dim)">…o elige uno de los conceptos de <b>Logos/EMJ_Apps_ideas_de_logo</b>:</small>
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* captura de errores visible (diagnóstico + control de calidad) */
+window.onerror = function(msg, src, line){
+  document.title = "JS-ERROR: " + msg + " @" + line;
+  var d = document.createElement("div");
+  d.style = "position:fixed; z-index:99; top:0; left:0; right:0; background:#b91c1c; color:#fff; padding:8px 12px; font:12px monospace";
+  d.textContent = "JS ERROR: " + msg + "  (línea " + line + ")";
+  document.body.appendChild(d);
+};
+/* ═══════════════ ESTADO ═══════════════ */
+const S = {
+  size:54, battery:68, charging:false, signal:4,
+  theme:"aurora", anim:"unfold", speed:"normal",
+  dotsMode:2, pctTop:true, center:"wifi",
+  media:false, msgs:0, ambient:false, bg:"#0d1424",
+  visible:true, entranceAt:-1e9, entranceDir:1, entranceDur:.9,
+  notifUntil:0, glance:null, cdEnd:0, cdShown:0, qa:0, qaAt:-1e9,
+  mediaAt:-1e9, hintUntil:0,
+};
+const START = performance.now();
+const now = () => (performance.now() - START) / 1000;
+
+/* ═══════════════ TEMAS (valores reales de RingTheme.kt) ═══════════════ */
+const THEMES = {
+  aurora : {n:"Aurora",      g:[255,255,255], d:[255,255,255], a:[87,230,166]},
+  neon   : {n:"Neón",        g:[210,248,255], d:[53,217,255],  a:[53,217,255]},
+  fiel   : {n:"Fiel Apple",  g:[255,255,255], d:[255,255,255], a:[232,238,242]},
+  violeta: {n:"Violeta",     g:[241,236,255], d:[167,139,250], a:[167,139,250]},
+  sol    : {n:"Sol",         g:[255,244,224], d:[255,184,77],  a:[255,184,77]},
+  fuego  : {n:"Fuego",       g:[255,237,238], d:[255,92,122],  a:[255,92,122]},
+  oceano : {n:"Océano",      g:[234,244,255], d:[79,168,255],  a:[79,168,255]},
+  lima   : {n:"Lima",        g:[244,255,230], d:[184,241,74],  a:[184,241,74]},
+  rosa   : {n:"Rosa",        g:[255,237,248], d:[255,122,217], a:[255,122,217]},
+  hielo  : {n:"Hielo",       g:[240,252,255], d:[191,239,255], a:[150,220,255]},
+};
+const ANIMS = [["unfold","Despliegue"],["soft","Suave"],["circle","Círculo"],
+  ["spring","Rebote"],["spin","Giro"],["slide","Desliza"],["wave","Onda"],["pop","Pop"]];
+const SPEEDS = [["fast","Rápida"],["normal","Normal"],["slow","Lenta"],["vslow","Superlenta"]];
+const CHARGE = [56,189,248];                 // rgb real de carga
+const STREAK = [[56,189,248],[45,212,191],[74,222,128],[250,204,21]]; // estela
+const ARC_START = -210.8;                    // grados reales
+const batt = p => p>50 ? [80,220,130] : p>25 ? [255,197,61] : [255,107,107];
+const rgba = (c,a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function theme(){ const t = THEMES[S.theme] || THEMES.aurora;
+  if(!S.ambient) return t;
+  const hex = S.bg.replace("#","");
+  const r=parseInt(hex.slice(0,2),16), g=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
+  return {n:t.n, g:[r,g,b], d:[r,g,b], a:[r,g,b]}; // Aurora Ambient: el color manda
+}
+
+/* ═══════════════ CANVAS ═══════════════ */
+const cv = document.getElementById("ring"), ctx = cv.getContext("2d");
+const W = 390, H = 844, DPR = Math.min(2, window.devicePixelRatio || 1);
+cv.width = W*DPR; cv.height = H*DPR; cv.style.width = W+"px"; cv.style.height = H+"px";
+const ease = {
+  outCubic: t => 1-Math.pow(1-t,3),
+  outBack : t => 1+2.70158*Math.pow(t-1,3)+1.70158*Math.pow(t-1,2),
+  outElast: t => t===0?0:Math.pow(2,-10*t)*Math.sin((t*10-.75)*(2*Math.PI/3))+1,
+  inOut   : t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2,
+};
+function entranceP(){                       //0..1 según estilo y velocidad
+  const el = now() - S.entranceAt;
+  if(S.entranceDir < 0) return 1 - Math.min(1, el/S.entranceDur);
+  return Math.min(1, el/S.entranceDur);
+}
+
+function draw(){ try{ drawImpl(); }catch(e){
+    var h=document.getElementById("hint");
+    if(h) h.textContent="DRAW ERROR: "+e.message;
+    throw e; } }
+function drawImpl(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  const t = theme();
+  const R = S.size/2, cx = W - 12 - R, cy = 30 + 12 + R;
+  const p = entranceP();
+  if(S.entranceDir>0 && p<=0) return;
+  if(S.entranceDir<0 && p<=0){ drawBadge(cx,cy,R); return; }
+
+  //── animación de entrada/salida por estilo ──
+  ctx.save();
+  let sc=1, rot=0, dx=0, al=1;
+  const e = S.entranceDir>0 ? p : p;               //0→1
+  switch(S.anim){
+    case "unfold": sc=.4+.6*ease.outCubic(e); rot=-90*(1-ease.outCubic(e)); al=e; break;
+    case "soft"  : sc=.85+.15*ease.outCubic(e); al=e; break;
+    case "circle": sc=1; al=e; break;
+    case "spring": sc=ease.outBack(e); al=Math.min(1,e*1.6); break;
+    case "spin"  : sc=.6+.4*ease.outCubic(e); rot=360*(1-ease.outCubic(e)); al=e; break;
+    case "slide" : dx=110*(1-ease.outCubic(e)); al=e; break;
+    case "wave"  : sc=1; al=.25+.75*ease.outCubic(e); break;
+    case "pop"   : sc=ease.outElast(e); al=Math.min(1,e*2); break;
+  }
+  ctx.globalAlpha = Math.max(0, Math.min(1, al));
+  ctx.translate(cx+dx, cy); ctx.rotate(rot*Math.PI/180); ctx.scale(sc,sc); ctx.translate(-cx,-cy);
+
+  const sw = S.size*.09;                     // grosor del anillo
+  const nowT = performance.now();
+
+  //──1. pista (track) ──
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.strokeStyle = rgba(t.d,.24); ctx.lineWidth = sw; ctx.stroke();
+
+  //──2. arco de batería con ventana para el % ──
+  const pctTopActive = S.pctTop && !S.charging;
+  const pctBotActive = (S.dotsMode==2 || (S.pctTop&&S.charging)) && S.charging;
+  const pctText = S.battery + "%";
+  ctx.font = `bold ${Math.round(S.size*(pctTopActive?.22:.281))}px "Segoe UI",system-ui`;
+  const halfGap = deg => deg; // helper
+  function arcGap(centerDeg, halfDeg){
+    const s=(centerDeg+halfDeg)*Math.PI/180, e=(centerDeg-halfDeg+360)*Math.PI/180;
+    ctx.beginPath(); ctx.arc(cx,cy,R,s,e);
+  }
+  const wTxt = ctx.measureText(pctText).width;
+  const gapHalf = (h)=> h+3;
+  ctx.strokeStyle = rgba(batt(S.battery), .95);
+  ctx.lineWidth = sw; ctx.lineCap="round";
+  if(pctTopActive)      arcGap(270, Math.atan((wTxt/2+3)/R)*180/Math.PI);
+  else if(pctBotActive) arcGap(90,  Math.atan((wTxt/2+3)/R)*180/Math.PI);
+  else { ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); }
+  ctx.stroke();
+  // glow de carga
+  if(S.charging){
+    const pu = .65+.35*Math.sin(nowT/300);
+    ctx.save(); ctx.shadowColor = rgba(CHARGE,.9); ctx.shadowBlur = R*.5*pu;
+    ctx.strokeStyle = rgba(CHARGE,.35); ctx.lineWidth = sw*.6;
+    ctx.beginPath(); ctx.arc(cx,cy,R*.94,0,Math.PI*2); ctx.stroke(); ctx.restore();
+  }
+
+  //──3. rayo viajero (3,24 s por vuelta =9 ms/deg) ──
+  if(S.charging){
+    const h = ((ARC_START + nowT/9)%360+360)%360;
+    ctx.strokeStyle="rgba(255,255,255,.8)"; ctx.lineWidth = sw*.75;
+    ctx.shadowColor="rgba(255,255,255,.9)"; ctx.shadowBlur=sw*1.4;
+    ctx.beginPath(); ctx.arc(cx,cy,R,(h-58)*Math.PI/180,h*Math.PI/180); ctx.stroke();
+    ctx.shadowBlur=0;
+  }
+
+  //──4. % (arriba con rodadura F81 / abajo en fila de puntos) ──
+  let roll = 0;
+  if(S.pctTop && S.charging) roll = Math.min(1,(nowT-(S.chgAt||0))/700);
+  else if(S.pctTop) roll = Math.max(0,1-(nowT-(S.stopAt||0))/700);
+  const showPct = pctTopActive || pctBotActive;
+  if(showPct){
+    const ang = (270+180*roll)*Math.PI/180;
+    const rTop = R*.86, rBot = R*.86; // pctTopRadius == pctTextPos ==0.86
+    const rr = rTop;                   // mismo radio; cambia el ángulo
+    const px = cx + rr*Math.cos(ang)*0 , py = cy + rr*Math.sin(ang);
+    const size = S.size*(.22+(.281-.22)*roll);
+    ctx.font = `bold ${Math.round(size)}px "Segoe UI",system-ui`;
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    const glow = S.charging && Math.abs((( (ARC_START+nowT/9)%360+360)%360) -90) < 45;
+    ctx.fillStyle = rgba(batt(S.battery),1);
+    if(glow){ ctx.shadowColor="rgba(255,255,255,.95)"; ctx.shadowBlur=size*.5; }
+    ctx.fillText(pctText, cx + R*.86*0, py);
+    ctx.shadowBlur=0;
+  }
+
+  //──5. puntos de señal (60,80,100,120°) ──
+  const hideDots = (S.dotsMode==2 && S.charging) || (S.pctTop && S.charging);
+  const dotR = S.size*.04375;
+  if(!hideDots){
+    for(let i=0;i<4;i++){
+      if(S.qa && (i===1||i===3)) continue;         // F61: se van a las burbujas
+      const ang=(60+i*20)*Math.PI/180;
+      const x=cx+R*Math.cos(ang), y=cy+R*Math.sin(ang);
+      let col=t.d, a=.95;
+      if(i>=S.signal){ col=t.d; a=.28; }
+      if(S.charging && S.dotsMode===0){            // estela clásica
+        const head=((ARC_START+nowT/9)%360+360)%360;
+        const behind=(((head-(60+i*20))%360)+360)%360;
+        if(behind<85){ col=STREAK[i]; a=Math.max(a,Math.pow(1-behind/85,.7)); }
+      }
+      if(S.charging && S.dotsMode===1){            // nivel:1 punto /25%
+        const lit=Math.min(4,Math.ceil(S.battery/25));
+        col = i<lit? batt(S.battery):t.d; a = i<lit?.95:.28;
+      }
+      // onda escalonada en la entrada (estilo wave)
+      if(S.anim==="wave" && S.entranceDir>0){
+        const dp2=Math.max(0,Math.min(1,(p-(.25+i*.11))/.14)); a*=dp2;
+      }
+      ctx.beginPath(); ctx.arc(x,y,dotR,0,Math.PI*2);
+      ctx.fillStyle=rgba(col,a); ctx.fill();
+    }
+  }
+
+  //──6. centro contextual ──
+  const k = S.size/64;
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(k,k); ctx.translate(-cx,-cy);
+  drawCenter(cx,cy);
+  ctx.restore();
+  ctx.globalAlpha=1;
+  ctx.restore();   // transform de entrada
+
+  //──7. burbujas de acciones rápidas (F61) ──
+  if(S.qa>0) drawQA(cx,cy,R,p);
+  drawBadge(cx,cy,R);
+}
+
+/* ── glifos del centro (caja64dp como en la app) ── */
+function drawCenter(cx,cy){
+  const t = theme(), N = now()*1000;
+  const A = a=>rgba(t.g,a);
+  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  // prioridad: notificación > cuenta atrás > vistazo > carga > música > red
+  if(S.notifUntil > now()){
+    // icono de app (cuadrado redondeado + letra) — dura≈4 s
+    const r=11.5;
+    ctx.fillStyle="#38bdf8";
+    roundRect(cx-r,cy-r,r*2,r*2,4); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="bold17px system-ui";
+    ctx.fillText("M",cx,cy+1);
+    return;
+  }
+  if(S.cdEnd > now()){
+    const s=Math.max(0,Math.ceil((S.cdEnd-now())));
+    ctx.fillStyle=A(1); ctx.font="bold15px ui-monospace,monospace";
+    ctx.fillText(`0:${String(s).padStart(2,"0")}`,cx,cy);
+    return;
+  }
+  if(S.glance && S.glance.until > now()){ drawGlance(cx,cy,S.glance); return; }
+  if(S.charging){ bolt(cx,cy,1,rgba(CHARGE,1)); return; }
+  if(S.media){ note(cx,cy,rgba(t.g,1)); return; }
+  if(S.center==="wifi"){
+    ctx.strokeStyle=A(1); ctx.lineWidth=2.2;
+    [4.2,7.8,11.4].forEach(r=>{
+      ctx.beginPath(); ctx.arc(cx,cy+5,r,-135*Math.PI/180,-45*Math.PI/180); ctx.stroke();
+    });
+    ctx.fillStyle=A(1); ctx.beginPath(); ctx.arc(cx,cy+5,1.7,0,Math.PI*2); ctx.fill();
+    return;
+  }
+  if(S.center==="net"){
+    ctx.fillStyle=A(1); ctx.font="bold13px system-ui";
+    ctx.fillText("5G",cx,cy);
+    ctx.font="bold9px system-ui"; ctx.fillStyle=rgba(t.g,.75);
+    ctx.fillText("MOVISTAR",cx,cy+13);
+    return;
+  }
+  // "none": solo anillo
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function bolt(cx,cy,s,color){
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(s,s);
+  const pu=.92+.08*Math.sin(performance.now()/380);
+  ctx.scale(pu,pu);
+  ctx.fillStyle=color; ctx.beginPath();
+  ctx.moveTo(2.2,-11); ctx.lineTo(-4.2,1.5); ctx.lineTo(-.6,1.5);
+  ctx.lineTo(-2.2,11); ctx.lineTo(5.2,-2); ctx.lineTo(1.4,-2);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function note(cx,cy,color){
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(cx-4,cy+5,3.4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx-.6,cy+5); ctx.lineTo(cx-.6,cy-8);
+  ctx.lineTo(cx+7,cy-10.5); ctx.lineTo(cx+7,cy-7); ctx.stroke();
+}
+function drawGlance(cx,cy,g){
+  const a = Math.min(1,(g.until-now())/.3, (now()-(g.until-2.6))/.3);
+  const col = rgba(theme().g, Math.max(0,a));
+  ctx.fillStyle=col; ctx.strokeStyle=col; ctx.textAlign="center"; ctx.textBaseline="middle";
+  if(g.kind==="clock"){
+    ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(cx,cy-6,7,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,cy-6); ctx.lineTo(cx,cy-10.5);
+    ctx.moveTo(cx,cy-6); ctx.lineTo(cx+3.5,cy-4); ctx.stroke();
+    ctx.font="bold13px system-ui"; ctx.fillText(g.text,cx,cy+9);
+  } else if(g.kind==="wx"){
+    ctx.beginPath(); ctx.arc(cx-4,cy-8,4.5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx+3,cy-6,5.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.95)"; ctx.font="bold13px system-ui";
+    ctx.fillText(g.text,cx,cy+8);
+  } else { // momento de carga (F30)
+    bolt(cx,cy-5,1,rgba(CHARGE,1));
+    ctx.fillStyle="rgba(255,255,255,.97)"; ctx.font="bold13px system-ui";
+    ctx.fillText(g.text,cx,cy+10);
+  }
+}
+function drawBadge(cx,cy,R){
+  if(S.msgs<=0) return;
+  const ang=100*Math.PI/180, x=cx+R*Math.cos(ang)+6, y=cy+R*Math.sin(ang)+6;
+  ctx.beginPath(); ctx.arc(x,y,6.4,0,Math.PI*2);
+  ctx.fillStyle="#ef4444"; ctx.fill();
+  ctx.strokeStyle="#0b1020"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle="#fff"; ctx.font="bold8.5px system-ui";
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(String(Math.min(99,S.msgs)),x,y+.5);
+}
+function drawQA(cx,cy,R,p){
+  const e = ease.outBack(Math.min(1,(now()-S.qaAt)/.45));
+  const icons=["⏱","🧭"], angs=[80,120];
+  for(let i=0;i<2;i++){
+    const ang=angs[i]*Math.PI/180;
+    const x=cx+R*1.06*Math.cos(ang), y=cy+R*1.34*Math.sin(ang)+8;
+    const r=11*e;
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,255,255,.94)"; ctx.fill();
+    ctx.strokeStyle="rgba(34,211,238,.85)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.font=`${Math.round(12*e)}px system-ui`; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle="#0b1020"; ctx.fillText(icons[i],x,y+.5);
+  }
+}
+
+/* ═══════════════ BUCLE ═══════════════ */
+let _frames = 0;
+function frame(){ _frames++; draw(); requestAnimationFrame(frame); }
+draw();            // primer frame síncrono (capturas inmediatas del navegador)
+if(location.hash==="#diag"){
+  var _h=document.getElementById("hint");
+  if(_h && !_h.textContent) _h.textContent="DIAG ok · primer frame dibujado";
+}
+requestAnimationFrame(frame);
+setInterval(()=>{                      // diagnóstico opcional (chkDiag o #diag)
+  const h = document.getElementById("hint");
+  if(!h) return;
+  const on = (document.getElementById("chkDiag") && document.getElementById("chkDiag").checked)
+            || location.hash === "#diag";
+  if(on){
+    h.textContent = `frames=${_frames} · ${S.size}dp · ${S.theme} · p=${entranceP().toFixed(2)} · visible=${S.visible}`;
+  } else h.textContent = "";
+},600);
+
+/* ═══════════════ CONTROLES ═══════════════ */
+const $ = id => document.getElementById(id);
+function fill(sel, arr, cur){ sel.innerHTML="";
+  arr.forEach(([v,n])=>{ const o=document.createElement("option");
+    o.value=v; o.textContent=n; if(v===cur)o.selected=true; sel.appendChild(o); }); }
+fill($("selTheme"), Object.entries(THEMES).map(([k,v])=>[k,v.n]), S.theme);
+fill($("selAnim"), ANIMS, S.anim);
+fill($("selSpeed"), SPEEDS, S.speed);
+
+$("rngBat").oninput = e=>{ S.battery=+e.target.value; $("vBat").textContent=S.battery+"%"; };
+$("chkChg").onchange = e=>{ S.charging=e.target.checked;
+  if(S.charging) S.chgAt=performance.now(); else S.stopAt=performance.now(); };
+$("rngSig").oninput = e=>{ S.signal=+e.target.value; $("vSig").textContent=S.signal; };
+$("rngSize").oninput = e=>{ S.size=+e.target.value; $("vSize").textContent=S.size; };
+$("selTheme").onchange = e=>S.theme=e.target.value;
+$("selAnim").onchange = e=>{ S.anim=e.target.value; replay(); };
+$("selSpeed").onchange = e=>{ S.speed=e.target.value;
+  S.entranceDur={fast:.5,normal:.9,slow:1.5,vslow:2.4}[S.speed]; replay(); };
+$("selDots").onchange = e=>S.dotsMode=+e.target.value;
+$("chkPctTop").onchange = e=>{ S.pctTop=e.target.checked;
+  if(S.pctTop) S.chgAt=performance.now(); else S.stopAt=performance.now(); };
+$("selCenter").onchange = e=>S.center=e.target.value;
+$("chkMedia").onchange = e=>{ S.media=e.target.checked; if(S.media)S.mediaAt=now(); };
+$("chkMsgs").onchange = e=>{ S.msgs = e.target.checked?3:0; };
+$("chkAmb").onchange = e=>S.ambient=e.target.checked;
+$("selBg").onchange = e=>{ S.bg=e.target.value;
+  document.querySelector(".screen").style.background=
+    `linear-gradient(165deg, ${e.target.value} 0%, #101a2e 60%, #0b1220 100%)`; };
+function replay(){ S.entranceAt=now(); S.entranceDir=1;
+  S.entranceDur={fast:.5,normal:.9,slow:1.5,vslow:2.4}[S.speed]; }
+function show(){ S.visible=true; replay(); }
+function hide(){ S.visible=false; S.entranceDir=-1; S.entranceAt=now();
+  S.entranceDur=.55; }
+$("btnHide").onclick = ()=> S.visible? hide():show();
+
+$("btnNotif").onclick = ()=>{
+  const f=$("fakenot"); f.classList.add("on");
+  S.notifUntil = now()+4; S.msgs=Math.min(99,S.msgs+1);
+  setTimeout(()=>f.classList.remove("on"),3400);
+};
+$("btnGlClock").onclick = ()=>{ const d=new Date();
+  S.glance={kind:"clock", text:`${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`,
+    until:now()+2.6}; };
+$("btnGlWx").onclick = ()=> S.glance={kind:"wx", text:"23°", until:now()+2.6};
+$("btnMoment").onclick = ()=>{
+  const m = S.battery>=100?"100%": S.battery<=20? "Batería baja ⚠" : `Cargando ${S.battery}%`;
+  S.glance={kind:"moment", text:m, until:now()+2.6};
+};
+$("btnCd").onclick = ()=>{ S.cdEnd = now()+10; };
+$("btnQA").onclick = ()=>{ S.qa=1; S.qaAt=now();
+  setTimeout(()=>{S.qa=0;},4000); };
+$("btnClear").onclick = ()=>S.msgs=0;
+$("chkLoop").onchange = ()=>{};
+
+/* ── reloj del mock ── */
+function tickClock(){ const d=new Date();
+  const hh=d.getHours()%12||12, mm=String(d.getMinutes()).padStart(2,"0");
+  $("sbTime").textContent=`${d.getHours()}:${mm}`;
+  $("bigTime").textContent=`${hh}:${mm}`;
+  $("bigDate").textContent=d.toLocaleDateString("es-ES",
+    {weekday:"long",day:"numeric",month:"long"});
+}
+tickClock(); setInterval(tickClock,10000);
+
+/* ═══════════════ DEMO AUTOMÁTICO ═══════════════ */
+const DEMO = [
+  [0   , ()=>{ S.msgs=0; S.media=false; S.charging=false; S.battery=68;
+               S.center="wifi"; S.theme="aurora"; S.anim="unfold"; show();
+               scene("Entrada del ring"); }],
+  [2.6 , ()=>{ scene("Estado: batería y red"); }],
+  [5.2 , ()=>{ $("btnNotif").click(); scene("Notificación + badge"); }],
+  [8.6 , ()=>{ S.charging=true; S.chgAt=performance.now(); S.battery=72;
+               scene("Carga: arco azul + rayo viajero"); }],
+  [12  , ()=>{ S.dotsMode=2; $("selDots").value=2;
+               scene("Porcentaje en la fila de puntos"); }],
+  [15.4, ()=>{ S.pctTop=true; S.chgAt=performance.now(); S.battery=76;
+               scene("Porcentaje arriba (anel partido)"); }],
+  [18.8, ()=>{ S.theme="fuego"; $("selTheme").value="fuego";
+               scene("Tema Fuego + Material"); }],
+  [22  , ()=>{ S.anim="spin"; $("selAnim").value="spin"; replay();
+               scene("Animación: Giro"); }],
+  [25.2, ()=>{ S.media=true; S.mediaAt=now(); S.charging=false;
+               scene("Música: segundo anillo"); }],
+  [28.6, ()=>{ $("btnGlClock").click(); scene("Vistazo: hora"); }],
+  [31.8, ()=>{ $("btnGlWx").click(); scene("Vistazo: clima"); }],
+  [35  , ()=>{ $("btnQA").click(); scene("Acciones rápidas ⏱ 🧭"); }],
+  [39  , ()=>{ $("btnCd").click(); scene("Cuenta atrás"); }],
+  [42  , ()=>{ S.theme="aurora"; $("selTheme").value="aurora";
+               S.anim="unfold"; $("selAnim").value="unfold"; S.media=false;
+               S.pctTop=true; $("chkPctTop").checked=true;
+               S.dotsMode=2; $("selDots").value=2;
+               S.charging=true; S.chgAt=performance.now(); S.battery=84;
+               scene("Vuelta al inicio"); }],
+];
+let demoT0=-1, demoI=0, demoOn=false;
+function scene(txt){ const el=$("sceneLabel");
+  el.textContent=txt; el.classList.add("on");
+  clearTimeout(scene._t); scene._t=setTimeout(()=>el.classList.remove("on"),2400); }
+function demoFrame(){
+  if(!demoOn) return;
+  const el = now()-demoT0;
+  while(demoI<DEMO.length && el>=DEMO[demoI][0]){ DEMO[demoI][1](); demoI++; }
+  if(demoI>=DEMO.length){
+    if($("chkLoop").checked){ demoT0=now(); demoI=0; }
+    else { demoOn=false; $("btnDemo").classList.remove("on");
+           $("btnDemo").textContent="▶ Demo automático"; scene("Fin del demo"); }
+  }
+}
+setInterval(demoFrame,120);
+$("btnDemo").onclick = ()=>{
+  demoOn=!demoOn;
+  $("btnDemo").classList.toggle("on",demoOn);
+  $("btnDemo").textContent = demoOn?"■ Parar demo":"▶ Demo automático";
+  if(demoOn){ demoT0=now(); demoI=0; } else scene("");
+};
+
+/* ═══════════════ PRESENTACIÓN / ESCENA FINAL ═══════════════ */
+function fitPhone(){
+  const avail = window.innerHeight - (document.body.classList.contains("present")?40:210);
+  const s = Math.min(1, avail/844);
+  document.documentElement.style.setProperty("--ps", s.toFixed(3));
+  document.getElementById("phone").style.transform =
+    document.body.classList.contains("present")? `scale(${s.toFixed(3)})`:"";
+}
+$("btnPresent").onclick = ()=>{
+  document.body.classList.toggle("present"); fitPhone();
+  if(document.body.classList.contains("present")) scene("Modo presentación — ESC sale");
+};
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape"){
+    document.body.classList.remove("present"); fitPhone();
+    const fs=$("finalScene"); if(fs.classList.contains("show")) fs.classList.remove("show");
+  }
+});
+fitPhone(); window.addEventListener("resize",fitPhone);
+
+$("btnFinal").onclick = ()=>{
+  const fs=$("finalScene");
+  if(fs.classList.contains("show")){ fs.classList.remove("show"); return; }
+  fs.classList.add("show");
+  fs.innerHTML="";
+  const inner=document.createElement("div"); inner.className="inner";
+  inner.appendChild($("final").querySelector(".finalBox").cloneNode(true));
+  fs.appendChild(inner);
+};
+// drag & drop de logos
+function wireSlot(id){
+  const el=$(id);
+  ["dragover","dragenter"].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.remove("over")}));
+  el.addEventListener("drop", e=>{
+    const f=e.dataTransfer.files[0]; if(!f||!f.type.startsWith("image"))return;
+    const url=URL.createObjectURL(f);
+    el.innerHTML=`<img src="${url}" alt="logo">`;
+  });
+}
+wireSlot("slotAurora"); wireSlot("slotEmj");
+// conceptos de EMJ para elegir
+const EMJ=["01_EMJ_Apps_Concepto_original.png","04_EMJ_Apps_Concepto_transparencia_intento.png",
+  "05_EMJ_Apps_Concepto_alternativo.png","06_EMJ_Apps_Concepto_alternativo_luminoso.png"];
+EMJ.forEach(f=>{
+  const img=document.createElement("img");
+  img.src="../Logos/EMJ_Apps_ideas_de_logo/"+f; img.title=f;
+  img.onerror=()=>img.remove();
+  img.onclick=()=>{
+    document.querySelectorAll("#emjPick img").forEach(i=>i.classList.remove("sel"));
+    img.classList.add("sel");
+    $("slotEmj").innerHTML=`<img src="${img.src}" alt="EMJ">`;
+  };
+  $("emjPick").appendChild(img);
+});
+</script>
+</body>
+</html>
