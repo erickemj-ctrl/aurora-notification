@@ -2296,6 +2296,19 @@ class RingOverlayService : Service() {
             }
         }.onFailure {
             mainHandler.post {
+                // R2 (Lote B): si lo que falta es el permiso, se pide AL
+                // ACTIVAR (se abre Ajustes con el diálogo de cámara en marcha)
+                if (ContextCompat.checkSelfPermission(
+                        this, android.Manifest.permission.CAMERA
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    runCatching {
+                        startActivity(Intent(this, MainActivity::class.java).apply {
+                            putExtra("ask", "camera")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        })
+                    }
+                }
                 Toast.makeText(
                     this,
                     getString(R.string.torch_no_perm_toast),

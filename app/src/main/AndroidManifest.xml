@@ -101,6 +101,13 @@
             android:label="@string/ambient_name"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- R2 (Lote A): guía anti-kill (que el fabricante no mate el ring) -->
+        <activity
+            android:name=".AntiKillActivity"
+            android:exported="false"
+            android:label="@string/kill_name"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- F4: acceso directo en acciones rápidas -->
         <service
             android:name=".ReubicarTileService"

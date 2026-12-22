@@ -417,6 +417,18 @@ object RingSettings {
         prefs(context).edit().putInt(KEY_TORCH_LEVEL, value).apply()
     }
 
+    // ---- R2 (Lote A): guía anti-kill — casillas «ya lo hice» ----
+    private const val KEY_KILL_DONE = "kill_done"
+
+    fun guideDone(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_KILL_DONE, emptySet()) ?: emptySet()
+
+    fun setGuideDone(context: Context, id: String, done: Boolean) {
+        val cur = guideDone(context).toMutableSet()
+        if (done) cur.add(id) else cur.remove(id)
+        prefs(context).edit().putStringSet(KEY_KILL_DONE, cur).apply()
+    }
+
     // ---- F20: guía de inicio (onboarding, solo la primera vez) ----
     private const val KEY_ONBOARDING_DONE = "ring_onboarding_done"
 

@@ -111,6 +111,17 @@ class MainActivity : Activity() {
         if (!RingSettings.onboardingDone(this)) {
             startActivity(Intent(this, OnboardingActivity::class.java))
         }
+        // R2 (Lote B): permiso pedido AL ACTIVAR — la linterna del ring pide
+        // la cámara en el momento en que se usa por primera vez (sin ella el
+        // servicio muestra un toast y lanza esta pantalla con el pedido).
+        if (intent?.getStringExtra("ask") == "camera" &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(android.Manifest.permission.CAMERA), 2
+            )
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1688,6 +1699,18 @@ class MainActivity : Activity() {
                 textSize = 11f
                 alpha = 0.55f
                 setPadding(0, dp(10), 0, 0)
+            })
+            // R2 (Lote A): guía anti-kill — que el fabricante no mate el ring
+            card.addView(Button(this).apply {
+                text = getString(R.string.kill_name)
+                setOnClickListener {
+                    startActivity(Intent(this@MainActivity, AntiKillActivity::class.java))
+                }
+            })
+            card.addView(body(getString(R.string.kill_desc)).apply {
+                textSize = 11f
+                alpha = 0.6f
+                setPadding(0, dp(4), 0, 0)
             })
         })
 
