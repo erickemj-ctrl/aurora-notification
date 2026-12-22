@@ -81,8 +81,9 @@ class MainActivity : Activity() {
     private var currentCat = -1                    // -1 = pantalla de categorías
     private var categorySections = listOf<List<Int>>()
     private val catTitleRes = listOf(
-        R.string.cat_appearance, R.string.sec_animations, R.string.sec_actions,
-        R.string.section_position_control, R.string.section_permissions, R.string.section_info
+        R.string.cat_appearance, R.string.sec_animations, R.string.cat_messages,
+        R.string.cat_glance, R.string.cat_ring, R.string.section_permissions,
+        R.string.section_info
     )
     private val previewChips = mutableListOf<Pair<Button, () -> Boolean>>()
     private val previewDemoRunnables = mutableListOf<Runnable>()
@@ -370,11 +371,12 @@ class MainActivity : Activity() {
 
         // ---------- F62: pantalla de categorías (hub) ----------
         // F72: claves de icono del paquete elegido (antes emojis fijos)
-        val hubIcons = listOf("appearance", "animations", "actions", "position", "privacy", "info")
+        val hubIcons = listOf("appearance", "animations", "bell", "glance", "position", "privacy", "info")
         val hubSubs = listOf(
             getString(R.string.cat_appearance_sub), getString(R.string.cat_animations_sub),
-            getString(R.string.cat_actions_sub), getString(R.string.cat_control_sub),
-            getString(R.string.cat_permissions_sub), getString(R.string.cat_info_sub),
+            getString(R.string.cat_messages_sub), getString(R.string.cat_glance_sub),
+            getString(R.string.cat_ring_sub), getString(R.string.cat_permissions_sub),
+            getString(R.string.cat_info_sub),
         )
         hubWrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -388,6 +390,20 @@ class MainActivity : Activity() {
                 ).apply { bottomMargin = dp(10) }
             )
         }
+        // F114: logo de EMJ Apps (pequeño) en la página de inicio del menú,
+        // justo sobre el crédito — solo en el hub, no en los submenús.
+        hubWrap!!.addView(ImageView(this).apply {
+            setImageResource(R.drawable.emj_apps_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            // El PNG es negro sobre transparente → se tiñe de blanco para
+            // que se vea en el fondo oscuro del menú.
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            alpha = 0.92f
+            layoutParams = LinearLayout.LayoutParams(dp(104), dp(70)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(16)
+            }
+        })
         // F82: crédito discreto al final del menú principal de configuración
         // (dentro de hubWrap: visible solo en el hub, no en los submenús)
         hubWrap!!.addView(TextView(this).apply {
@@ -898,7 +914,7 @@ class MainActivity : Activity() {
         })
 
         // F62: subpantalla «Animaciones» (antes divisor dentro de Personalizar)
-        content.addView(section(getString(R.string.sec_animations), "animations") { card ->
+        content.addView(section(getString(R.string.sec_animations), "animations", showTitle = false) { card ->
             // F40: interruptores de animación (maestro + carga)
             card.addView(toggleRow(
                 getString(R.string.anim_enabled_name),
@@ -1021,7 +1037,10 @@ class MainActivity : Activity() {
         })
 
         // F62: subpantalla «Acciones» (antes divisor dentro de Personalizar)
-        content.addView(section(getString(R.string.sec_actions), "actions") { card ->
+        // F114: la sección «Acciones» se parte en DOS: Escenas (se queda en
+        // Apariencia) y Mensajes (categoría nueva) — sin mover código, solo
+        // se cierra el lambda de una y se abre el de la otra.
+        content.addView(section(getString(R.string.sec_scenes), "appearance") { card ->
             card.addView(body(getString(R.string.scenes_desc)))
             val nameField = EditText(this).apply {
                 hint = getString(R.string.scene_name_hint)
@@ -1139,6 +1158,11 @@ class MainActivity : Activity() {
                 }
             }
 
+        })
+
+        // F114: sección «Mensajes» (índice3) — categoría nueva: todo lo de
+        // mensajes junto (vista previa, cierre automático, badge).
+        content.addView(section(getString(R.string.cat_messages), "bell", showTitle = false) { card ->
             // F63: vista previa de mensajes (opcional, APAGADA por defecto)
             card.addView(toggleRow(
                 getString(R.string.msg_preview_name),
@@ -1320,7 +1344,7 @@ class MainActivity : Activity() {
 
         // SECCIÓN: Posición
         // SECCIÓN: De un vistazo (F30) — destellos breves en el centro del ring
-        content.addView(section(getString(R.string.section_glance), "glance") { card ->
+        content.addView(section(getString(R.string.section_glance), "glance", showTitle = false) { card ->
             card.addView(body(getString(R.string.glance_intro)))
             card.addView(toggleRow(
                 getString(R.string.glance_clock_name),
@@ -1461,7 +1485,7 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Permisos (F36: incluye detección de apps y cámara, antes en Comportamiento)
-        content.addView(section(getString(R.string.section_permissions), "privacy") { card ->
+        content.addView(section(getString(R.string.section_permissions), "privacy", showTitle = false) { card ->
             card.addView(body(getString(R.string.onboarding_hint)))
             card.addView(permRow(
                 getString(R.string.perm_overlay),
@@ -1561,7 +1585,7 @@ class MainActivity : Activity() {
         })
 
         // SECCIÓN: Información (F16)
-        content.addView(section(getString(R.string.section_info), "info") { card ->
+        content.addView(section(getString(R.string.section_info), "info", showTitle = false) { card ->
             card.addView(body(
                 getString(R.string.app_name) + " · v" + versionName() + " · " +
                     getString(R.string.version_codename)
@@ -1693,9 +1717,19 @@ class MainActivity : Activity() {
         // 0 Apariencia · 1 Animaciones · 2 Escenas · 3 Comportamiento ·
         // 4 De un vistazo · 5 Permisos · 6 Posición y control · 7 Información ·
         // 8 Temporizador y brújula (nueva, dentro de Acciones))
+        // F114:7 categorías (reorganización) — los índices son el ORDEN de
+        // registro de las secciones (sectionRegs):
+        //   0 Personalizar ·1 Animaciones ·2 Escenas ·3 Mensajes ·
+        //   4 Comportamiento ·5 De un vistazo ·6 Permisos ·7 Posición y
+        //   control ·8 Información ·9 Temporizador y brújula
         categorySections = listOf(
-            listOf(0), listOf(1), listOf(2, 4, 8),
-            listOf(3, 6), listOf(5), listOf(7)
+            listOf(0, 2),      // Apariencia: Personalizar + Escenas
+            listOf(1),         // Animaciones
+            listOf(3),         // Mensajes
+            listOf(5, 9),      // Vistazo: vistazo + temporizador/brújula
+            listOf(4, 7),      // Ring: mostrar/ocultar + posición/gestos
+            listOf(6),         // Permisos
+            listOf(8)          // Información
         )
         showHub()
         refreshPreview()
@@ -1847,30 +1881,37 @@ class MainActivity : Activity() {
      * vertical sutil + borde del color del tema (alfa bajo). Se registra
      * para el buscador de ajustes.
      */
-    private fun section(title: String, icon: String, build: (LinearLayout) -> Unit): LinearLayout {
+    private fun section(
+        title: String,
+        icon: String,
+        showTitle: Boolean = true,   // F114: false cuando repite la categoría
+        build: (LinearLayout) -> Unit
+    ): LinearLayout {
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(18), 0, 0)
         }
         // F72: icono vectorial del paquete + título (antes emoji en el texto)
-        val titleRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), 0, 0, dp(8))
+        if (showTitle) {
+            val titleRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), 0, 0, dp(8))
+            }
+            titleRow.addView(menuIcon(icon, 18).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) }
+            })
+            val titleView = TextView(this).apply {
+                text = title
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(UiAccent.get(this@MainActivity))
+                letterSpacing = 0.05f
+            }
+            accentTextViews.add(titleView)
+            titleRow.addView(titleView)
+            wrap.addView(titleRow)
         }
-        titleRow.addView(menuIcon(icon, 18).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) }
-        })
-        val titleView = TextView(this).apply {
-            text = title
-            textSize = 15f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(UiAccent.get(this))
-            letterSpacing = 0.05f
-        }
-        accentTextViews.add(titleView)
-        titleRow.addView(titleView)
-        wrap.addView(titleRow)
         val accent = UiAccent.get(this)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1961,7 +2002,7 @@ class MainActivity : Activity() {
         // La vista previa solo donde aporta (Apariencia, Animaciones y —F107—
         // Acciones, para ver los chips de tiempo y la brújula en vivo)
         previewWrap?.visibility =
-            if (index == 0 || index == 1 || index == 2) View.VISIBLE else View.GONE
+            if (index == 0 || index == 1) View.VISIBLE else View.GONE
         scrollView?.scrollTo(0, 0)
     }
 

@@ -151,7 +151,14 @@
     <string name="compass_duration_desc">How long it stays on screen when opened from quick actions</string>
     <!-- F62: category menu + submenus -->
     <string name="cat_appearance">Appearance</string>
-    <string name="cat_appearance_sub">Size, icons, themes and color</string>
+    <string name="cat_appearance_sub">Size, themes, colors and scenes</string>
+    <string name="cat_messages">Messages</string>
+    <string name="cat_messages_sub">Preview, closing and badge</string>
+    <string name="cat_glance">Glance</string>
+    <string name="cat_glance_sub">Clock, weather, steps and storage</string>
+    <string name="cat_ring">Ring</string>
+    <string name="cat_ring_sub">Show, hide, schedules and gestures</string>
+    <string name="sec_scenes">Scenes</string>
     <string name="sec_animations">Animations</string>
     <string name="cat_animations_sub">Style, speed and test</string>
     <string name="sec_actions">Actions</string>

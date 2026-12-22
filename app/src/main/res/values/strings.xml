@@ -160,7 +160,14 @@
     <string name="compass_duration_desc">Cuánto tiempo permanece en pantalla al abrirla desde las acciones rápidas</string>
     <!-- F62: menú por categorías + submenús -->
     <string name="cat_appearance">Apariencia</string>
-    <string name="cat_appearance_sub">Tamaño, iconos, temas y color</string>
+    <string name="cat_appearance_sub">Tamaño, temas, colores y escenas</string>
+    <string name="cat_messages">Mensajes</string>
+    <string name="cat_messages_sub">Vista previa, cierre y badge</string>
+    <string name="cat_glance">Vistazo</string>
+    <string name="cat_glance_sub">Reloj, clima, pasos y almacenamiento</string>
+    <string name="cat_ring">Ring</string>
+    <string name="cat_ring_sub">Mostrar, ocultar, horarios y gestos</string>
+    <string name="sec_scenes">Escenas</string>
     <string name="sec_animations">Animaciones</string>
     <string name="cat_animations_sub">Estilo, velocidad y prueba</string>
     <string name="sec_actions">Acciones</string>
