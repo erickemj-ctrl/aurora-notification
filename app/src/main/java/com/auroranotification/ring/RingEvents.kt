@@ -100,6 +100,10 @@ object RingEvents {
     @Volatile
     var onDebugOpCheck: (() -> Unit)? = null
 
+    /** F122 (depuración): forzar una temperatura de batería (°C). */
+    @Volatile
+    var onDebugTemp: ((Float) -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

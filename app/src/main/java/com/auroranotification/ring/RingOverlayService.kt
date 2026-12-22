@@ -319,6 +319,8 @@ class RingOverlayService : Service() {
         }
         // F121 (SOLO depuración): sondeo isOpActive — `--es opcheck1`
         RingEvents.onDebugOpCheck = { mainHandler.post { debugOpScan() } }
+        // F122 (SOLO depuración): forzar temperatura — `--es temp1 45`
+        RingEvents.onDebugTemp = { t -> mainHandler.post { onBatteryTemp(t) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -369,6 +371,7 @@ class RingOverlayService : Service() {
         RingEvents.onCallName = null           // F119
         RingEvents.onDebugCall = null          // F119
         RingEvents.onDebugOpCheck = null       // F121
+        RingEvents.onDebugTemp = null          // F122
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -1045,6 +1048,9 @@ class RingOverlayService : Service() {
         val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
         if (level >= 0 && scale > 0) batteryPct = (level * 100) / scale
+        // F122: temperatura de la batería (décimas de °C) → aviso/calor
+        val tenths = intent.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1)
+        if (tenths > 0) onBatteryTemp(tenths / 10f)
         val status = intent.getIntExtra(
             android.os.BatteryManager.EXTRA_STATUS,
             android.os.BatteryManager.BATTERY_STATUS_UNKNOWN
@@ -2389,6 +2395,36 @@ class RingOverlayService : Service() {
         }
     }
 
+    // ---------- F122: batería y calor ----------
+    private var batteryTempC = 0f
+    private var tempLogged = false
+    private var heatAlertedAt = 0L
+    private var heatMode = false
+
+    /**
+     * F122: con la temperatura de la batería — aviso (≥40 °C, una vez cada
+     *30 min con histeresis) y **modo calor** (≥42 °C): se ahorra el repintado
+     * del destello de notificación mientras dure. Sin permisos.
+     */
+    private fun onBatteryTemp(c: Float) {
+        batteryTempC = c
+        if (!tempLogged) {
+            tempLogged = true
+            android.util.Log.d("AuroraDbg", "F122 temp inicial=" + c + "°C")
+        }
+        val now = SystemClock.uptimeMillis()
+        if (c >= 40f && !heatMode && now - heatAlertedAt > 30 * 60_000L) {
+            heatAlertedAt = now
+            android.util.Log.d("AuroraDbg", "F122 aviso de calor temp=" + c + "°C")
+            triggerGlance("temp", String.format("%.0f °C", c))
+        }
+        val hot = c >= 42f
+        if (hot != heatMode) {
+            heatMode = hot
+            android.util.Log.d("AuroraDbg", "F122 modo calor=" + hot + " temp=" + c + "°C")
+        }
+    }
+
     // ---------- F121: aviso de accesos (cámara/micro/ubicación de otras apps) ----------
     // AppOps da el paquete exacto; en algunos OEM registra pero no dispara,
     // así que se apoyan además en dos callbacks de sistema que SÍ funcionan
@@ -2635,12 +2671,17 @@ class RingOverlayService : Service() {
         // F117: el halo del destello lleva el COLOR de la app (extraído de
         // su icono si no está en la lista de marcas conocidas)
         val pulseColor = appColorFor(pkg)
-        android.util.Log.d(
-            "AuroraDbg",
-            "F117 pulse pkg=$pkg color=" +
-                (pulseColor?.let { String.format("#%06X", it and 0xFFFFFF) } ?: "tema")
-        )
-        ringView?.pulseNotification(color = pulseColor)   // F50: destello sutil en el arco
+        if (heatMode) {
+            // F122: en modo calor se ahorra el repintado del destello
+            android.util.Log.d("AuroraDbg", "F122 destello omitido (modo calor)")
+        } else {
+            android.util.Log.d(
+                "AuroraDbg",
+                "F117 pulse pkg=$pkg color=" +
+                    (pulseColor?.let { String.format("#%06X", it and 0xFFFFFF) } ?: "tema")
+            )
+            ringView?.pulseNotification(color = pulseColor)   // F50: destello sutil en el arco
+        }
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.postDelayed(clearNotifRunnable, 4000)
         publish()

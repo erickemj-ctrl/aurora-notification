@@ -3400,6 +3400,17 @@ class RingView(context: Context) : View(context) {
                 canvas.drawPath(check, iconPaint)
                 centeredText(text, dp(9f), 11f, Color.WHITE)
             }
+            "temp" -> {
+                // F122: termómetro dibujado (bulbo + columna) + temperatura
+                val col = Color.rgb(255, 107, 107)
+                iconPaint.color = withAlpha(col, a)
+                iconPaint.strokeWidth = dp(2.2f)
+                iconPaint.strokeCap = Paint.Cap.ROUND
+                val ty = cy - dp(5f)
+                canvas.drawLine(cx, ty - dp(6f), cx, ty + dp(3f), iconPaint)
+                canvas.drawCircle(cx, ty + dp(5f), dp(3.2f), iconPaint)
+                centeredText(text, dp(11f), 11f, col)
+            }
             "bt" -> {
                 // F102: auricular (arco + dos almohadillas) sobre «Nombre · 80%»
                 val u = dp(1f)
