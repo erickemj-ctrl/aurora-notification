@@ -3016,7 +3016,21 @@ class RingView(context: Context) : View(context) {
                     RectF(cx + r - 3.5f * u, iy + 1f * u, cx + r + 1.5f * u, iy + 7f * u),
                     1.5f * u, 1.5f * u, fillPaint
                 )
-                centeredText(text, dp(9f), 11f, Color.WHITE)
+                // F112c: el nombre del accesorio es variable (puede ser largo)
+                // → se baja el tamaño hasta que el texto quepa DENTRO del ring
+                // (antes «Aurufonos · 80%» se recortaba en los bordes).
+                textPaint.textAlign = Paint.Align.CENTER
+                var spBt = 11f
+                textPaint.textSize = dp(spBt)
+                val maxWBt = ringSizePx * 0.92f
+                while (textPaint.measureText(text) > maxWBt && spBt > 5.5f) {
+                    spBt -= 0.5f
+                    textPaint.textSize = dp(spBt)
+                }
+                textPaint.color = withAlpha(Color.WHITE, a)
+                val yBt = cy + dp(9f) -
+                    (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2f
+                canvas.drawText(text, cx, yBt, textPaint)
             }
             "steps" -> {
                 // F109: huella dentro de un arco de progreso sobre «7.432/10.000»
