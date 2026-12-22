@@ -141,6 +141,8 @@
     <string name="hide_land_name">Hide in landscape</string>
     <string name="hide_land_desc">The ring hides itself when you rotate the phone to landscape — ideal for videos and games</string>
     <string name="gestures_name">Ring gestures</string>
+    <string name="gest2_name">Advanced gestures</string>
+    <string name="gest2_desc">Double tap = flashlight · swipe up/down = volume · left/right = previous/next track</string>
     <string name="qa_section">Ring quick actions</string>
     <string name="qa_section_desc">Pick up to4 to show when you press and hold the ring.</string>
     <string name="qa_timer">Timer</string>

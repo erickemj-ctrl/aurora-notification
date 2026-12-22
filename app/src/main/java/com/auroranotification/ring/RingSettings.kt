@@ -385,6 +385,18 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_TOUCH, value).apply()
     }
 
+    // ---- F118: gestos avanzados (doble toque + deslizar) ----
+    // Doble toque = linterna · deslizar arriba/abajo = volumen ·
+    // izquierda/derecha = pista anterior/siguiente. Sin permisos nuevos.
+    private const val KEY_GEST2 = "ring_gestures2"
+
+    fun gestures2Enabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GEST2, true)
+
+    fun setGestures2Enabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GEST2, value).apply()
+    }
+
     // ---- F20: guía de inicio (onboarding, solo la primera vez) ----
     private const val KEY_ONBOARDING_DONE = "ring_onboarding_done"
 

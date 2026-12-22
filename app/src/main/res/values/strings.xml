@@ -150,6 +150,8 @@
     <string name="hide_land_name">Ocultar en horizontal</string>
     <string name="hide_land_desc">El ring se esconde solo cuando giras el teléfono a horizontal — ideal para vídeos y juegos</string>
     <string name="gestures_name">Gestos en el ring</string>
+    <string name="gest2_name">Gestos avanzados</string>
+    <string name="gest2_desc">Doble toque = linterna · deslizar arriba/abajo = volumen · izquierda/derecha = pista anterior/siguiente</string>
     <string name="qa_section">Acciones rápidas del ring</string>
     <string name="qa_section_desc">Elige hasta4 para que aparezcan al mantener pulsado el ring.</string>
     <string name="qa_timer">Temporizador</string>

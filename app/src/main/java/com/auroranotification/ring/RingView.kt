@@ -1713,6 +1713,29 @@ class RingView(context: Context) : View(context) {
         onLongPress?.invoke()
     }
 
+    // ---------- F118: gestos avanzados — doble toque y deslizar ----------
+    /** Doble toque sobre el cuerpo del ring (el servicio lo usa para la linterna). */
+    var onDoubleTap: (() -> Unit)? = null
+    /** Deslizar en el cuerpo del ring: "up" | "down" | "left" | "right". */
+    var onSwipe: ((String) -> Unit)? = null
+
+    private var gDownX = 0f
+    private var gDownY = 0f
+    private var gMoved = false            // ya cruzó el umbral de deslizamiento
+    private var gPendingTap = false       // toque simple en espera de un 2º toque
+
+    /** F118: el toque simple se resuelve solo si no llega un segundo toque. */
+    private val doubleTapRunnable = Runnable {
+        gPendingTap = false
+        onTap?.invoke()
+    }
+
+    /** F118: gestos activos (switch en Ajustes → Ring → Comportamiento). */
+    private fun gestures2(): Boolean = RingSettings.gestures2Enabled(context)
+
+    /** F118: umbral de deslizamiento (el ring mide ~54 dp de radio visual). */
+    private fun swipeThreshold(): Float = max(dp(18f), ringSizePx * 0.28f)
+
     private fun performHaptic() {
         if (!RingSettings.hapticsEnabled(context)) return
         runCatching {
@@ -1882,23 +1905,74 @@ class RingView(context: Context) : View(context) {
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 longPressFired = false
+                gDownX = event.x
+                gDownY = event.y
+                gMoved = false
                 postDelayed(longPressRunnable, 480)
+                return true
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                // F118: al cruzar el umbral ya NO es un toque — se cancelan la
+                // pulsación larga y el toque simple que estaba en espera
+                if (!gMoved && gestures2() &&
+                    kotlin.math.hypot(event.x - gDownX, event.y - gDownY) > swipeThreshold()
+                ) {
+                    gMoved = true
+                    removeCallbacks(longPressRunnable)
+                    if (gPendingTap) {
+                        removeCallbacks(doubleTapRunnable)
+                        gPendingTap = false
+                    }
+                }
                 return true
             }
             android.view.MotionEvent.ACTION_UP -> {
                 removeCallbacks(longPressRunnable)
                 if (!longPressFired) {
+                    val dx = event.x - gDownX
+                    val dy = event.y - gDownY
+                    // F118: deslizar → volumen (↑↓) o pista (←→)
+                    if (gMoved && gestures2()) {
+                        val dir = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) {
+                            if (dx > 0) "right" else "left"
+                        } else {
+                            if (dy > 0) "down" else "up"
+                        }
+                        performHaptic()
+                        onSwipe?.invoke(dir)
+                        return true
+                    }
                     // F107: toque en el centro con cuenta atrás → chips +1/+5/+10
                     if (status.countdownRemainingMs > 0 && inCenterArea(event.x, event.y)) {
                         performHaptic()
                         showAddTime()
                         return true
                     }
+                    // F118: doble toque — el primer toque queda en espera320 ms
+                    // (si llega el segundo, se ejecuta la acción del doble toque)
+                    if (gestures2() && onDoubleTap != null) {
+                        if (gPendingTap) {
+                            removeCallbacks(doubleTapRunnable)
+                            gPendingTap = false
+                            performHaptic()
+                            onDoubleTap?.invoke()
+                        } else {
+                            gPendingTap = true
+                            postDelayed(doubleTapRunnable, 320)
+                        }
+                        return true
+                    }
                     onTap?.invoke()
                 }
                 return true
             }
-            android.view.MotionEvent.ACTION_CANCEL -> removeCallbacks(longPressRunnable)
+            android.view.MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressRunnable)
+                if (gPendingTap) {   // F118: nada de toques fantasma al cancelar
+                    removeCallbacks(doubleTapRunnable)
+                    gPendingTap = false
+                }
+            }
         }
         return super.onTouchEvent(event)
     }

@@ -1237,6 +1237,15 @@ class MainActivity : Activity() {
                 RingSettings.setTouchEnabled(this, on)
                 RingEvents.onSettingsChanged?.invoke()
             })
+            // F118: gestos avanzados — doble toque = linterna; deslizar = volumen/pista
+            card.addView(toggleRow(
+                getString(R.string.gest2_name),
+                getString(R.string.gest2_desc),
+                { RingSettings.gestures2Enabled(this) }
+            ) { on ->
+                RingSettings.setGestures2Enabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()
+            })
             // ---------- F115: acciones rápidas del ring (intercambiables) ----------
             card.addView(label(getString(R.string.qa_section)).apply {
                 setPadding(0, dp(14), 0, 0)

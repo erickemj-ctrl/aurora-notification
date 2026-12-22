@@ -436,6 +436,13 @@ class RingOverlayService : Service() {
             })
         }
         view.onLongPress = { toggleQuickActions() }   // F61: burbujas ⏱/🧭
+        // F118: doble toque = linterna · deslizar = volumen (↑↓) / pista (←→)
+        view.onDoubleTap = {
+            haptic()
+            android.util.Log.d("AuroraDbg", "F118 doble toque → linterna")
+            toggleTorch()
+        }
+        view.onSwipe = { dir -> haptic(); swipeAction(dir) }
         // F107: chips +1/+5/+10 min — suman a la cuenta atrás en marcha
         view.onAddTime = { mins -> haptic(); addCountdownMinutes(mins) }
         // F63: tocar la burbuja 💬 abre la tarjeta con el mensaje
@@ -2225,6 +2232,38 @@ class RingOverlayService : Service() {
                     getString(R.string.torch_no_perm_toast),
                     Toast.LENGTH_SHORT
                 ).show()
+            }
+        }
+    }
+
+    /**
+     * F118: acción del deslizamiento sobre el ring.
+     * ↑↓ = volumen de música (sin permiso) · ←→ = pista siguiente/anterior
+     * (la misma sesión multimedia que usan los controles del ring).
+     */
+    private fun swipeAction(dir: String) {
+        when (dir) {
+            "up", "down" -> runCatching {
+                val am = getSystemService(android.media.AudioManager::class.java)
+                am.adjustStreamVolume(
+                    android.media.AudioManager.STREAM_MUSIC,
+                    if (dir == "up") 1 else -1,
+                    0   // sin sonido de UI
+                )
+                android.util.Log.d(
+                    "AuroraDbg",
+                    "F118 swipe $dir → volumen " +
+                        am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) + "/" +
+                        am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+                )
+            }
+            "left", "right" -> runCatching {
+                val c = mediaController()
+                if (dir == "right") c?.transportControls?.skipToNext()
+                else c?.transportControls?.skipToPrevious()
+                android.util.Log.d(
+                    "AuroraDbg", "F118 swipe $dir → pista (sesión=${c != null})"
+                )
             }
         }
     }
