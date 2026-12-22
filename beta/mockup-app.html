@@ -1237,7 +1237,7 @@ function ringSVG(opts={}){
   const pct = opts.pct ?? 86, color = opts.color || 'rgb(80,220,130)';
   const R = 42, C = 50, SW = 6.7;                    // grosor =6,7 % del diámetro
   const a0 = -210.8, sweep = 241.6;
-  const rad = d => (d-90) * Math.PI/180;             // CSS:0=norte
+  const rad = d => d * Math.PI/180;                  //0°=este, horario (lienzo de la app)
   const pt = (a,r) => [C + r*Math.cos(rad(a)), C + r*Math.sin(rad(a))];
   const [sx,sy] = pt(a0, R), [ex,ey] = pt(a0+sweep, R);
   const big = sweep > 180 ? 1 : 0;
@@ -1248,7 +1248,7 @@ function ringSVG(opts={}){
   for(let i=0;i<4;i++){ const [x,y]=pt(60+20*i, R); dots += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="4.375" fill="#fff" opacity="${i<3?1:.55}"/>`; }
   return `<svg viewBox="0 0 100 100">
     <circle cx="50" cy="50" r="42" fill="none" stroke="#1C2530" stroke-width="6.7"
-      stroke-dasharray="${(2*Math.PI*R*sweep/360).toFixed(1)} 999" transform="rotate(59.2 50 50)"/>
+      stroke-dasharray="${(2*Math.PI*R*sweep/360).toFixed(1)} 999" transform="rotate(-210.8 50 50)"/>
     <path d="${arc}" fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round" opacity=".45"/>
     <path d="${prog}" fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round"/>
     ${dots}
