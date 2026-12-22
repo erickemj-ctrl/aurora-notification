@@ -393,13 +393,12 @@ class MainActivity : Activity() {
         // F114: logo de EMJ Apps (pequeño) en la página de inicio del menú,
         // justo sobre el crédito — solo en el hub, no en los submenús.
         hubWrap!!.addView(ImageView(this).apply {
-            setImageResource(R.drawable.emj_apps_logo)
+            // F114b: logo EMJ con eslogan (concepto de transparencia —
+            // letras blancas + eslogan blanco, fondo transparente: se ve
+            // perfecto sobre el oscuro del menú y sin caja negra).
+            setImageResource(R.drawable.emj_apps_footer)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            // El PNG es negro sobre transparente → se tiñe de blanco para
-            // que se vea en el fondo oscuro del menú.
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
-            alpha = 0.92f
-            layoutParams = LinearLayout.LayoutParams(dp(104), dp(70)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(150), dp(100)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(16)
             }
