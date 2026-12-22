@@ -287,6 +287,7 @@ function fmt(str, vals){
   s = s.replace(/%2\$d/g,    () => String(n[1] ?? 45));
   s = s.replace(/%1\$s/g,    () => String(n[0] ?? '22:00'));
   s = s.replace(/%2\$s/g,    () => String(n[1] ?? '08:00'));
+  s = s.replace(/%%/g, '%');          // "68%%" -> "68%"
   return s;
 }
 /* valores por defecto de cada slider (dp/% según el ajuste) */
@@ -432,7 +433,7 @@ function hubView(){
   const pv = ['normal','charging','low','music','skip','compass','actions'];
   const pvKeys = {normal:'sim_normal', charging:'sim_charging', low:'sim_low', music:'chip_media',
                   skip:'chip_skip', compass:'chip_compass', actions:'chip_actions'};
-  const pvLabels = {}; pv.forEach(k => pvLabels[k] = tDef(pvKeys[k], k));
+  const pvLabels = {}; pv.forEach(k => pvLabels[k] = tDef(pvKeys[k], k === 'actions' ? 'Acciones' : k));
   return `
   <img class="banner" src="../Version Banners/Golden hour over the hills.png" alt="">
   <div class="hdr"><div class="app">${esc(tPlain('app_name'))}</div>
@@ -561,7 +562,7 @@ function featView(){
     'F114 · F116b'));
   return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain('whats_new_btn'))}</span></div>
     <div class="sec feat"><h1>${esc(tPlain('whats_new_title').replace('%1$s','0.4.0'))}</h1>
-    <div class="sub">${esc(tPlain('version_codename'))} — ${esc(tPlain('cat_statusbar_sub'))}…</div>
+    <div class="sub">${esc(tPlain('whats_new_body').split(/\n\n+/)[0])}</div>
     ${cards.join('')}</div>`;
 }
 
