@@ -401,20 +401,11 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(dp(150), dp(100)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(16)
+                bottomMargin = dp(18)   // aire al final de la portada
             }
         })
-        // F82: crédito discreto al final del menú principal de configuración
-        // (dentro de hubWrap: visible solo en el hub, no en los submenús)
-        hubWrap!!.addView(TextView(this).apply {
-            text = getString(R.string.footer_designed)
-            textSize = 11f
-            setTextColor(RingTheme.TEXT_SECONDARY)
-            alpha = 0.75f
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(24), dp(8), dp(20))
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
+        // F114/F115: el crédito «Designed by EMJ Apps» se quitó — ahora lo
+        // dice el LOGO (emj_apps_footer) justo encima (evita redundancia).
         content.addView(hubWrap)
 
         // SECCIÓN: Personalizar (F36: Apariencia + Animación + Escenas en una tarjeta)
@@ -1245,6 +1236,91 @@ class MainActivity : Activity() {
             ) { on ->
                 RingSettings.setTouchEnabled(this, on)
                 RingEvents.onSettingsChanged?.invoke()
+            })
+            // ---------- F115: acciones rápidas del ring (intercambiables) ----------
+            card.addView(label(getString(R.string.qa_section)).apply {
+                setPadding(0, dp(14), 0, 0)
+            })
+            card.addView(body(getString(R.string.qa_section_desc)))
+            val qaLabels = mapOf(
+                "timer" to getString(R.string.qa_timer),
+                "compass" to getString(R.string.qa_compass),
+                "torch" to getString(R.string.qa_torch),
+                "weather" to getString(R.string.qa_weather),
+                "app" to getString(R.string.qa_app),
+                "dnd" to getString(R.string.qa_dnd),
+                "camera" to getString(R.string.qa_camera),
+            )
+            val qaSel = RingSettings.quickActions(this).toMutableList()
+            for (rowIds in RingSettings.QA_IDS.chunked(4)) {
+                card.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    rowIds.forEachIndexed { idx, id ->
+                        addView(chipButton(qaLabels[id] ?: id, { id in qaSel }) {
+                            if (id in qaSel) {
+                                qaSel.remove(id)
+                            } else if (qaSel.size >= 4) {
+                                Toast.makeText(
+                                    this@MainActivity, R.string.qa_max4, Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                qaSel.add(id)
+                            }
+                            RingSettings.setQuickActions(this@MainActivity, qaSel)
+                            refreshStates()
+                        }, LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        ).apply { if (idx > 0) marginStart = dp(6) })
+                    }
+                })
+            }
+            // F115: app favorita (burbuja 📱 de la cascada)
+            val favLabel = TextView(this).apply {
+                textSize = 13f
+                setTextColor(UiAccent.get(this@MainActivity))
+                gravity = Gravity.END
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            stateProviders[favLabel] = {
+                val pkg = RingSettings.favApp(this@MainActivity)
+                if (pkg.isEmpty()) getString(R.string.qa_app_none)
+                else runCatching {
+                    packageManager.getApplicationLabel(
+                        packageManager.getApplicationInfo(pkg, 0)
+                    )
+                }.getOrDefault(pkg).toString()
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(12), 0, 0)
+                addView(TextView(this@MainActivity).apply {
+                    text = getString(R.string.qa_app)
+                    textSize = 14f
+                    setTextColor(RingTheme.TEXT_PRIMARY)
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                })
+                addView(favLabel, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ))
+                addView(Button(this@MainActivity).apply {
+                    text = getString(R.string.qa_app_choose)
+                    textSize = 12f
+                    minHeight = 0
+                    minimumHeight = 0
+                    setOnClickListener {
+                        startActivity(
+                            Intent(this@MainActivity, AppPickerActivity::class.java)
+                                .putExtra("favorite", true)
+                        )
+                    }
+                }, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(8) })
             })
             card.addView(toggleRow(
                 getString(R.string.auto_hide),

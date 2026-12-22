@@ -464,6 +464,37 @@ object RingSettings {
     // F112: meta diaria de pasos (arco de progreso del vistazo F109)
     private const val KEY_STEPS_GOAL = "steps_goal"
 
+    // F115: acciones rápidas del RING (máx.4, intercambiables desde Ajustes)
+    private const val KEY_QA_ACTIONS = "ring_quick_actions"
+
+    /** Orden canónico (y por defecto: las4 primeras). */
+    val QA_IDS = listOf("timer", "compass", "torch", "weather", "app", "dnd", "camera")
+
+    fun quickActions(context: Context): List<String> {
+        val raw = prefs(context).getString(KEY_QA_ACTIONS, null)
+            ?: QA_IDS.take(4).joinToString(",")
+        val sel = raw.split(",").map { it.trim() }.filter { it in QA_IDS }
+        // Se devuelven SIEMPRE en orden canónico (solo importa la selección)
+        return QA_IDS.filter { it in sel }.take(4)
+    }
+
+    fun setQuickActions(context: Context, ids: List<String>) {
+        prefs(context).edit()
+            .putString(KEY_QA_ACTIONS, ids.filter { it in QA_IDS }.take(4).joinToString(","))
+            .apply()
+    }
+
+    // F115: app favorita (burbuja 📱 de las acciones rápidas)
+    private const val KEY_FAV_APP = "fav_app"
+
+    fun favApp(context: Context): String =
+        prefs(context).getString(KEY_FAV_APP, "") ?: ""
+
+    fun setFavApp(context: Context, pkg: String) {
+        prefs(context).edit().putString(KEY_FAV_APP, pkg).apply()
+    }
+
+
     fun stepsGoal(context: Context): Int =
         prefs(context).getInt(KEY_STEPS_GOAL, 10_000)
 

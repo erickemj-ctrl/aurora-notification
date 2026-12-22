@@ -1390,13 +1390,102 @@ class RingOverlayService : Service() {
 
     private fun showQuickActions() {
         val v = ringView ?: return
-        // F55: solo cuenta atrás + brújula (la música vive en su propio ring)
+        // F115: acciones intercambiables (máx.4) elegidas en Ajustes
+        v.qaActions = RingSettings.quickActions(this)
         v.onQuickCountdown = { haptic(); openTimerPopup() }   // F107f: popup con el tiempo
         v.onQuickCompass = { haptic(); showCompass() }
+        v.onQuickTorch = { haptic(); toggleTorch() }
+        v.onQuickWeather = { haptic(); showWeatherGlanceNow() }
+        v.onQuickApp = { haptic(); openFavApp() }
+        v.onQuickDnd = { haptic(); toggleDndNow() }
+        v.onQuickCamera = { haptic(); openCameraApp() }
+        v.qaAppIcon = favAppIcon()   // icono real para la burbuja 📱
         v.showQuickActionsDots()
         // F107: la 🧭 de las burbujas sigue el rumbo vivo → sensor encendido
         mainHandler.removeCallbacks(compassSensorStop)
-        startCompassSensor()
+        if ("compass" in v.qaActions) startCompassSensor()
+    }
+
+    // ---------- F115: implementación de las nuevas acciones ----------
+
+    /** Destello del clima ahora (o aviso si no está configurado). */
+    private fun showWeatherGlanceNow() {
+        maybeFetchWeather()
+        val temp = RingSettings.weatherTemp(this)
+        val code = RingSettings.weatherCode(this)
+        if (RingSettings.glanceWeather(this) && temp.isFinite() && code >= 0) {
+            triggerGlance(WeatherNow.kindForCode(code), "${temp.roundToInt()}°")
+        } else {
+            Toast.makeText(this, R.string.qa_weather_off, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Abre la app favorita (o aviso si falta elegirla). */
+    private fun openFavApp() {
+        val pkg = RingSettings.favApp(this)
+        val launch = pkg.takeIf { it.isNotEmpty() }
+            ?.let { packageManager.getLaunchIntentForPackage(it) }
+        if (launch == null) {
+            Toast.makeText(this, R.string.qa_app_pick, Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launch)
+        }.onFailure {
+            Toast.makeText(this, R.string.qa_app_pick, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * Conmuta No Molestes (interruptFilter ALL↔PRIORITY). Requiere la
+     * política de notificaciones: si falta, se abre su pantalla de permiso.
+     */
+    private fun toggleDndNow() {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (!nm.isNotificationPolicyAccessGranted) {
+            Toast.makeText(this, R.string.qa_dnd_perm, Toast.LENGTH_SHORT).show()
+            runCatching {
+                startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+            return
+        }
+        // F115: el filtro se gestiona en NotificationManager (no en Policy)
+        val cur = nm.currentInterruptionFilter
+        val dndOn = cur != android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        val target = if (dndOn) {
+            android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        } else {
+            android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        }
+        runCatching { nm.setInterruptionFilter(target) }
+        Toast.makeText(
+            this,
+            if (dndOn) R.string.qa_dnd_off else R.string.qa_dnd_on,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    /** Abre la cámara del sistema (atajo rápido). */
+    private fun openCameraApp() {
+        val i = Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(i) }
+            .onFailure {
+                Toast.makeText(this, R.string.qa_camera_off, Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    /** Icono de la app favorita para la burbuja 📱 (null si no hay). */
+    private fun favAppIcon(): android.graphics.Bitmap? {
+        val pkg = RingSettings.favApp(this)
+        if (pkg.isEmpty()) return null
+        return runCatching {
+            packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
+        }.getOrNull()
     }
 
     private fun hideQuickActions() {

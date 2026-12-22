@@ -150,6 +150,26 @@
     <string name="hide_land_name">Ocultar en horizontal</string>
     <string name="hide_land_desc">El ring se esconde solo cuando giras el teléfono a horizontal — ideal para vídeos y juegos</string>
     <string name="gestures_name">Gestos en el ring</string>
+    <string name="qa_section">Acciones rápidas del ring</string>
+    <string name="qa_section_desc">Elige hasta4 para que aparezcan al mantener pulsado el ring.</string>
+    <string name="qa_timer">Temporizador</string>
+    <string name="qa_compass">Brújula</string>
+    <string name="qa_torch">Linterna</string>
+    <string name="qa_weather">Clima</string>
+    <string name="qa_app">App favorita</string>
+    <string name="qa_dnd">No Molestes</string>
+    <string name="qa_camera">Cámara</string>
+    <string name="qa_max4">Máximo4 acciones en el ring</string>
+    <string name="qa_app_none">Ninguna elegida</string>
+    <string name="qa_app_pick">Elige una app favorita en Ajustes</string>
+    <string name="qa_app_choose">Elegir</string>
+    <string name="qa_dnd_perm">Concede el permiso de No Molestes para usar esta acción</string>
+    <string name="qa_dnd_on">No Molestes activado</string>
+    <string name="qa_dnd_off">No Molestes desactivado</string>
+    <string name="qa_weather_off">Activa el clima en «De un vistazo» para usarlo</string>
+    <string name="qa_camera_off">No se pudo abrir la cámara</string>
+    <string name="picker_title_fav">Elige tu app favorita</string>
+    <string name="picker_hint_fav">Toca una app: se abrirá con la burbuja 📱 del ring.</string>
     <string name="gestures_desc">Tocar abre la configuración; mantener = acciones rápidas. Desactivado: el ring es solo decorativo y los toques pasan a la app — pero la burbuja de mensajes sigue siendo clickeable</string>
     <string name="dnd_name">Ocultar por horario (No molestar)</string>
     <string name="dnd_desc">El ring se esconde solo en el rango indicado (p. ej. de noche)</string>

@@ -46,11 +46,18 @@ class AppPickerActivity : Activity() {
     private val selected = mutableSetOf<String>()
     private lateinit var countLabel: TextView
     private lateinit var adapter: AppAdapter
+    /** F115: modo «app favorita» — un toque elige y cierra (single-select). */
+    private var favoriteMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RingSettings.applyTheme(this)
-        selected += RingSettings.hiddenApps(this)
+        favoriteMode = intent?.getBooleanExtra("favorite", false) == true
+        if (favoriteMode) {
+            RingSettings.favApp(this).takeIf { it.isNotEmpty() }?.let { selected += it }
+        } else {
+            selected += RingSettings.hiddenApps(this)
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -59,13 +66,17 @@ class AppPickerActivity : Activity() {
         }
 
         root.addView(TextView(this).apply {
-            text = getString(R.string.picker_title)
+            text = getString(
+                if (favoriteMode) R.string.picker_title_fav else R.string.picker_title
+            )
             textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(UiAccent.get(this))
         })
         root.addView(TextView(this).apply {
-            text = getString(R.string.picker_hint)
+            text = getString(
+                if (favoriteMode) R.string.picker_hint_fav else R.string.picker_hint
+            )
             textSize = 12f
             setTextColor(RingTheme.TEXT_SECONDARY)
             setPadding(0, dp(4), 0, dp(6))
@@ -107,6 +118,8 @@ class AppPickerActivity : Activity() {
             textSize = 12f
             setTextColor(RingTheme.TEXT_SECONDARY)
         }
+        // F115: en modo favorito no hay contador (es single-select)
+        if (favoriteMode) countLabel.visibility = View.GONE
         root.addView(countLabel)
 
         adapter = AppAdapter()
@@ -203,6 +216,9 @@ class AppPickerActivity : Activity() {
                 })
             })
             layout.addView(CheckBox(this@AppPickerActivity).apply {
+                // F115: en modo favorito la casilla no se usa (un toque en la
+                // fila elige y cierra)
+                visibility = if (favoriteMode) View.GONE else View.VISIBLE
                 isChecked = selected.contains(row.pkg)
                 setOnCheckedChangeListener { _, checked ->
                     if (checked) selected.add(row.pkg) else selected.remove(row.pkg)
@@ -211,6 +227,12 @@ class AppPickerActivity : Activity() {
                 }
             })
             layout.setOnClickListener {
+                if (favoriteMode) {
+                    // F115: un toque = elegir la app favorita y volver
+                    RingSettings.setFavApp(this@AppPickerActivity, row.pkg)
+                    finish()
+                    return@setOnClickListener
+                }
                 // Tocar la fila alterna la casilla
                 if (selected.contains(row.pkg)) selected.remove(row.pkg) else selected.add(row.pkg)
                 RingSettings.setHiddenApps(this@AppPickerActivity, selected)

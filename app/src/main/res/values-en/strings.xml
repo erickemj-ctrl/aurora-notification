@@ -141,6 +141,26 @@
     <string name="hide_land_name">Hide in landscape</string>
     <string name="hide_land_desc">The ring hides itself when you rotate the phone to landscape — ideal for videos and games</string>
     <string name="gestures_name">Ring gestures</string>
+    <string name="qa_section">Ring quick actions</string>
+    <string name="qa_section_desc">Pick up to4 to show when you press and hold the ring.</string>
+    <string name="qa_timer">Timer</string>
+    <string name="qa_compass">Compass</string>
+    <string name="qa_torch">Flashlight</string>
+    <string name="qa_weather">Weather</string>
+    <string name="qa_app">Favorite app</string>
+    <string name="qa_dnd">Do Not Disturb</string>
+    <string name="qa_camera">Camera</string>
+    <string name="qa_max4">Maximum4 actions on the ring</string>
+    <string name="qa_app_none">None chosen</string>
+    <string name="qa_app_pick">Pick a favorite app in Settings</string>
+    <string name="qa_app_choose">Choose</string>
+    <string name="qa_dnd_perm">Grant Do Not Disturb access to use this action</string>
+    <string name="qa_dnd_on">Do Not Disturb on</string>
+    <string name="qa_dnd_off">Do Not Disturb off</string>
+    <string name="qa_weather_off">Enable weather in «Glance» to use it</string>
+    <string name="qa_camera_off">Couldn\'t open the camera</string>
+    <string name="picker_title_fav">Pick your favorite app</string>
+    <string name="picker_hint_fav">Tap an app: it will open from the ring\'s 📱 bubble.</string>
     <string name="gestures_desc">Tap opens settings; long-press = quick actions. Off: the ring is purely decorative and touches pass through to the app — but the message bubble stays tappable</string>
     <string name="dnd_name">Hide on schedule (Do not disturb)</string>
     <string name="dnd_desc">The ring hides itself during the indicated range (e.g. at night)</string>
