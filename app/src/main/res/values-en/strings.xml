@@ -29,7 +29,7 @@
     <string name="icon_size_title">Icon size</string>
     <string name="icon_size_value">Icon: %1$d%%</string>
     <string name="btn_random_theme">Random combination</string>
-    <string name="version_codename">First light over the horizon</string>
+    <string name="version_codename">Golden hour over the hills</string>
     <string name="app_tagline">Inspired by iPhone · Designed for Android</string>
     <string name="section_permissions">Permissions</string>
     <string name="section_appearance">Appearance</string>
@@ -346,7 +346,7 @@
     <string name="section_personalize">Customize</string>
     <string name="state_enabled">Enabled</string>
     <string name="about_series_title">The version series</string>
-    <string name="about_series_body">Every %1$s version carries its verse.\n\nv0.1.0 — Lights dancing in the sky\nv0.2.0-beta — Lights dancing in the sky (beta)\nv0.3.0-beta — First light over the horizon\nv0.3.1 — Colors painting the morning</string>
+    <string name="about_series_body">Every %1$s version carries its verse.\n\nv0.1.0 — Lights dancing in the sky\nv0.2.0-beta — Lights dancing in the sky (beta)\nv0.3.0-beta — First light over the horizon\nv0.3.1 — Colors painting the morning\nv0.4.0 — Golden hour over the hills</string>
     <string name="about_credits_title">Credits</string>
     <string name="about_credits_body">· App icon and designs \"Aurora icon with neon activity ring\" and \"Aurora Noti\": by the project author.\n· Aurora banner: art by the project author.\n· Device mockups: created for this project (30 models).\n· Visual reference: the circular indicator presented by Apple for the iPhone Duo (2026). Implementation, glyphs and animations are original; no Apple assets are used.</string>
     <string name="about_privacy_title">Privacy</string>
