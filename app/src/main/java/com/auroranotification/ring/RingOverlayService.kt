@@ -1780,7 +1780,46 @@ class RingOverlayService : Service() {
     }
 
     /** Monta la ventana de la tarjeta (F63) con el contenido ya construido. */
+    // ---------- F112: cesto a pantalla completa mientras la tarjeta está abierta ----------
+    // La tarjeta es una ventana pequeña con FLAG_NOT_TOUCH_MODAL: los toques
+    // fuera de ella pasan a la app de debajo y la tarjeta se quedaba abierta.
+    // Se añade un velo TRANSPARENTE a pantalla completo POR DEBAJO (se añade
+    // antes que la tarjeta, que queda encima): tocar cualquier otra parte de
+    // la pantalla cierra la tarjeta. El velo no roba el foco (teclado OK).
+    private var msgScrimView: View? = null
+
+    private fun addMsgScrim() {
+        if (msgScrimView != null) return
+        val p = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            title = "AuroraMsgScrim"   // identificable en dumpsys
+        }
+        val v = View(this)
+        v.setOnClickListener { hideMessageBox() }
+        val add = runCatching { windowManager.addView(v, p) }
+        if (add.isFailure) {
+            android.util.Log.e("AuroraDbg", "CARD scrim FAIL", add.exceptionOrNull())
+        } else {
+            msgScrimView = v
+            android.util.Log.d("AuroraDbg", "F112 scrim add OK")
+        }
+    }
+
+    private fun removeMsgScrim() {
+        val v = msgScrimView ?: return
+        msgScrimView = null
+        runCatching { windowManager.removeView(v) }
+    }
+
     private fun addMsgBoxWindow(root: LinearLayout, ring: RingView) {
+        addMsgScrim()   // F112: velo debajo (la tarjeta se añade después → encima)
         val params = WindowManager.LayoutParams(
             dp(310), ViewGroup.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -1807,6 +1846,7 @@ class RingOverlayService : Service() {
 
     private fun hideMessageBox() {
         mainHandler.removeCallbacks(msgBoxAutoClose)
+        removeMsgScrim()   // F112: el velo vive mientras la tarjeta
         val box = msgBox
         val params = msgBoxParams
         msgBox = null
@@ -2203,11 +2243,11 @@ class RingOverlayService : Service() {
         }
     }
 
-    /** F109: pasos de hoy sobre el objetivo (10.000) + arco de progreso. */
+    /** F109: pasos de hoy sobre la meta (F112 configurable) + arco de progreso. */
     private fun showStepsGlance() {
         if (!RingSettings.glanceSteps(this)) return
         val steps = stepsToday
-        val goal = 10_000
+        val goal = RingSettings.stepsGoal(this)
         // Locale de la APP (no el del sistema): la app puede estar en español
         // con el sistema en inglés — el separador debe coincidir con la UI.
         val loc = resources.configuration.locales[0]

@@ -445,6 +445,16 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_GLANCE_STEPS, value).apply()
     }
 
+    // F112: meta diaria de pasos (arco de progreso del vistazo F109)
+    private const val KEY_STEPS_GOAL = "steps_goal"
+
+    fun stepsGoal(context: Context): Int =
+        prefs(context).getInt(KEY_STEPS_GOAL, 10_000)
+
+    fun setStepsGoal(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_STEPS_GOAL, value).apply()
+    }
+
     // F110: vistazo de almacenamiento libre + RAM
     private const val KEY_GLANCE_STORAGE = "ring_glance_storage"
 

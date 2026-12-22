@@ -202,6 +202,7 @@
     <string name="bt_device_generic">Bluetooth</string>
     <string name="glance_steps_name">Daily steps</string>
     <string name="glance_steps_desc">Flash with today\'s steps and your10,000 goal</string>
+    <string name="steps_goal_label">Daily step goal</string>
     <string name="glance_storage_name">Storage and RAM</string>
     <string name="glance_storage_desc">Flash with the free storage and RAM percentage</string>
     <!-- F105: active downloads -->

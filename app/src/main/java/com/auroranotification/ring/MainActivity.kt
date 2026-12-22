@@ -1391,6 +1391,40 @@ class MainActivity : Activity() {
                 RingEvents.onSettingsChanged?.invoke()
             })
 
+            // F112: meta diaria de pasos (alcanza el arco de progreso del vistazo)
+            card.addView(label(getString(R.string.steps_goal_label)))
+            val goalOptions = listOf(6_000, 8_000, 10_000, 15_000, 20_000)
+            val goalButtons = mutableListOf<Button>()
+            fun refreshGoalButtons() {
+                val sel = RingSettings.stepsGoal(this@MainActivity)
+                goalButtons.forEachIndexed { idx, btn ->
+                    val on = sel == goalOptions[idx]
+                    btn.background = roundedBg(
+                        if (on) UiAccent.get(this) else Color.rgb(45, 55, 70)
+                    )
+                    btn.setTextColor(if (on) Color.BLACK else Color.WHITE)
+                }
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                goalOptions.forEachIndexed { idx, g ->
+                    val btn = Button(this@MainActivity).apply {
+                        text = String.format(java.util.Locale.getDefault(), "%,d", g)
+                        textSize = 12f
+                    }
+                    btn.setOnClickListener {
+                        RingSettings.setStepsGoal(this@MainActivity, g)
+                        refreshGoalButtons()
+                        RingEvents.onSettingsChanged?.invoke()
+                    }
+                    goalButtons.add(btn)
+                    addView(btn, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { if (idx > 0) marginStart = dp(6) })
+                }
+            })
+            refreshGoalButtons()
+
             // F110: almacenamiento libre + RAM
             card.addView(toggleRow(
                 getString(R.string.glance_storage_name),
