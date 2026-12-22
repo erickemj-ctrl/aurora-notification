@@ -718,6 +718,12 @@ class RingOverlayService : Service() {
             // respeta la zona segura lateral/inferior (plegables/tablets).
             params.y = (relY * bounds.height() - ringPx / 2f).toInt()
                 .coerceIn(0, maxY)
+            // R2 (Lote D): en horizontal la barra de estado sigue en la parte
+            // superior y su VENTANA (por encima de la nuestra) se come los
+            // toques de esa banda — el ring nunca se coloca por debajo de su
+            // borde. En vertical se respeta el tope superior de F86 (el
+            // usuario puede subirlo hasta el borde, como pidió).
+            if (isLandscape) params.y = params.y.coerceAtLeast(topInset)
         }
         // F117: anti burn-in — micro-desplazamiento cíclico (~5 px); el base
         // se recalcula arriba en cada llamada, así que el offset no se acumula.
@@ -2942,11 +2948,19 @@ class RingOverlayService : Service() {
 
     private fun buildNotification(text: String) = run {
         val manager = getSystemService(NotificationManager::class.java)
+        // R2 (Lote C): los canales ya creados NO actualizan la insignia, así
+        // que se migra a un canal nuevo (con la insignia apagada) y se retira
+        // el antiguo. Solo se crea/borra cuando hace falta.
+        runCatching { manager.deleteNotificationChannel("aurora_ring_service") }
         val channel = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.notif_channel_name),
             NotificationManager.IMPORTANCE_MIN
-        )
+        ).apply {
+            setShowBadge(false)   // R2 (Lote C): sin insignia para la app
+            setSound(null, null)
+            enableVibration(false)
+        }
         manager.createNotificationChannel(channel)
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_ring)
@@ -2954,13 +2968,21 @@ class RingOverlayService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setSilent(true)
+            // R2 (Lote C): la notificación del servicio es lo más discreta
+            // posible — sin insignia, sin prioridad, invisible en la pantalla
+            // de bloqueo y clasificada como servicio (nunca duplica ni avisa).
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setCategory(android.app.Notification.CATEGORY_SERVICE)
+            .setVisibility(android.app.Notification.VISIBILITY_SECRET)
             .build()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val CHANNEL_ID = "aurora_ring_service"
+        // R2 (Lote C): id de canal migrado (el anterior no actualizaba la
+        // insignia); el viejo se borra en buildNotification().
+        private const val CHANNEL_ID = "aurora_ring_service2"
         private const val NOTIF_ID = 1
 
         /** Indicación simple para la UI de MainActivity. */
