@@ -83,7 +83,7 @@ class MainActivity : Activity() {
     private val catTitleRes = listOf(
         R.string.cat_appearance, R.string.sec_animations, R.string.cat_messages,
         R.string.cat_glance, R.string.cat_ring, R.string.section_permissions,
-        R.string.section_info, R.string.cat_statusbar
+        R.string.cat_statusbar, R.string.section_info   // R3: Información = última
     )
     // R3: refresco del estado de Shizuku cuando vuelve la activity (el
     // diálogo de autorización se cierra encima y hay que releer el estado)
@@ -386,13 +386,13 @@ class MainActivity : Activity() {
         // ---------- F62: pantalla de categorías (hub) ----------
         // F72: claves de icono del paquete elegido (antes emojis fijos)
         val hubIcons = listOf(
-            "appearance", "animations", "bell", "glance", "position", "privacy", "info", "charging"
+            "appearance", "animations", "bell", "glance", "position", "privacy", "charging", "info"
         )
         val hubSubs = listOf(
             getString(R.string.cat_appearance_sub), getString(R.string.cat_animations_sub),
             getString(R.string.cat_messages_sub), getString(R.string.cat_glance_sub),
             getString(R.string.cat_ring_sub), getString(R.string.cat_permissions_sub),
-            getString(R.string.cat_info_sub), getString(R.string.cat_statusbar_sub),
+            getString(R.string.cat_statusbar_sub), getString(R.string.cat_info_sub),
         )
         hubWrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2014,8 +2014,8 @@ class MainActivity : Activity() {
             listOf(5, 9),      // Vistazo: vistazo + temporizador/brújula
             listOf(4, 7),      // Ring: mostrar/ocultar + posición/gestos
             listOf(6),         // Permisos
-            listOf(8),         // Información
-            listOf(10)         // R3: Barra de estado (Shizuku)
+            listOf(10),        // R3: Barra de estado (Shizuku)
+            listOf(8)          // Información — SIEMPRE la última
         )
         showHub()
         refreshPreview()
@@ -2073,17 +2073,14 @@ class MainActivity : Activity() {
         setContentView(outer)
         registerBackCallback()   // F62: back predictivo → volver al hub
 
-        // F106: What's new — aviso único la primera vez que se abre una
-        // versión nueva. En instalación limpia se marca como visto (el
-        // onboarding ya guía; no se interrumpe con un segundo diálogo).
+        // F106/R2: What's new — aviso único la primera vez que se abre una
+        // versión nueva. En instalación limpia NO se marca aquí: se muestra
+        // DESPUÉS del vídeo de bienvenida (al terminar el onboarding, en
+        // onResume) — así «lo nuevo» sale tras el vídeo, no antes.
         val ver = versionName()
-        if (RingSettings.lastSeenVersion(this) != ver) {
-            if (RingSettings.onboardingDone(this)) {
-                RingSettings.setLastSeenVersion(this, ver)
-                root.post { showWhatsNew() }
-            } else {
-                RingSettings.setLastSeenVersion(this, ver)   // primera instalación
-            }
+        if (RingSettings.onboardingDone(this) && RingSettings.lastSeenVersion(this) != ver) {
+            RingSettings.setLastSeenVersion(this, ver)
+            root.post { showWhatsNew() }
         }
     }
 
@@ -2168,6 +2165,14 @@ class MainActivity : Activity() {
         window.decorView.postDelayed({ refreshStates() }, 700)
         // F15: asegurar que el ring esté visible al abrir la app
         RingEvents.onEnsureVisible?.invoke()
+        // R2: «Novedades» DESPUÉS del vídeo de bienvenida — al volver del
+        // onboarding (vídeo + tour) queda pendiente la versión nueva y aquí
+        // se muestra; si ya se vio, lastSeenVersion coincide y no se repite.
+        val vAhora = versionName()
+        if (RingSettings.onboardingDone(this) && RingSettings.lastSeenVersion(this) != vAhora) {
+            RingSettings.setLastSeenVersion(this, vAhora)
+            window.decorView.postDelayed({ showWhatsNew() }, 400)
+        }
     }
 
     // ---------- UI Aurora ----------
