@@ -1246,6 +1246,15 @@ class MainActivity : Activity() {
                 RingSettings.setGestures2Enabled(this, on)
                 RingEvents.onSettingsChanged?.invoke()
             })
+            // F121: aviso cuando otra app usa cámara/micrófono/ubicación
+            card.addView(toggleRow(
+                getString(R.string.privacy_name),
+                getString(R.string.privacy_desc),
+                { RingSettings.privacyAlertEnabled(this) }
+            ) { on ->
+                RingSettings.setPrivacyAlertEnabled(this, on)
+                RingEvents.onSettingsChanged?.invoke()   // F121: re-registra ya
+            })
             // ---------- F115: acciones rápidas del ring (intercambiables) ----------
             card.addView(label(getString(R.string.qa_section)).apply {
                 setPadding(0, dp(14), 0, 0)
@@ -1330,6 +1339,62 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { marginStart = dp(8) })
+            })
+            // ---------- F120: brillo de la linterna (Android 13+ si el HW lo soporta) ----------
+            val torchMax = runCatching {
+                if (android.os.Build.VERSION.SDK_INT < 33) return@runCatching 1
+                val cmT = getSystemService(android.hardware.camera2.CameraManager::class.java)
+                val idT = cmT.cameraIdList.firstOrNull() ?: return@runCatching 1
+                cmT.getCameraCharacteristics(idT).get(
+                    android.hardware.camera2.CameraCharacteristics
+                        .FLASH_INFO_STRENGTH_MAXIMUM_LEVEL
+                ) ?: 1
+            }.getOrDefault(1)
+            val torchLabel = TextView(this).apply {
+                textSize = 12f
+                setTextColor(RingTheme.TEXT_SECONDARY)
+            }
+            stateProviders[torchLabel] = {
+                when {
+                    torchMax <= 1 -> getString(R.string.torch_level_unsupported)
+                    RingSettings.torchLevel(this@MainActivity) <= 0 ->
+                        getString(R.string.torch_level_auto)
+                    else -> getString(
+                        R.string.torch_level_value,
+                        RingSettings.torchLevel(this@MainActivity), torchMax
+                    )
+                }
+            }
+            val torchSeek = android.widget.SeekBar(this).apply {
+                max = torchMax
+                progress = RingSettings.torchLevel(this@MainActivity).coerceIn(0, torchMax)
+                isEnabled = torchMax > 1
+                setOnSeekBarChangeListener(object :
+                    android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(
+                        sb: android.widget.SeekBar?, p: Int, fromUser: Boolean
+                    ) {
+                        if (!fromUser) return
+                        RingSettings.setTorchLevel(this@MainActivity, p)
+                        refreshStates()
+                    }
+
+                    override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
+                    override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {}
+                })
+            }
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(12), 0, 0)
+                addView(TextView(this@MainActivity).apply {
+                    text = getString(R.string.torch_level_name)
+                    textSize = 14f
+                    setTextColor(RingTheme.TEXT_PRIMARY)
+                })
+                addView(torchLabel)
+                addView(torchSeek, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(6) })
             })
             card.addView(toggleRow(
                 getString(R.string.auto_hide),

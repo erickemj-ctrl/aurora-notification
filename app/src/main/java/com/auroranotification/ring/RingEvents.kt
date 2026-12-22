@@ -96,6 +96,10 @@ object RingEvents {
     @Volatile
     var onDebugCall: ((Int, String?) -> Unit)? = null
 
+    /** F121 (depuración): sondeo de isOpActive de otras apps. */
+    @Volatile
+    var onDebugOpCheck: (() -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

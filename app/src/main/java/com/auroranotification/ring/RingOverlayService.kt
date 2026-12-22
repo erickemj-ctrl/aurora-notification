@@ -191,6 +191,9 @@ class RingOverlayService : Service() {
                 // F97: re-evalúa el tramo al instante (toggle o tramo editado)
                 lastAutoTramo = -1
                 if (!maybeApplyOccasion()) maybeApplyAutoTheme()   // F103 manda un día de ocasión
+                // F121: el switch de «aviso de accesos» entra al instante
+                stopPrivacyWatch()
+                startPrivacyWatch()
             }
         }
         // F4: ocultar/mostrar el ring durante la reubicación.
@@ -314,6 +317,8 @@ class RingOverlayService : Service() {
                 applyCallState(state)
             }
         }
+        // F121 (SOLO depuración): sondeo isOpActive — `--es opcheck1`
+        RingEvents.onDebugOpCheck = { mainHandler.post { debugOpScan() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -363,6 +368,7 @@ class RingOverlayService : Service() {
         RingEvents.onDebugBurn = null          // F117
         RingEvents.onCallName = null           // F119
         RingEvents.onDebugCall = null          // F119
+        RingEvents.onDebugOpCheck = null       // F121
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -923,6 +929,9 @@ class RingOverlayService : Service() {
             // Sin acceso a notificaciones: el ring sigue con conectividad/notificaciones.
         }
 
+        // F121: avisos de acceso al sensor (cámara/micro/ubicación)
+        startPrivacyWatch()
+
         updateNetworkLabel()
         publish()
     }
@@ -934,6 +943,7 @@ class RingOverlayService : Service() {
         btReceiver = null
         stopStepSensor()   // F109
         mainHandler.removeCallbacks(burnTick)   // F117
+        stopPrivacyWatch()   // F121
         networkCallback?.let {
             runCatching {
                 (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
@@ -2264,6 +2274,26 @@ class RingOverlayService : Service() {
             val id = cm.cameraIdList.firstOrNull() ?: return
             torchOn = !torchOn
             cm.setTorchMode(id, torchOn)
+            // F120: brillo configurable (Android 13+; el HW anuncia el máximo)
+            val lvl = RingSettings.torchLevel(this)
+            if (torchOn && lvl > 0 && android.os.Build.VERSION.SDK_INT >= 33) {
+                runCatching { cm.turnOnTorchWithStrengthLevel(id, lvl) }
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val max = runCatching {
+                    cm.getCameraCharacteristics(id).get(
+                        android.hardware.camera2.CameraCharacteristics
+                            .FLASH_INFO_STRENGTH_MAXIMUM_LEVEL
+                    ) ?: 1
+                }.getOrDefault(1)
+                val now = runCatching { cm.getTorchStrengthLevel(id) }.getOrDefault(-1)
+                android.util.Log.d(
+                    "AuroraDbg",
+                    "F120 torch on=$torchOn max=$max nivel=$now (pref=$lvl)"
+                )
+            } else {
+                android.util.Log.d("AuroraDbg", "F120 torch on=$torchOn (Android<13)")
+            }
         }.onFailure {
             mainHandler.post {
                 Toast.makeText(
@@ -2338,6 +2368,231 @@ class RingOverlayService : Service() {
                 callName = null
             }
         }
+    }
+
+    // ---------- F121: aviso de accesos (cámara/micro/ubicación de otras apps) ----------
+    // AppOps da el paquete exacto; en algunos OEM registra pero no dispara,
+    // así que se apoyan además en dos callbacks de sistema que SÍ funcionan
+    // en todos los dispositivos (cámara por disponibilidad y micrófono por
+    // configuración de grabación). Sin permisos nuevos.
+    private val privacyAppOps = LinkedHashSet<String>()      // con atribución
+    private val privacyFallback = LinkedHashSet<String>()    // sin atribución
+    private var appOpsWatcher: android.app.AppOpsManager.OnOpActiveChangedListener? = null
+    private var cameraWatcher: android.hardware.camera2.CameraManager.AvailabilityCallback? = null
+    private var recWatcher: android.media.AudioManager.AudioRecordingCallback? = null
+    private val camBusy = HashSet<String>()
+    private var recConfigs = 0
+
+    private fun privacyKey(op: String): String = when (op) {
+        android.app.AppOpsManager.OPSTR_CAMERA -> "camera"
+        android.app.AppOpsManager.OPSTR_RECORD_AUDIO -> "mic"
+        else -> "loc"
+    }
+
+    private fun privacyEmojiFor(key: String): String = when (key) {
+        "camera" -> "📷"
+        "mic" -> "🎤"
+        else -> "📍"
+    }
+
+    /** F121: el badge muestra la fuente activa más reciente (o nada). */
+    private fun refreshPrivacyBadge() {
+        val key = privacyAppOps.lastOrNull() ?: privacyFallback.lastOrNull()
+        ringView?.setPrivacyBadge(key?.let { privacyEmojiFor(it) })
+    }
+
+    private fun appOpsEvent(op: String, pkg: String, active: Boolean) {
+        if (pkg == packageName) return   // lo nuestro (p. ej. la linterna) no avisa
+        val key = privacyKey(op)
+        if (active) {
+            privacyAppOps.remove(key)
+            privacyAppOps.add(key)   // la más reciente, al final
+            android.util.Log.d("AuroraDbg", "F121 $key ACTIVA por $pkg")
+        } else {
+            privacyAppOps.remove(key)
+            android.util.Log.d("AuroraDbg", "F121 $key libre ($pkg)")
+        }
+        refreshPrivacyBadge()
+    }
+
+    /** F121: registra los tres detectores. */
+    private fun startPrivacyWatch() {
+        if (!RingSettings.privacyAlertEnabled(this)) {
+            android.util.Log.d("AuroraDbg", "F121 aviso de accesos APAGADO (ajuste)")
+            return
+        }
+        // 1) AppOps: atribución exacta (funciona en el Pixel; en MIUI/ColorOS
+        //    a veces registra y nunca dispara → por eso están los de abajo)
+        runCatching {
+            val aom = getSystemService(android.app.AppOpsManager::class.java)
+            val watcher = object : android.app.AppOpsManager.OnOpActiveChangedListener {
+                override fun onOpActiveChanged(
+                    op: String, uid: Int, packageName: String, active: Boolean
+                ) {
+                    mainHandler.post { appOpsEvent(op, packageName, active) }
+                }
+            }
+            aom.startWatchingActive(
+                arrayOf(
+                    android.app.AppOpsManager.OPSTR_CAMERA,
+                    android.app.AppOpsManager.OPSTR_RECORD_AUDIO,
+                    android.app.AppOpsManager.OPSTR_FINE_LOCATION,
+                    android.app.AppOpsManager.OPSTR_COARSE_LOCATION
+                ),
+                mainExecutor, watcher
+            )
+            appOpsWatcher = watcher
+            android.util.Log.d("AuroraDbg", "F121 appops: startWatchingActive OK")
+        }.onFailure {
+            android.util.Log.d(
+                "AuroraDbg", "F121 appops: startWatchingActive FAIL ${it.javaClass.simpleName}"
+            )
+        }
+        // 2) Cámara por disponibilidad (se dispara cuando cualquier app abre
+        //    la cámara; es el mismo aviso que usa el indicador del sistema)
+        runCatching {
+            val cm = getSystemService(android.hardware.camera2.CameraManager::class.java)
+            val watcher = object : android.hardware.camera2.CameraManager.AvailabilityCallback() {
+                override fun onCameraUnavailable(cameraId: String) {
+                    mainHandler.post {
+                        val first = camBusy.isEmpty()
+                        camBusy.add(cameraId)
+                        if (first) {
+                            if (torchOn) {
+                                android.util.Log.d(
+                                    "AuroraDbg", "F121 cámara ocupada IGNORADA (nuestra linterna)"
+                                )
+                            } else {
+                                android.util.Log.d("AuroraDbg", "F121 cámara OCUPADA ($cameraId)")
+                                privacyFallback.remove("camera")
+                                privacyFallback.add("camera")
+                                refreshPrivacyBadge()
+                            }
+                        }
+                    }
+                }
+
+                override fun onCameraAvailable(cameraId: String) {
+                    mainHandler.post {
+                        camBusy.remove(cameraId)
+                        if (camBusy.isEmpty()) {
+                            android.util.Log.d("AuroraDbg", "F121 cámara libre")
+                            privacyFallback.remove("camera")
+                            refreshPrivacyBadge()
+                        }
+                    }
+                }
+            }
+            cm.registerAvailabilityCallback(mainExecutor, watcher)
+            cameraWatcher = watcher
+        }.onFailure {
+            android.util.Log.d(
+                "AuroraDbg", "F121 cámara: callback FAIL ${it.javaClass.simpleName}"
+            )
+        }
+        // 3) Micrófono por configuración de grabación (OS-level)
+        runCatching {
+            val aud = getSystemService(android.media.AudioManager::class.java)
+            val watcher = object : android.media.AudioManager.AudioRecordingCallback() {
+                override fun onRecordingConfigChanged(
+                    configs: List<android.media.AudioRecordingConfiguration>
+                ) {
+                    mainHandler.post {
+                        val n = configs.size
+                        if (n != recConfigs) {
+                            recConfigs = n
+                            android.util.Log.d("AuroraDbg", "F121 micrófono configs=$n")
+                            if (n > 0) {
+                                privacyFallback.remove("mic")
+                                privacyFallback.add("mic")
+                            } else {
+                                privacyFallback.remove("mic")
+                            }
+                            refreshPrivacyBadge()
+                        }
+                    }
+                }
+            }
+            aud.registerAudioRecordingCallback(watcher, mainHandler)
+            recWatcher = watcher
+            // semilla: lo que ya esté grabando al arrancar
+            val seed = aud.activeRecordingConfigurations.size
+            if (seed > 0 && recConfigs == 0) {
+                recConfigs = seed
+                privacyFallback.add("mic")
+                android.util.Log.d("AuroraDbg", "F121 micrófono activo al arrancar configs=$seed")
+                refreshPrivacyBadge()
+            }
+        }.onFailure {
+            android.util.Log.d(
+                "AuroraDbg", "F121 mic: callback FAIL ${it.javaClass.simpleName}"
+            )
+        }
+    }
+
+    /** F121 (depuración): sondear `isOpActive` de las apps con permiso —
+     *  `--es opcheck1`. Sirve para ver si hay atribución por sondeo. */
+    private fun debugOpScan() {
+        val aom = getSystemService(android.app.AppOpsManager::class.java)
+        val specs = listOf(
+            android.app.AppOpsManager.OPSTR_CAMERA to android.Manifest.permission.CAMERA,
+            android.app.AppOpsManager.OPSTR_RECORD_AUDIO to android.Manifest.permission.RECORD_AUDIO,
+            android.app.AppOpsManager.OPSTR_FINE_LOCATION
+                to android.Manifest.permission.ACCESS_FINE_LOCATION
+        )
+        var escaneadas = 0
+        var fallos = 0
+        for ((op, perm) in specs) {
+            val pkgs = runCatching {
+                packageManager.getInstalledPackages(0).filter {
+                    it.packageName != packageName &&
+                        packageManager.checkPermission(perm, it.packageName) ==
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                }
+            }.getOrDefault(emptyList())
+            for (p in pkgs) {
+                escaneadas++
+                val uid = p.applicationInfo?.uid ?: continue
+                val activa = runCatching { aom.isOpActive(op, uid, p.packageName) }
+                    .onFailure { fallos++ }
+                    .getOrDefault(false)
+                if (activa) {
+                    android.util.Log.d("AuroraDbg", "F121 opcheck ACTIVA $op ${p.packageName}")
+                }
+            }
+        }
+        android.util.Log.d(
+            "AuroraDbg", "F121 opcheck escaneadas=$escaneadas fallos=$fallos"
+        )
+    }
+
+    /** F121: desregistra todo y limpia el badge. */
+    private fun stopPrivacyWatch() {
+        appOpsWatcher?.let { w ->
+            runCatching {
+                getSystemService(android.app.AppOpsManager::class.java).stopWatchingActive(w)
+            }
+        }
+        appOpsWatcher = null
+        cameraWatcher?.let { w ->
+            runCatching {
+                getSystemService(android.hardware.camera2.CameraManager::class.java)
+                    .unregisterAvailabilityCallback(w)
+            }
+        }
+        cameraWatcher = null
+        recWatcher?.let { w ->
+            runCatching {
+                getSystemService(android.media.AudioManager::class.java)
+                    .unregisterAudioRecordingCallback(w)
+            }
+        }
+        recWatcher = null
+        camBusy.clear()
+        recConfigs = 0
+        privacyAppOps.clear()
+        privacyFallback.clear()
+        ringView?.setPrivacyBadge(null)
     }
 
     /**

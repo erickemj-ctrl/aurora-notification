@@ -143,6 +143,12 @@
     <string name="gestures_name">Ring gestures</string>
     <string name="gest2_name">Advanced gestures</string>
     <string name="gest2_desc">Double tap = flashlight · swipe up/down = volume · left/right = previous/next track</string>
+    <string name="privacy_name">Access alerts</string>
+    <string name="privacy_desc">Bubble on the ring when another app uses the camera or microphone (location only if the system allows it)</string>
+    <string name="torch_level_name">Flashlight brightness</string>
+    <string name="torch_level_auto">Automatic (system brightness)</string>
+    <string name="torch_level_value">Level %1$d of %2$d</string>
+    <string name="torch_level_unsupported">This device does not allow brightness control</string>
     <string name="qa_section">Ring quick actions</string>
     <string name="qa_section_desc">Pick up to4 to show when you press and hold the ring.</string>
     <string name="qa_timer">Timer</string>

@@ -152,6 +152,12 @@
     <string name="gestures_name">Gestos en el ring</string>
     <string name="gest2_name">Gestos avanzados</string>
     <string name="gest2_desc">Doble toque = linterna · deslizar arriba/abajo = volumen · izquierda/derecha = pista anterior/siguiente</string>
+    <string name="privacy_name">Aviso de accesos</string>
+    <string name="privacy_desc">Burbuja en el ring cuando otra app usa la cámara o el micrófono (la ubicación solo si el sistema la permite)</string>
+    <string name="torch_level_name">Brillo de la linterna</string>
+    <string name="torch_level_auto">Automático (brillo del sistema)</string>
+    <string name="torch_level_value">Nivel %1$d de %2$d</string>
+    <string name="torch_level_unsupported">Este dispositivo no permite regular el brillo</string>
     <string name="qa_section">Acciones rápidas del ring</string>
     <string name="qa_section_desc">Elige hasta4 para que aparezcan al mantener pulsado el ring.</string>
     <string name="qa_timer">Temporizador</string>

@@ -397,6 +397,26 @@ object RingSettings {
         prefs(context).edit().putBoolean(KEY_GEST2, value).apply()
     }
 
+    // ---- F121: aviso de accesos (cámara/micro/ubicación de otras apps) ----
+    private const val KEY_PRIVACY = "privacy_alert"
+
+    fun privacyAlertEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PRIVACY, true)
+
+    fun setPrivacyAlertEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_PRIVACY, value).apply()
+    }
+
+    // ---- F120: brillo de la linterna (0 = automático, por defecto) ----
+    private const val KEY_TORCH_LEVEL = "torch_level"
+
+    fun torchLevel(context: Context): Int =
+        prefs(context).getInt(KEY_TORCH_LEVEL, 0)
+
+    fun setTorchLevel(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_TORCH_LEVEL, value).apply()
+    }
+
     // ---- F20: guía de inicio (onboarding, solo la primera vez) ----
     private const val KEY_ONBOARDING_DONE = "ring_onboarding_done"
 

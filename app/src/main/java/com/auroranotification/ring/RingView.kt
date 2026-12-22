@@ -354,6 +354,8 @@ class RingView(context: Context) : View(context) {
         // F63: burbuja de mensaje 💬 (la última de la pila) — F77: solo el
         // disco (sin panel de texto), el contenido se ve al tocar
         if (msgActive) extra += dp(10f) + ringSizePx
+        // F121: burbuja de aviso de accesos (cámara/micro/ubicación)
+        if (privacyEmoji != null) extra += privacyExtraPx()
         // F119: píldora de llamada (último slot de la pila)
         if (callActive) extra += callExtraPx()
         // F107: pila de chips de suma de tiempo (+1/+5/+10 min)
@@ -1487,6 +1489,47 @@ class RingView(context: Context) : View(context) {
     fun callShowing(): Boolean = callActive
     fun callIsRinging(): Boolean = callActive && callRinging
 
+    // ---------- F121: aviso de accesos (cámara/micro/ubicación) ----------
+    // Burbuja apilada BAJO el ring (como 💬 y 🧭), nunca sobre el anillo.
+    private var privacyEmoji: String? = null
+
+    /** F121: actualiza la burbuja de aviso (null = sin aviso). */
+    fun setPrivacyBadge(emoji: String?) {
+        if (privacyEmoji == emoji) return
+        privacyEmoji = emoji
+        requestLayout()   // la ventana crece hacia abajo (como la brújula)
+        invalidate()
+    }
+
+    fun privacyShowing(): Boolean = privacyEmoji != null
+
+    /** Altura extra que ocupa la burbuja de aviso en la ventana. */
+    private fun privacyExtraPx(): Float =
+        if (privacyEmoji != null) dp(10f) + ringSizePx else 0f
+
+    /** F121: burbuja de aviso — se apila al final de la pila (con la píldora
+     *  de llamada debajo, si hay llamada). */
+    private fun drawPrivacyLayer(canvas: Canvas) {
+        if (ambientShrink > 0.01f) return   // F78: encogido en horizontal → nada
+        val e = privacyEmoji ?: return
+        val cx = ringSizePx / 2f
+        val baseY = ringSizePx + (mediaExtraPx() - callExtraPx() - privacyExtraPx())
+        val cy = baseY + dp(10f) + ringSizePx / 2f
+        val r = ringSizePx / 2f
+        fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f)
+        canvas.drawCircle(cx, cy, r, fillPaint)
+        // Punto de color del sensor (como el indicador del sistema)
+        val dot = when (e) {
+            "📷" -> Color.rgb(52, 211, 153)
+            "🎤" -> Color.rgb(52, 211, 153)
+            else -> Color.rgb(96, 165, 250)
+        }
+        fillPaint.color = withAlpha(dot, 0.95f)
+        canvas.drawCircle(cx + r * 0.62f, cy - r * 0.62f, dp(5f), fillPaint)
+        fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f)
+        drawEmoji(canvas, e, cx, cy, r * 0.46f, 1f)
+    }
+
     /** F119: ¿la píldora está en este punto? (es el ÚLTIMO slot de la pila). */
     private fun callHitTest(x: Float, y: Float): Boolean {
         if (!callActive) return false
@@ -1528,7 +1571,8 @@ class RingView(context: Context) : View(context) {
     fun previewCompassActive() = compassBubble
     fun previewQuickActive() = qaActive
     fun previewExtrasActive(): Boolean =
-        mediaActive || compassBubble || qaActive || skipRevealed || callActive
+        mediaActive || compassBubble || qaActive || skipRevealed || callActive ||
+            privacyEmoji != null
 
     /** Restablece al instante todos los extras (salir de Ajustes, pausa, demo). */
     fun previewResetExtras() {
@@ -1537,6 +1581,7 @@ class RingView(context: Context) : View(context) {
         hideQuickActionsDots(animated = false)
         hideMessageDot(animated = false)   // F63
         hideCall()                          // F119
+        setPrivacyBadge(null)               // F121
     }
 
     /** Rumbo del sensor (0 = norte magnético). Solo repinta si la burbuja está visible. */
@@ -1833,7 +1878,8 @@ class RingView(context: Context) : View(context) {
         // que se consume sin acciones si no hay ring de media; F63: o a la
         // burbuja de mensaje 💬):
         if (event.y >= ringSizePx - dp(6f) &&
-            (mediaActive || compassBubble || qaActive || msgActive || callActive)
+            (mediaActive || compassBubble || qaActive || msgActive || callActive ||
+                privacyEmoji != null)
         ) {
             // F61: las burbujas de acciones rápidas tienen prioridad de toque
             if (qaActive) {
@@ -2957,6 +3003,8 @@ class RingView(context: Context) : View(context) {
         drawQuickActionsLayer(canvas)
         // F63: burbuja de mensaje 💬 con badge de no leídos
         drawMsgLayer(canvas)
+        // F121: burbuja de aviso de accesos (cámara/micro/ubicación)
+        drawPrivacyLayer(canvas)
         // F119: píldora de llamada (la última de la pila)
         drawCallLayer(canvas)
         // F107: chips de suma de tiempo (+1/+5/+10 min)
