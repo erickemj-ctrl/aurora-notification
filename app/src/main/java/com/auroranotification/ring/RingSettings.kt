@@ -429,6 +429,24 @@ object RingSettings {
         prefs(context).edit().putStringSet(KEY_KILL_DONE, cur).apply()
     }
 
+    // ---- R3: barra de estado (Shizuku) — ocultar iconos nativos ----
+    private const val KEY_SB_HIDE_CLOCK = "sb_hide_clock"
+    private const val KEY_SB_HIDE_ICONS = "sb_hide_icons"
+
+    fun sbHideClock(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SB_HIDE_CLOCK, false)
+
+    fun setSbHideClock(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SB_HIDE_CLOCK, value).apply()
+    }
+
+    fun sbHideIcons(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SB_HIDE_ICONS, false)
+
+    fun setSbHideIcons(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SB_HIDE_ICONS, value).apply()
+    }
+
     // ---- F20: guía de inicio (onboarding, solo la primera vez) ----
     private const val KEY_ONBOARDING_DONE = "ring_onboarding_done"
 

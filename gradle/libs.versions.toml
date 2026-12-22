@@ -8,9 +8,16 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 androidxCoreKtx = "1.19.1"
+# R3: Shizuku (opcional) — API privilegiada para ocultar iconos de la barra
+# OJO: en13.1.5 `Shizuku.newProcess` pasó a PRIVADA; en13.1.4 sigue pública
+# (deprecada). Si se retira, migrar a UserService/binder (ver StatusBarHide).
+shizuku = "13.1.4"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCoreKtx" }
+shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
+shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
+shizuku-aidl = { group = "dev.rikka.shizuku", name = "aidl", version.ref = "shizuku" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

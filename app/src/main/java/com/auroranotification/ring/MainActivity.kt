@@ -83,8 +83,11 @@ class MainActivity : Activity() {
     private val catTitleRes = listOf(
         R.string.cat_appearance, R.string.sec_animations, R.string.cat_messages,
         R.string.cat_glance, R.string.cat_ring, R.string.section_permissions,
-        R.string.section_info
+        R.string.section_info, R.string.cat_statusbar
     )
+    // R3: refresco del estado de Shizuku cuando vuelve la activity (el
+    // diálogo de autorización se cierra encima y hay que releer el estado)
+    private var refreshShizukuUi: (() -> Unit)? = null
     private val previewChips = mutableListOf<Pair<Button, () -> Boolean>>()
     private val previewDemoRunnables = mutableListOf<Runnable>()
     // F62: los auto-cierres internos del RingView (brújula, cascada…) no avisan
@@ -382,12 +385,14 @@ class MainActivity : Activity() {
 
         // ---------- F62: pantalla de categorías (hub) ----------
         // F72: claves de icono del paquete elegido (antes emojis fijos)
-        val hubIcons = listOf("appearance", "animations", "bell", "glance", "position", "privacy", "info")
+        val hubIcons = listOf(
+            "appearance", "animations", "bell", "glance", "position", "privacy", "info", "charging"
+        )
         val hubSubs = listOf(
             getString(R.string.cat_appearance_sub), getString(R.string.cat_animations_sub),
             getString(R.string.cat_messages_sub), getString(R.string.cat_glance_sub),
             getString(R.string.cat_ring_sub), getString(R.string.cat_permissions_sub),
-            getString(R.string.cat_info_sub),
+            getString(R.string.cat_info_sub), getString(R.string.cat_statusbar_sub),
         )
         hubWrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1882,6 +1887,113 @@ class MainActivity : Activity() {
             })
             refreshCompassDur()
         })
+
+        // ---------- R3: Barra de estado (Shizuku) — categoría nueva del hub ----------
+        content.addView(section(getString(R.string.cat_statusbar), "charging", showTitle = false) { card ->
+            // Aviso legal — Shizuku es una app de terceros, opcional y sin
+            // permisos nuevos para Aurora (texto en ES/EN en strings).
+            card.addView(body(getString(R.string.sb_disclaimer)).apply {
+                textSize = 11.5f
+                alpha = 0.85f
+            })
+
+            // Estado de Shizuku + su botón (instalar / autorizar / comprobar)
+            val estadoTxt = TextView(this).apply {
+                textSize = 13.5f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(RingTheme.TEXT_PRIMARY)
+                setPadding(0, dp(12), 0, dp(2))
+            }
+            val btnShizuku = Button(this)
+            fun refreshShizuku() {
+                when (StatusBarHide.estado(this@MainActivity)) {
+                    StatusBarHide.Estado.NO_INSTALADO -> {
+                        estadoTxt.text = getString(R.string.sb_state_not_installed)
+                        estadoTxt.setTextColor(RingTheme.TEXT_SECONDARY)
+                        btnShizuku.text = getString(R.string.sb_install_btn)
+                        btnShizuku.setOnClickListener { StatusBarHide.abrirTienda(this@MainActivity) }
+                    }
+                    StatusBarHide.Estado.SIN_AUTORIZAR -> {
+                        estadoTxt.text = getString(R.string.sb_state_unauthorized)
+                        estadoTxt.setTextColor(Color.rgb(245, 158, 11))
+                        btnShizuku.text = getString(R.string.sb_authorize_btn)
+                        btnShizuku.setOnClickListener { StatusBarHide.pedirPermiso() }
+                    }
+                    StatusBarHide.Estado.LISTO -> {
+                        estadoTxt.text = getString(R.string.sb_state_ready)
+                        estadoTxt.setTextColor(Color.rgb(74, 222, 128))
+                        btnShizuku.text = getString(R.string.sb_recheck_btn)
+                        btnShizuku.setOnClickListener { refreshShizuku() }
+                    }
+                }
+            }
+            refreshShizuku()
+            refreshShizukuUi = { refreshShizuku() }
+            StatusBarHide.diagnosticar(this@MainActivity)   // R3: log de estado
+            card.addView(estadoTxt)
+            card.addView(btnShizuku)
+
+            // Switches — aplican al instante (o avisan si Shizuku no está listo)
+            card.addView(toggleRow(
+                getString(R.string.sb_hide_icons),
+                getString(R.string.sb_hide_icons_desc),
+                { RingSettings.sbHideIcons(this) }
+            ) { on ->
+                RingSettings.setSbHideIcons(this, on)
+                aplicarSb()
+            })
+            card.addView(toggleRow(
+                getString(R.string.sb_hide_clock),
+                getString(R.string.sb_hide_clock_desc),
+                { RingSettings.sbHideClock(this) }
+            ) { on ->
+                RingSettings.setSbHideClock(this, on)
+                aplicarSb()
+            })
+
+            // Acciones manuales
+            card.addView(Button(this).apply {
+                text = getString(R.string.sb_apply_btn)
+                setOnClickListener {
+                    StatusBarHide.aplicarAsync(
+                        RingSettings.sbHideClock(this@MainActivity),
+                        RingSettings.sbHideIcons(this@MainActivity)
+                    ) { ok ->
+                        Toast.makeText(
+                            this@MainActivity,
+                            if (ok) R.string.sb_applied else R.string.sb_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            })
+            card.addView(Button(this).apply {
+                text = getString(R.string.sb_restore_btn)
+                setOnClickListener {
+                    RingSettings.setSbHideClock(this@MainActivity, false)
+                    RingSettings.setSbHideIcons(this@MainActivity, false)
+                    refreshStates()
+                    StatusBarHide.restaurarAsync { ok ->
+                        Toast.makeText(
+                            this@MainActivity,
+                            if (ok) R.string.sb_restored else R.string.sb_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            })
+
+            // Guía paso a paso + qué pasa al reiniciar
+            card.addView(label(getString(R.string.sb_guide_title)).apply {
+                setPadding(0, dp(14), 0, 0)
+            })
+            card.addView(body(getString(R.string.sb_guide)))
+            card.addView(body(getString(R.string.sb_reboot)).apply {
+                alpha = 0.9f
+                setPadding(0, dp(8), 0, 0)
+            })
+        })
+
         // F36: índice del buscador + preview inicial
         buildSearchIndex()
 
@@ -1894,6 +2006,7 @@ class MainActivity : Activity() {
         //   0 Personalizar ·1 Animaciones ·2 Escenas ·3 Mensajes ·
         //   4 Comportamiento ·5 De un vistazo ·6 Permisos ·7 Posición y
         //   control ·8 Información ·9 Temporizador y brújula
+        // R3: 10 Barra de estado (nueva categoría del hub, Shizuku)
         categorySections = listOf(
             listOf(0, 2),      // Apariencia: Personalizar + Escenas
             listOf(1),         // Animaciones
@@ -1901,7 +2014,8 @@ class MainActivity : Activity() {
             listOf(5, 9),      // Vistazo: vistazo + temporizador/brújula
             listOf(4, 7),      // Ring: mostrar/ocultar + posición/gestos
             listOf(6),         // Permisos
-            listOf(8)          // Información
+            listOf(8),         // Información
+            listOf(10)         // R3: Barra de estado (Shizuku)
         )
         showHub()
         refreshPreview()
@@ -1973,6 +2087,15 @@ class MainActivity : Activity() {
         }
     }
 
+    /** R3: aplica los flags de la barra de estado según los switches. */
+    private fun aplicarSb() {
+        StatusBarHide.aplicarAsync(
+            RingSettings.sbHideClock(this), RingSettings.sbHideIcons(this)
+        ) { ok ->
+            if (!ok) Toast.makeText(this, R.string.sb_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** F106: diálogo «Novedades» — el mismo desde el aviso automático y desde Información. */
     private fun showWhatsNew() {
         if (isFinishing || isDestroyed) return
@@ -2018,6 +2141,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshStates()
+        refreshShizukuUi?.invoke()   // R3: relee el estado de Shizuku (volvió del diálogo)
         refreshPreview()   // F36: la vista previa sigue al estado actual
         syncPreviewChips() // F62
         window.decorView.removeCallbacks(chipSyncTicker)

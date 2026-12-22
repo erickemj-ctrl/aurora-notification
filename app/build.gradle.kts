@@ -68,4 +68,9 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // R3: Shizuku (opcional) — ocultar los iconos nativos de la barra de estado
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+    // IShizukuService/IRemoteProcess (método newProcess del servicio)
+    implementation(libs.shizuku.aidl)
 }

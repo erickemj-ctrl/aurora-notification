@@ -108,6 +108,17 @@
             android:label="@string/kill_name"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- R3: Shizuku (opcional) — API privilegiada para la barra de estado.
+             El permiso INTERACT_ACROSS_USERS_FULL protege el provider de que
+             otras apps normales lo usen (patrón oficial de Shizuku). -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:exported="true"
+            android:enabled="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <!-- F4: acceso directo en acciones rápidas -->
         <service
             android:name=".ReubicarTileService"

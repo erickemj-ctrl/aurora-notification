@@ -674,6 +674,21 @@ class RingOverlayService : Service() {
         }
     }
 
+    // R3: los flags de la barra de estado (Shizuku) son TRANSITORIOS — se
+    // pierden al reiniciar el dispositivo o al reiniciar SystemUI. Se
+    // re-aplican al arrancar el servicio y cada10 min mientras estén activos
+    // (si Shizuku no está viva, StatusBarHide lo registra y no hace nada).
+    private val sbTick = object : Runnable {
+        override fun run() {
+            if (RingSettings.sbHideClock(this@RingOverlayService) ||
+                RingSettings.sbHideIcons(this@RingOverlayService)
+            ) {
+                StatusBarHide.reaplicarAsync(this@RingOverlayService)
+            }
+            mainHandler.postDelayed(this, 10 * 60_000L)
+        }
+    }
+
     private fun applyRingPosition() {
         val view = ringView ?: return
         val params = ringParams ?: return
@@ -876,6 +891,11 @@ class RingOverlayService : Service() {
         startStepSensor()
         // F117: anti burn-in — primer salto a los15 min
         mainHandler.postDelayed(burnTick, 15 * 60_000L)
+        // R3: barra de estado — re-aplica ya (al arrancar) y repite cada10 min
+        if (RingSettings.sbHideClock(this) || RingSettings.sbHideIcons(this)) {
+            StatusBarHide.reaplicarAsync(this)
+        }
+        mainHandler.postDelayed(sbTick, 10 * 60_000L)
 
         // Conectividad: Wi-Fi vs móvil
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -952,6 +972,7 @@ class RingOverlayService : Service() {
         btReceiver = null
         stopStepSensor()   // F109
         mainHandler.removeCallbacks(burnTick)   // F117
+        mainHandler.removeCallbacks(sbTick)     // R3
         stopPrivacyWatch()   // F121
         networkCallback?.let {
             runCatching {
