@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Ring — Mockup de la app · v0.4.0</title>
+<!--
+  MOCKUP DE LA APP (para GRABAR CLIPS) — Aurora Ring v0.4.0 "Golden hour over the hills"
+  ------------------------------------------------------------------------------
+  Fidelidad: colores, tamaños y textos tomados del código real (MainActivity.kt,
+  RingTheme.kt, aurora_ui_colors.xml, strings.xml). Los textos ES/EN se inyectan
+  LITERALES desde strings.xml (459 claves por idioma).
+
+  RUTAS (en la barra de direcciones):
+    #hub              portada (menú principal)            [por defecto]
+    #s:<id>           sección (appearance|animations|messages|glance|ring|
+                      permissions|position|info|timer|statusbar)
+    #kill             guía anti-kill (actividad)
+    #feat             vitrina de TODAS las funciones nuevas
+    ?lang=en          interfaz en inglés (por defecto español)
+    ?clean=1          sin la barra de ayuda (para grabar)
+
+  ATAJOS DE TECLADO: H = mostrar/ocultar ayuda · ← = volver al hub
+  El anillo del "previsualizador en vivo" es una aproximación fiel (arco
+  -210,8°/241,6°/6,7 %,4 puntos, glifo wifi); para clips del ANILLO usa
+  beta/simulador-ring.html (fidelidad100 %).
+-->
+<style>
+:root{
+  --bg:#000000; --card1:#151B25; --card2:#0D1117;
+  --accent:#57E6A6;                /* UiAccent = RingTheme Aurora accent */
+  --txt:#E8EEF2; --txt2:rgba(232,238,242,.7);
+  --sw1:#38BDF8; --sw2:#6AD0FB; --swOff:#2A3441; --swThumb:#8A97A6;
+  --chipOff:#2D3746; --btn:#3A414F; --ok:#34D399; --alert:#F87171;
+  --stroke:rgba(87,230,166,.27);
+  --dp:1;                        /* escala (1 = teléfono real≈393 dp) */
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#111418;font-family:"Roboto","Segoe UI",system-ui,sans-serif;color:var(--txt)}
+body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
+.stage{padding:18px 12px 76px}
+.phone{width:393px;height:812px;max-width:100%;background:var(--bg);border-radius:34px;overflow:hidden;
+  box-shadow:0 0 0 10px #1b1e24,0 0 0 12px #2a2f38,0 24px 60px rgba(0,0,0,.6);position:relative}
+@media (max-width:430px){ .stage{padding:0 0 70px} .phone{border-radius:0;box-shadow:none;width:100%;height:100vh} }
+.screen{height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.screen::-webkit-scrollbar{display:none}
+
+/* ---------- cabecera ---------- */
+.banner{width:100%;height:132px;object-fit:cover;display:block;background:#000}
+.hdr{text-align:center;padding:2px 0}
+.hdr .app{font-size:26px;font-weight:700;color:#fff;padding:2px 0}
+.hdr .ver{font-size:12px;color:var(--accent);padding-bottom:2px}
+.hdr .tag{font-size:11px;color:var(--txt2);letter-spacing:.04em;opacity:.75;padding-bottom:10px}
+.gline{width:200px;height:3px;margin:0 auto;border-radius:3px;
+  background:linear-gradient(90deg,#7C3AED,#38BDF8,#57E6A6);animation:hue 12s linear infinite}
+@keyframes hue{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
+
+/* ---------- búsqueda + preview ---------- */
+.search{margin:14px 14px 0;height:44px;border-radius:22px;background:#12161D;color:#7C8798;
+  display:flex;align-items:center;gap:10px;padding:0 16px;font-size:13.5px}
+.preview{margin:12px 14px 0;background:linear-gradient(180deg,#12161D,#0C1016);border:1px solid #1E2632;
+  border-radius:18px;padding:10px 12px 12px}
+.preview .pt{font-size:11.5px;color:var(--txt2);display:flex;justify-content:space-between}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:center}
+.pchip{font-size:10.5px;padding:4px 9px;border-radius:999px;background:#1B222C;color:#C7D0DC;border:1px solid #2A3441}
+.pchip.on{background:var(--accent);color:#04120C;border-color:transparent;font-weight:700}
+.pbtns{display:flex;gap:8px;margin-top:9px}
+.pbtns button{flex:1;font-size:11px;padding:8px 4px;border-radius:10px;border:0;background:var(--btn);color:#fff;font-weight:700;cursor:pointer}
+.pcap{font-size:10px;color:var(--txt2);opacity:.75;margin-top:8px;text-align:center}
+
+/* ---------- hub ---------- */
+.hub{padding:14px 14px 6px}
+.cat{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--card1),var(--card2));
+  border:1px solid var(--stroke);border-radius:18px;padding:13px 14px;margin-bottom:10px;cursor:pointer;
+  transition:transform .12s ease,filter .12s ease}
+.cat:active{transform:scale(.985);filter:brightness(1.15)}
+.cicon{width:38px;height:38px;border-radius:12px;background:rgba(87,230,166,.14);display:flex;
+  align-items:center;justify-content:center;font-size:19px;flex:0 0 auto}
+.ctxt{flex:1;min-width:0}
+.ctitle{font-size:15px;font-weight:700;color:var(--txt)}
+.csub{font-size:11.5px;color:var(--txt2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:var(--txt2);font-size:18px;opacity:.7}
+.emj{display:block;width:150px;height:100px;object-fit:contain;margin:16px auto 18px;opacity:.95}
+
+/* ---------- secciones ---------- */
+.sec{padding:8px 14px 30px}
+.back{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;cursor:pointer}
+.back span:first-child{color:var(--accent);font-size:22px;line-height:1}
+.back span:last-child{font-size:19px;font-weight:700}
+.sect{display:flex;align-items:center;gap:8px;padding:16px 4px 8px}
+.sect .si{font-size:17px}
+.sect .st{font-size:15px;font-weight:700;color:var(--accent);letter-spacing:.05em}
+.card{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--stroke);
+  border-radius:20px;padding:16px 18px;margin-bottom:4px}
+.label{font-size:13px;font-weight:700;color:var(--txt);margin-top:14px}
+.label:first-child{margin-top:0}
+.body{font-size:12px;color:var(--txt2);line-height:1.45;margin-top:4px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.row .rt{flex:1;min-width:0}
+.rt-title{font-size:14px;font-weight:700;color:var(--txt)}
+.rt-desc{font-size:11px;color:var(--txt2);line-height:1.4;margin-top:3px}
+.sw{width:44px;height:24px;border-radius:12px;background:var(--swOff);position:relative;flex:0 0 auto;
+  transition:background .2s ease;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:var(--swThumb);transition:transform .2s ease,background .2s ease}
+.sw.on{background:linear-gradient(90deg,var(--sw1),var(--sw2))}
+.sw.on::after{transform:translateX(20px);background:#fff}
+.btn{display:block;width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:var(--btn);
+  color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:active{filter:brightness(1.2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{padding:9px 13px;border-radius:10px;border:0;background:var(--chipOff);color:#fff;font-size:11.5px;
+  font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:.02em}
+.chip.sel{background:var(--accent);color:#04120C}
+.perm{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #1B222C}
+.perm:first-of-type{border-top:0}
+.perm .pt{flex:1}
+.pill{font-size:11px;font-weight:700;padding:7px 12px;border-radius:9px;background:#1E2733;color:#C7D0DC;cursor:pointer}
+.pill.ok{background:rgba(52,211,153,.16);color:var(--ok)}
+.pill.warn{background:rgba(248,113,113,.16);color:var(--alert)}
+.seek{margin-top:10px}
+.seek .sv{font-size:11.5px;color:var(--txt2);margin-bottom:6px}
+.seek input[type=range]{width:100%;accent-color:var(--sw1)}
+.divider{height:1px;background:#1B222C;margin:12px 0}
+
+/* ---------- guía anti-kill ---------- */
+.kill h1{font-size:20px;color:var(--accent);margin:6px 0 2px;display:flex;gap:8px;align-items:center}
+.kill .dev{font-size:12.5px;color:var(--accent);opacity:.9;margin-bottom:6px}
+.kill .intro{font-size:12.5px;color:var(--txt2);line-height:1.5;margin-bottom:6px}
+.step{padding:14px 0;border-top:1px solid #1B222C}
+.step .st{font-size:14px;font-weight:700}
+.step .sd{font-size:12px;color:var(--txt2);line-height:1.5;margin-top:4px}
+.step .acts{display:flex;gap:12px;align-items:center;margin-top:8px}
+.step .ab{padding:8px 16px;border:0;border-radius:9px;background:var(--btn);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
+.chk{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--txt2);cursor:pointer;user-select:none}
+.chk .box{width:20px;height:20px;border-radius:5px;border:2px solid #55606F;display:flex;align-items:center;
+  justify-content:center;font-size:13px;color:#04120C;background:transparent;transition:.15s}
+.chk.on .box{background:var(--accent);border-color:var(--accent)}
+.chk.on{color:var(--txt)}
+.knote{font-size:11.5px;color:var(--txt2);opacity:.85;margin-top:16px;line-height:1.5}
+
+/* ---------- vitrina de funciones ---------- */
+.feat h1{font-size:19px;color:var(--accent);margin:8px 0 4px}
+.feat .sub{font-size:12px;color:var(--txt2);margin-bottom:10px}
+.fcard{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--stroke);
+  border-radius:18px;padding:14px 16px;margin-bottom:12px;overflow:hidden}
+.fcard .fh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.fcard .fi{width:34px;height:34px;border-radius:10px;background:rgba(87,230,166,.14);display:flex;
+  align-items:center;justify-content:center;font-size:17px;flex:0 0 auto}
+.fcard .ft{font-size:14px;font-weight:700}
+.fcard .fd{font-size:12px;color:var(--txt2);line-height:1.5}
+.demo{margin-top:10px;background:#070A0F;border:1px solid #1B222C;border-radius:14px;padding:12px;
+  display:flex;align-items:center;justify-content:center;gap:14px;min-height:96px;position:relative;overflow:hidden}
+.tagline{font-size:10px;color:#5C6779;letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
+
+/* mini ring (aproximación fiel) */
+.mring{position:relative;width:78px;height:78px;flex:0 0 auto}
+.mring svg{width:100%;height:100%;display:block}
+.burn{animation:burn 6s ease-in-out infinite}
+@keyframes burn{0%,100%{transform:translate(0,0)}12%{transform:translate(5px,0)}25%{transform:translate(5px,5px)}
+  37%{transform:translate(0,5px)}50%{transform:translate(-5px,5px)}62%{transform:translate(-5px,0)}
+  75%{transform:translate(-5px,-5px)}87%{transform:translate(0,-5px)}}
+.pulsecol{animation:pc 4.5s linear infinite}
+@keyframes pc{0%,100%{stroke:rgb(80,220,130)}33%{stroke:rgb(56,189,248)}66%{stroke:rgb(167,139,250)}}
+
+/* píldora de llamada / burbuja de accesos / otp / gestos / barra de estado */
+.pillmock{display:flex;flex-direction:column;align-items:center;gap:6px}
+.callpill{background:#1A2030;border:1px solid #2A3441;border-radius:999px;padding:7px 14px;font-size:12px;
+  display:flex;gap:7px;align-items:center;animation:bob 2.4s ease-in-out infinite}
+.callpill .dot{width:9px;height:9px;border-radius:50%;background:#EF4444}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.accessbub{width:56px;height:56px;border-radius:50%;background:#1A2030;border:1px solid #2A3441;
+  display:flex;align-items:center;justify-content:center;font-size:24px;position:relative;
+  animation:apulse 3s ease-in-out infinite}
+.accessbub::after{content:"";position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#34D399}
+@keyframes apulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.otpcard{background:#141A24;border:1px solid #26303E;border-radius:14px;padding:10px 12px;width:100%;max-width:250px}
+.otpcard .ot{font-size:12px;font-weight:700}
+.otpcard .ob{font-size:12px;color:#FFD58A;font-family:"JetBrains Mono",monospace;letter-spacing:.06em;margin-top:3px}
+.otprow{display:flex;gap:6px;margin-top:8px}
+.otprow button{flex:1;padding:6px;border:0;border-radius:8px;background:#26303E;color:#fff;font-size:10.5px;
+  font-weight:700;cursor:pointer;font-family:inherit}
+.otprow button.hot{background:var(--accent);color:#04120C}
+.gest{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--txt2);width:100%}
+.gest .g{display:flex;gap:9px;align-items:center;background:#0E141B;border:1px solid #1F2732;border-radius:10px;padding:8px 10px}
+.gest .gi{font-size:16px}
+.sbar{width:100%;background:#0B0F16;border:1px solid #1F2732;border-radius:10px;padding:8px 12px;
+  display:flex;justify-content:space-between;align-items:center;font-size:12px;position:relative}
+.sbar .left,.sbar .right{display:flex;gap:7px;align-items:center}
+.sbar .ic{transition:opacity .35s ease,transform .35s ease}
+.sbar.hideR .right .ic{opacity:0;transform:translateY(-6px)}
+.sbar.hideL .left .clk{opacity:0;transform:translateY(-6px)}
+.slidermock{width:100%}
+.slidermock .sl{height:6px;border-radius:3px;background:#1C2530;position:relative;margin-top:12px}
+.slidermock .sl i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;
+  background:linear-gradient(90deg,var(--sw1),var(--sw2));width:100%;animation:slid 4s ease-in-out infinite}
+@keyframes slid{0%,100%{width:22%}50%{width:100%}}
+.slidermock .sv2{font-size:11.5px;color:var(--txt2)}
+.tempmock{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tempmock .tv{font-size:22px;font-weight:700;color:#FF6B6B}
+.tempmock .tl{font-size:11px;color:var(--txt2)}
+.toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:#20283A;color:#fff;
+  padding:9px 16px;border-radius:999px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+
+/* ---------- ayuda (se oculta con ?clean o H) ---------- */
+.helper{position:fixed;left:0;right:0;bottom:0;background:rgba(12,15,20,.96);border-top:1px solid #232A35;
+  padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:50;
+  font-size:12px;backdrop-filter:blur(6px)}
+.helper button{background:#1B222C;border:1px solid #2A3441;color:#D7DEE8;border-radius:9px;
+  padding:7px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+.helper button:hover{border-color:var(--accent);color:var(--accent)}
+.helper .grp{color:#5C6779;font-size:11px;align-self:center;margin:0 2px;letter-spacing:.06em}
+body.clean .helper{display:none}
+
+/* ---------- extras de fila (fidelidad) ---------- */
+.hintbox{margin-top:8px;background:#0E141B;border:1px dashed #2A3441;border-radius:10px;
+  padding:11px 12px;font-size:12.5px;color:#5C6779}
+.scenerow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #1B222C}
+.scenerow .rt{flex:1}
+.scenerow .x{color:var(--alert);font-size:15px;cursor:pointer;opacity:.85}
+.vrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:12.5px;color:var(--txt2)}
+.vrow .vv{color:var(--txt);font-weight:700}
+.statusline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 4px}
+.st-ok{font-size:13.5px;font-weight:700;color:var(--ok)}
+.btn + .body{margin-top:6px}
+/* diálogo "Novedes" (como el de la app) */
+.wnd{position:absolute;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;
+  justify-content:center;padding:22px;z-index:40}
+.wnd[hidden]{display:none}
+.wnd .box{background:#12161D;border:1px solid #232A35;border-radius:22px;padding:20px 20px 14px;
+  width:100%;max-height:82%;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.wnd h2{margin:0 0 10px;font-size:17px;color:var(--txt)}
+.wnd p{margin:0;font-size:12.5px;line-height:1.55;color:var(--txt2);white-space:pre-wrap}
+.wnd .grp2{color:var(--accent);font-weight:700}
+.wnd .ok{display:block;margin:14px 0 0 auto;background:transparent;border:0;color:var(--accent);
+  font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;padding:6px 4px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="screen" id="screen"></div>
+    <div class="wnd" id="wnd" hidden>
+      <div class="box"><h2 id="wndTitle"></h2><p id="wndBody"></p><button class="ok" id="wndOk">OK</button></div>
+    </div>
+  </div>
+</div>
+<div class="helper" id="helper"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= DATOS INYECTADOS (literales de strings.xml) ================= */
+const STR_ES = {
+    "app_name":  "Aurora Ring",
+    "notif_channel_name":  "Servicio del ring",
+    "notif_title":  "Aurora Ring activo",
+    "notif_text":  "El ring de estado está visible",
+    "listener_label":  "Aurora Ring Listener",
+    "onboarding_title":  "Permisos de Aurora Ring",
+    "onboarding_hint":  "El ring necesita estos permisos para mostrarse sobre las apps y leer el estado del dispositivo. No se envía ningún dato fuera del teléfono.",
+    "miui_hint":  "Nota MIUI/Xiaomi: tras instalar o actualizar la app, o tras reiniciar el teléfono, el permiso \\\"Dibujar sobre otras apps\\\" puede resetearse; vuelve a activarlo o el ring no aparecerá. Si el acceso a notificaciones no surte efecto, cierra y vuelve a abrir la app. Conviene permitir el autoarranque de la app.",
+    "perm_overlay":  "Dibujar sobre otras apps",
+    "perm_overlay_desc":  "Para mostrar el ring encima de cualquier app",
+    "perm_notif":  "Notificaciones del servicio",
+    "perm_notif_desc":  "Aviso silencioso que mantiene el ring activo",
+    "perm_phone":  "Estado de teléfono",
+    "perm_phone_desc":  "Intensidad de señal y tipo de red (4G/5G)",
+    "perm_listener":  "Acceso a notificaciones (F2)",
+    "perm_listener_desc":  "Para mostrar el icono de la app que notifica (p. ej. WhatsApp) unos segundos en el ring. Solo se lee el icono; el contenido se descarta",
+    "state_granted":  "Concedido",
+    "state_missing":  "Pendiente",
+    "btn_open_settings":  "Abrir ajustes",
+    "btn_grant":  "Conceder",
+    "btn_start_ring":  "Iniciar ring",
+    "btn_stop_ring":  "Detener ring",
+    "size_title":  "Tamaño del ring",
+    "size_value":  "Tamaño: %1$.1f dp",
+    "theme_title":  "Tema del ring",
+    "icon_size_title":  "Tamaño del icono",
+    "icon_size_value":  "Icono: %1$d%%",
+    "btn_random_theme":  "Combinación aleatoria",
+    "version_codename":  "Golden hour over the hills",
+    "app_tagline":  "Inspired by iPhone · Designed for Android",
+    "section_permissions":  "Permisos",
+    "section_appearance":  "Apariencia",
+    "section_position":  "Posición",
+    "section_ring":  "Control del ring",
+    "section_behavior":  "Comportamiento",
+    "accessibility_label":  "Aurora — detección de apps",
+    "accessibility_desc":  "Permite a Aurora Ring saber qué app está en primer plano para ocultar y mostrar el ring con animación al entrar en apps protegidas. Solo se detecta el nombre de la app; no se lee el contenido de la pantalla. Tras instalar o actualizar la app, comprueba que siga activado.",
+    "auto_hide":  "Ocultar el ring en apps protegidas",
+    "auto_hide_desc":  "El icono se desvanece, el ring cierra el círculo y se esconde al entrar; reaparece al salir",
+    "hidden_apps_label":  "Apps donde se oculta:",
+    "btn_pick_apps":  "Elegir apps donde se oculta…",
+    "picker_title":  "Apps donde se oculta el ring",
+    "picker_hint":  "Elige las apps en las que el ring se esconda con animación al abrirlas. Se guarda al instante.",
+    "picker_count":  "Seleccionadas: %1$d",
+    "search_hint":  "Buscar apps…",
+    "show_system":  "Mostrar apps del sistema",
+    "auto_start":  "Arranque automático del ring",
+    "auto_start_desc":  "Si el ring no está activo, se inicia solo al abrir la app o reiniciar el teléfono",
+    "btn_preview_anim":  "Probar animación",
+    "about_title":  "About Aurora Ring",
+    "reubicar_title":  "Reubicar ring",
+    "reubicar_device":  "Dispositivo: %1$s",
+    "reubicar_device_generic":  "Dispositivo: %1$s (mockup genérico)",
+    "reubicar_hint":  "Arrastra el punto o usa los deslizadores para posicionar el ring. El ring reaparecerá ahí.",
+    "reubicar_done_toast":  "Ring reubicado",
+    "reubicar_axis_x":  "Posición horizontal (X)",
+    "reubicar_axis_y":  "Posición vertical (Y)",
+    "reubicar_coord":  "X: %1$d%% · Y: %2$d%%",
+    "reubicar_reset_toast":  "Posición restablecida (esquina superior derecha)",
+    "btn_reubicar":  "Reubicar ring",
+    "btn_reset_position":  "Restablecer posición",
+    "btn_done":  "Listo",
+    "tile_label":  "Aurora Ring",
+    "tile_state_visible":  "Ring visible",
+    "tile_state_hidden":  "Ring oculto",
+    "widget_title":  "Aurora Ring",
+    "widget_btn_theme":  "🎲 Tema",
+    "widget_btn_scene":  "Escena ▸",
+    "widget_desc":  "Ring en miniatura con atajos de tema y escenas",
+    "widget_toggle_hide":  "Ocultar ring",
+    "widget_toggle_show":  "Mostrar ring",
+    "widget_toggle_desc":  "Muestra u oculta el ring de un toque",
+    "widget_btn_media":  "▶ / ⏸",
+    "widget_btn_torch":  "🔦 Linterna",
+    "widget_actions_desc":  "Reproducir/pausar y linterna sin abrir la app",
+    "report_device":  "Dispositivo",
+    "report_language":  "Idioma",
+    "report_what_happened":  "¿Qué pasó?",
+    "report_describe":  "(Describe aquí el problema y qué esperabas)",
+    "report_link":  "Enlace del grupo de testers: %1$s",
+    "report_clip_label":  "Aurora Ring — reporte",
+    "report_copied":  "Reporte copiado: pégalo en el grupo de Telegram",
+    "search_settings_hint":  "Buscar ajustes… (tema, batería, clima, gestos)",
+    "search_no_results":  "Nada coincide con tu búsqueda. Prueba con «tema», «batería» o «clima».",
+    "preview_title":  "👁  Vista previa en vivo",
+    "preview_note":  "Se muestra a tamaño ampliado; el ring real usa tu tamaño elegido.",
+    "preview_replay_anim":  "Reproducir animación",
+    "sim_normal":  "Normal",
+    "sim_charging":  "⚡ Cargando",
+    "sim_low":  "🔋 Baja",
+    "preview_status_normal":  "Tema: %1$s · %2$d%%",
+    "preview_status_charging":  "Simulación: cargando · %1$s",
+    "preview_status_low":  "Simulación: batería baja · %1$s",
+    "theme_current":  "Tema actual: %1$s",
+    "anim_style_label":  "Estilo de animación",
+    "anim_name_soft":  "Suave",
+    "anim_name_circle":  "Círculo",
+    "anim_name_spring":  "Rebote",
+    "anim_label_format":  "Animación: %1$s · Velocidad: %2$s",
+    "speed_label":  "Velocidad",
+    "speed_fast":  "Rápida",
+    "speed_normal":  "Normal",
+    "speed_slow":  "Lenta",
+    "divider_animation":  "Animación",
+    "divider_scenes":  "Escenas",
+    "pct_name":  "Mostrar porcentaje de batería",
+    "pct_desc":  "Cifra dentro del ring, con el color del nivel - solo si lo activas",
+    "pct_top_name":  "Porcentaje arriba (anel partido)",
+    "pct_top_desc":  "El número se ve arriba en el hueco del anillo, siempre; al conectar el cargador rueda hasta abajo a su sitio y el anillo se vuelve a unir. Solo si lo activas.",
+    "dots_mode_label":  "Puntos mientras carga",
+    "dots_mode_desc":  "Elige qué muestran los cuatro puntos del ring cuando el teléfono está cargando: la estela clásica, el nivel de batería o el porcentaje con glow multicolor.",
+    "dots_mode_classic":  "Clásico",
+    "dots_mode_level":  "Nivel",
+    "dots_mode_pct":  "Porcentaje",
+    "icon_pack_label":  "Iconos del menú",
+    "icon_pack_desc":  "Elige qué set de iconos usa todo el menú de ajustes. Se aplica al instante.",
+    "icon_pack_eclipse":  "Eclipse5.0",
+    "icon_pack_aurora":  "Aurora Ring",
+    "icon_pack_set3":  "Aurora Ring v2",
+    "icon_pack_set4":  "Aurora Origin8.0",
+    "icon_pack_set6":  "Aurora Singularity7.0",
+    "pct_size_title":  "Tamaño del porcentaje",
+    "pct_size_value":  "Tamaño: %.0f %%",
+    "pct_pos_title":  "Altura del porcentaje",
+    "pct_pos_value":  "Altura: %.0f %% (mayor = más abajo)",
+    "pct_x_title":  "Posición horizontal del porcentaje",
+    "pct_x_value":  "Horizontal: %.0f %% (0 = centro)",
+    "haptics_name":  "Feedback háptico",
+    "haptics_desc":  "Vibración corta al usar el ring y cambiar ajustes",
+    "scenes_desc":  "Guarda tu combinación actual (tema, tamaños, animación, posición y porcentaje) con un nombre. También sirve para guardar tus combinaciones aleatorias favoritas tras pulsar 🎲.",
+    "scene_name_hint":  "Nombre de la escena",
+    "scene_save":  "Guardar escena actual",
+    "scene_none":  "Todavía no hay escenas guardadas.",
+    "scene_apply":  "Aplicar",
+    "scene_name_empty_toast":  "Ponle un nombre primero",
+    "show_ring_name":  "Mostrar el ring",
+    "show_ring_desc":  "Ocúltalo del todo cuando quieras. También puedes usar el tile de ajustes rápidos",
+    "hide_land_name":  "Ocultar en horizontal",
+    "hide_land_desc":  "El ring se esconde solo cuando giras el teléfono a horizontal — ideal para vídeos y juegos",
+    "gestures_name":  "Gestos en el ring",
+    "gest2_name":  "Gestos avanzados",
+    "gest2_desc":  "Doble toque = linterna · deslizar arriba/abajo = volumen · izquierda/derecha = pista anterior/siguiente",
+    "privacy_name":  "Aviso de accesos",
+    "privacy_desc":  "Burbuja en el ring cuando otra app usa la cámara o el micrófono (la ubicación solo si el sistema la permite)",
+    "torch_level_name":  "Brillo de la linterna",
+    "torch_level_auto":  "Automático (brillo del sistema)",
+    "torch_level_value":  "Nivel %1$d de %2$d",
+    "torch_level_unsupported":  "Este dispositivo no permite regular el brillo",
+    "kill_name":  "Guía anti-kill",
+    "kill_desc":  "Que el sistema no mate el servicio en segundo plano (el ring desaparecería)",
+    "kill_intro":  "Tu fabricante limita las aplicaciones en segundo plano. Sigue estos pasos para que el ring no desaparezca al cambiar de app o tras reiniciar.",
+    "kill_device":  "Dispositivo: %1$s · Sistema: %2$s",
+    "kill_open":  "Abrir",
+    "kill_done":  "Ya lo hice",
+    "kill_note":  "Si el ring desaparece, repasa la guía y comprueba además que «Dibujar sobre otras apps» y «Acceso a notificaciones» sigan activos en Ajustes → Permisos.",
+    "kill_open_fail":  "No se pudo abrir esa pantalla; busca el ajuste siguiendo la ruta descrita",
+    "kill_fam_xiaomi":  "Xiaomi (MIUI/HyperOS)",
+    "kill_fam_samsung":  "Samsung (One UI)",
+    "kill_fam_huawei":  "Huawei/Honor",
+    "kill_fam_coloros":  "OPPO/Realme/OnePlus",
+    "kill_fam_vivo":  "Vivo",
+    "kill_fam_stock":  "Android (Pixel/stock)",
+    "kill_x1_t":  "Autoarranque (autostart)",
+    "kill_x1_d":  "Ajustes → Aplicaciones → Aplicaciones autorizadas → Autostart → activa Aurora",
+    "kill_x2_t":  "Batería sin restricciones",
+    "kill_x2_d":  "Ajustes → Batería → Ahorro de batería de aplicaciones → Aurora → Sin restricciones",
+    "kill_x3_t":  "Bloquear en recientes",
+    "kill_x3_d":  "Abre Aurora, pulsa Recientes y toca el candado sobre su tarjeta",
+    "kill_s1_t":  "Apps en suspensión",
+    "kill_s1_d":  "Ajustes → Batería → Más ajustes de batería → Apps en suspensión → Aurora → No suspender",
+    "kill_s2_t":  "Batería sin restricciones",
+    "kill_s2_d":  "Ajustes → Aplicaciones → Aurora → Batería → No optimizar",
+    "kill_s3_t":  "Bloquear en recientes",
+    "kill_s3_d":  "Pulsa Recientes y toca el candado sobre la tarjeta de Aurora",
+    "kill_h1_t":  "Inicio manual de apps",
+    "kill_h1_d":  "Gestor de batería → Inicio de aplicaciones → Aurora → Gestionado manualmente",
+    "kill_h2_t":  "No restringir la batería",
+    "kill_h2_d":  "Ajustes → Batería → Arranque de aplicaciones → Aurora → Permitir",
+    "kill_h3_t":  "Bloquear en recientes",
+    "kill_h3_d":  "Pulsa Recientes y toca el candado sobre la tarjeta de Aurora",
+    "kill_c1_t":  "Arranque en segundo plano",
+    "kill_c1_d":  "Ajustes → Aplicaciones → Aurora → Arranque en segundo plano → Permitir",
+    "kill_c2_t":  "Batería en segundo plano",
+    "kill_c2_d":  "Ajustes → Batería → Aplicaciones en segundo plano → Aurora → Permitir",
+    "kill_c3_t":  "Bloquear en recientes",
+    "kill_c3_d":  "Pulsa Recientes y toca el candado sobre la tarjeta de Aurora",
+    "kill_v1_t":  "Arranque automático",
+    "kill_v1_d":  "Ajustes → Más ajustes → Administración de aplicaciones → Aurora → Arranque automático",
+    "kill_v2_t":  "Segundo plano",
+    "kill_v2_d":  "i Manager → Batería → Aplicaciones en segundo plano → Aurora → Permitir",
+    "kill_v3_t":  "Bloquear en recientes",
+    "kill_v3_d":  "Pulsa Recientes y toca el candado sobre la tarjeta de Aurora",
+    "kill_p1_t":  "Sin medidas especiales",
+    "kill_p1_d":  "Android stock no limita los servicios en primer plano; si el ring desaparece, revisa los permisos",
+    "kill_p2_t":  "Overlay activo",
+    "kill_p2_d":  "Ajustes → Aplicaciones → Aurora → Dibujar sobre otras apps debe seguir concedido",
+    "kill_p3_t":  "Acceso a notificaciones",
+    "kill_p3_d":  "Ajustes → Acceso a notificaciones → Aurora debe seguir activo",
+    "cat_statusbar":  "Barra de estado",
+    "cat_statusbar_sub":  "Oculta los iconos nativos con Shizuku",
+    "sb_disclaimer":  "Aviso: esta función usa Shizuku, una app de terceros que no desarrollamos. Shizuku da a Aurora permisos de «shell» solo dentro de tu teléfono y sin enviar nada a ningún servidor — todo es local. Es opcional: si no la instalas o no la autorizas, el resto de Aurora sigue funcionando igual y esta sección queda inactiva. Aurora no pide permisos nuevos para esto.",
+    "sb_state_not_installed":  "Shizuku: no instalada",
+    "sb_state_unauthorized":  "Shizuku: instalada, falta autorizar",
+    "sb_state_ready":  "Shizuku: lista y autorizada ✓",
+    "sb_install_btn":  "Instalar Shizuku",
+    "sb_authorize_btn":  "Autorizar Shizuku",
+    "sb_recheck_btn":  "Volver a comprobar",
+    "sb_hide_icons":  "Ocultar wifi, señal y batería",
+    "sb_hide_icons_desc":  "La barra deja de mostrar esos iconos nativos; el ring ya dibuja el %, la señal y el wifi en su centro",
+    "sb_hide_clock":  "Ocultar el reloj",
+    "sb_hide_clock_desc":  "Quita el reloj de la barra de estado del sistema",
+    "sb_apply_btn":  "Aplicar ahora",
+    "sb_restore_btn":  "Restaurar la barra",
+    "sb_applied":  "Aplicado",
+    "sb_restored":  "Barra restaurada",
+    "sb_failed":  "No se pudo aplicar: autoriza Shizuku primero",
+    "sb_guide_title":  "Cómo se usa",
+    "sb_guide":  "1. Instala Shizuku desde Play Store (o GitHub: RikkaApps/Shizuku).\\n2. Ábrela y arráncala con «Depuración inalámbrica» (Android 11+): toca «Iniciar» y sigue el emparejamiento. Desde un PC también vale adb.\\n3. Vuelve a Aurora → Barra de estado → «Autorizar Shizuku» y elige «Permitir siempre».\\n4. Activa los interruptores de arriba: los iconos desaparecen al instante.\\n5. Si un día dejan de aparecer desactivados, toca «Aplicar ahora».",
+    "sb_reboot":  "Después de reiniciar el teléfono los iconos vuelven (los cambios se pierden al reiniciar) y Shizuku necesita arrancarse otra vez: ábrela y toca «Iniciar». Cuando Shizuku esté viva, Aurora vuelve a aplicarlos sola en unos segundos; si no, vuelve a esta pantalla y toca «Aplicar ahora».",
+    "qa_section":  "Acciones rápidas del ring",
+    "qa_section_desc":  "Elige hasta4 para que aparezcan al mantener pulsado el ring.",
+    "qa_timer":  "Temporizador",
+    "qa_compass":  "Brújula",
+    "qa_torch":  "Linterna",
+    "qa_weather":  "Clima",
+    "qa_app":  "App favorita",
+    "qa_dnd":  "No Molestes",
+    "qa_camera":  "Cámara",
+    "qa_max4":  "Máximo4 acciones en el ring",
+    "qa_app_none":  "Ninguna elegida",
+    "qa_app_pick":  "Elige una app favorita en Ajustes",
+    "qa_app_choose":  "Elegir",
+    "qa_dnd_perm":  "Concede el permiso de No Molestes para usar esta acción",
+    "qa_dnd_on":  "No Molestes activado",
+    "qa_dnd_off":  "No Molestes desactivado",
+    "qa_weather_off":  "Activa el clima en «De un vistazo» para usarlo",
+    "qa_camera_off":  "No se pudo abrir la cámara",
+    "picker_title_fav":  "Elige tu app favorita",
+    "picker_hint_fav":  "Toca una app: se abrirá con la burbuja 📱 del ring.",
+    "gestures_desc":  "Tocar abre la configuración; mantener = acciones rápidas. Desactivado: el ring es solo decorativo y los toques pasan a la app — pero la burbuja de mensajes sigue siendo clickeable",
+    "dnd_name":  "Ocultar por horario (No molestar)",
+    "dnd_desc":  "El ring se esconde solo en el rango indicado (p. ej. de noche)",
+    "dnd_range":  "Desde %1$s hasta %2$s",
+    "dnd_start_btn":  "Cambiar hora de inicio",
+    "dnd_end_btn":  "Cambiar hora final",
+    "compass_duration_label":  "Duración de la brújula",
+    "compass_duration_desc":  "Cuánto tiempo permanece en pantalla al abrirla desde las acciones rápidas",
+    "cat_appearance":  "Apariencia",
+    "cat_appearance_sub":  "Tamaño, temas, colores y escenas",
+    "cat_messages":  "Mensajes",
+    "cat_messages_sub":  "Vista previa, cierre y badge",
+    "cat_glance":  "Vistazo",
+    "cat_glance_sub":  "Reloj, clima, pasos y almacenamiento",
+    "cat_ring":  "Ring",
+    "cat_ring_sub":  "Mostrar, ocultar, horarios y gestos",
+    "sec_scenes":  "Escenas",
+    "sec_animations":  "Animaciones",
+    "cat_animations_sub":  "Estilo, velocidad y prueba",
+    "sec_actions":  "Acciones",
+    "cat_actions_sub":  "Escenas, vistazos, temporizador y brújula",
+    "cat_control_sub":  "Mostrar, ocultar, horarios y gestos",
+    "cat_permissions_sub":  "Capacidades que Aurora necesita",
+    "cat_info_sub":  "Versión, idioma y ayuda",
+    "nav_back":  "Ajustes",
+    "preview_demo":  "Demo completa",
+    "chip_media":  "Música",
+    "chip_skip":  "Saltos",
+    "chip_compass":  "Brújula",
+    "chip_quick":  "Acciones",
+    "msg_preview_name":  "Vista previa de mensajes",
+    "msg_preview_desc":  "Muestra el texto del último mensaje de WhatsApp y Mensajes en el anillo con opción de responder. Opcional y apagado por defecto: solo se lee en tu teléfono, nunca se envía a ningún sitio ni se guarda en disco.",
+    "msg_card_reply":  "Responder",
+    "msg_card_open":  "Abrir",
+    "msg_card_hint":  "Escribe una respuesta…",
+    "msg_card_send":  "Enviar",
+    "msg_card_close":  "Cerrar",
+    "msg_card_list":  "Mensajes recientes",
+    "msg_card_read":  "Leído",
+    "msg_card_copy":  "Copiar",
+    "call_incoming":  "Llamada entrante",
+    "call_active":  "Llamada en curso",
+    "msg_card_code":  "Código",
+    "msg_code_copied":  "Código copiado",
+    "msg_card_mute":  "Silenciar",
+    "msg_copied":  "Copiado al portapapeles",
+    "msg_muted":  "App silenciada hasta reiniciar",
+    "msg_read_toast":  "Marcado como leído",
+    "msg_autoclose_label":  "Cierre automático",
+    "msg_autoclose_desc":  "Cuánto tiempo se muestra la burbuja de un mensaje antes de cerrarse sola (o nunca, si prefieres descartarla deslizando).",
+    "msg_autoclose_never":  "Nunca",
+    "msg_badge_name":  "Badge de no leídos",
+    "msg_badge_desc":  "Al cerrarse la burbuja, el punto del ring conserva el contador mientras haya mensajes sin leer.",
+    "msg_sent_toast":  "Respuesta enviada",
+    "msg_reply_failed":  "No se pudo enviar: la notificación ya no está activa",
+    "section_glance":  "De un vistazo",
+    "glance_intro":  "Destellos de 2-3 segundos con información útil, sin abrir la app. El centro vuelve solo a su icono habitual.",
+    "glance_clock_name":  "Hora y alarma",
+    "glance_clock_desc":  "Cada cierto tiempo, el centro muestra la hora o tu próxima alarma",
+    "glance_every_label":  "Cada cuánto",
+    "interval_1h":  "1 hora",
+    "interval_2h":  "2 horas",
+    "weather_name":  "Clima",
+    "weather_desc":  "Una nube con la temperatura cada 1-2 h (Open-Meteo, gratis y sin clave). Necesita Internet y ubicación — solo si lo activas; el resto de la app sigue sin Internet",
+    "glance_bt_name":  "Batería de accesorios",
+    "hide_anim_label":  "Al ocultar el ring",
+    "hide_anim_fade":  "Fundido",
+    "glance_bt_desc":  "Destello «Aurufonos · 80%» cuando un auricular o cargador Bluetooth conectado cambia de batería",
+    "bt_device_generic":  "Bluetooth",
+    "glance_steps_name":  "Pasos del día",
+    "glance_steps_desc":  "Destello con los pasos de hoy y tu objetivo de10.000",
+    "steps_goal_label":  "Meta diaria de pasos",
+    "glance_storage_name":  "Almacenamiento y RAM",
+    "glance_storage_desc":  "Destello con el % libre de almacenamiento y el de RAM",
+    "dl_left":  "Faltan %1$s",
+    "dl_left_eta":  "Faltan %1$s · ~%2$s",
+    "dl_downloading":  "Descargando…",
+    "timer_label":  "Temporizador",
+    "timer_desc":  "La cuenta atrás se ve en el centro del ring. Iníciala aquí, manteniendo pulsado el ring (botón ⏱) o tocando el contador para sumar tiempo.",
+    "sec_timer_compass":  "Temporizador y brújula",
+    "timer_min_fmt":  "%1$d min",
+    "timer_other_time":  "Otro tiempo…",
+    "timer_add_min_fmt":  "Añadir %1$d min",
+    "timer_restart_fmt":  "Empezar de nuevo (%1$d min)",
+    "timer_title_running":  "Temporizador · %1$s",
+    "timer_add_hint":  "Toca el contador en el centro del ring para sumar tiempo (+1, +5 o +10 min) sin salir de lo que estés haciendo. Mantén pulsado el ring para abrir las acciones rápidas ⏱ y 🧭.",
+    "countdown_start_btn":  "Iniciar cuenta atrás",
+    "countdown_started_toast":  "Cuenta atrás iniciada",
+    "camera_name":  "Cámara (linterna)",
+    "camera_desc":  "Para el atajo de linterna al mantener el ring",
+    "access_disabled_text":  "⚠ Desactivado — el ocultado automático NO funcionará",
+    "section_position_control":  "Posición y control",
+    "section_info":  "Información",
+    "info_report_btn":  "Reportar un problema",
+    "info_guide_btn":  "Ver guía inicial",
+    "ring_state_active":  "Ring: activo",
+    "ring_state_stopped":  "Ring: detenido",
+    "section_personalize":  "Personalizar",
+    "state_enabled":  "Activado",
+    "about_series_title":  "La serie de versiones",
+    "about_series_body":  "Cada versión de %1$s lleva su verso.\\n\\nv0.1.0 — Lights dancing in the sky\\nv0.2.0-beta — Lights dancing in the sky (beta)\\nv0.3.0-beta — First light over the horizon\\nv0.3.1 — Colors painting the morning\\nv0.4.0 — Golden hour over the hills",
+    "about_credits_title":  "Créditos",
+    "about_credits_body":  "· Icono de la app y diseños \\\"Ícono Aurora con anillo de actividad neón\\\" y \\\"Aurora Noti\\\": autor del proyecto.\\n· Banner Aurora: arte del autor del proyecto.\\n· Mockups de dispositivos: creados para este proyecto (30 modelos).\\n· Referencia visual: el indicador circular presentado por Apple para el iPhone Duo (2026). Implementación, glifos y animaciones son propios; no se usan assets de Apple.",
+    "about_privacy_title":  "Privacidad",
+    "about_privacy_body":  "· La app NO tiene permiso INTERNET: no puede enviar ni recibir datos.\\n· Por defecto el contenido de las notificaciones NUNCA se lee: solo el nombre del paquete para dibujar su icono. Si activas «Vista previa de mensajes» (opcional, apagado por defecto), el texto se lee únicamente en la memoria del proceso — nunca se guarda en disco ni sale de tu teléfono.\\n· La detección de apps (accesibilidad) solo observa qué app está en primer plano; no lee el contenido de la pantalla.\\n· Los ajustes viven solo en tu teléfono.",
+    "about_license_title":  "Licencia",
+    "about_license_body":  "Apache License 2.0 — puedes usar, modificar y compartir la app respetando la licencia (ver archivo LICENSE del proyecto).\\n\\n%1$s · Aurora suite · Hecho con cariño.",
+    "about_slogan":  "Una pequeña innovación, mucha imaginación.",
+    "about_desc_title":  "Aurora Ring",
+    "about_desc_body":  "Aurora Ring es un proyecto independiente de Android diseñado para llevar información útil y actividad cotidiana a una experiencia limpia y minimalista.\\n\\nReúne información seleccionada — como el estado de la batería, Wi‑Fi, notificaciones y actividad musical — en una experiencia distintiva en la barra de estado.",
+    "about_video_title":  "Video de bienvenida",
+    "about_video_desc":  "La aurora en movimiento con la que Aurora Ring te da la bienvenida en la primera instalación — reprodúcela cuando quieras.",
+    "about_video_btn":  "▶ Ver video de bienvenida",
+    "about_dev_title":  "Creado por EMJ Apps",
+    "about_dev_body":  "Aurora Ring es un proyecto independiente concebido, dirigido y desarrollado bajo EMJ Apps — la identidad personal de desarrollo detrás de este proyecto y otras ideas originales.",
+    "about_tools_title":  "Herramientas de IA y agradecimientos",
+    "about_tools_chatgpt":  "ChatGPT by OpenAI",
+    "about_tools_chatgpt_body":  "Usado para planificación, lluvia de ideas, guía técnica, discusiones de arquitectura y asistencia en el desarrollo.",
+    "about_tools_opencode":  "OpenCode",
+    "about_tools_opencode_body":  "Usado para codificación asistida por IA, soporte de implementación y flujos de trabajo de desarrollo de software.",
+    "about_tools_note":  "Estas herramientas apoyaron el proceso de desarrollo. El concepto original, la dirección creativa, las decisiones del proyecto y la responsabilidad final recaen en el creador detrás de EMJ Apps.",
+    "about_thanks_title":  "Gracias",
+    "about_thanks_body":  "Gracias por probar Aurora Ring y apoyar el desarrollo independiente. Tus comentarios y sugerencias ayudan a mejorar el proyecto.",
+    "about_thanks_sign":  "EMJ Apps",
+    "about_thanks_slogan":  "Ideas que se convierten en aplicaciones.",
+    "about_logo_desc":  "Logo de EMJ Apps",
+    "footer_designed":  "Designed by EMJ Apps",
+    "ob_skip":  "Saltar",
+    "ob_back":  "Atrás",
+    "ob_next":  "Siguiente",
+    "ob_start":  "¡Empezar!",
+    "ob_welcome_hi":  "Bienvenido a",
+    "ob_start_tour":  "Iniciar visita guiada",
+    "ob_welcome_body":  "Un anillo en la esquina de tu pantalla que muestra tu estado de un vistazo: batería, señal, red (Wi‑Fi / 4G / 5G), música sonando y el ícono de la app que notifica.",
+    "ob_privacy_title":  "Privacidad de verdad",
+    "ob_privacy_body":  "Aurora no tiene permiso de Internet, no recoge datos y por defecto no lee el contenido de tus notificaciones — solo el nombre de la app que notifica para mostrar su ícono. La vista previa de mensajes es opcional y apagada por defecto. Tus ajustes se quedan en tu teléfono.",
+    "ob_custom_title":  "A tu medida",
+    "ob_custom_body":  "10 temas, tamaños, animaciones, gestos opcionales, horario «No molestar» y escenas con nombre. Todo se cambia desde la configuración cuando quieras.",
+    "ob_perms_title":  "Permisos, uno a uno",
+    "ob_perms_body":  "Aurora los necesita para funcionar. Cada uno se explica abajo; los marcados como opcionales puedes activarlos cuando quieras desde la configuración.",
+    "ob_optional_suffix":  "\\ (opcional)",
+    "ob_camera_name":  "Cámara (opcional)",
+    "ob_camera_desc":  "Solo para la linterna del panel de acciones rápidas del ring. Sin este permiso, esa acción no estará disponible.",
+    "ob_miui_body":  "Nota MIUI/Xiaomi: tras instalar o reiniciar, el permiso «Dibujar sobre otras apps» puede desactivarse solo. Si el ring no aparece, vuelve a activarlo aquí o en Ajustes.",
+    "ob_ready_title":  "¡Tu ring está listo! 🌌",
+    "ob_ready_body":  "Aparecerá en la esquina superior derecha de tu pantalla. Si no lo ves, revisa el permiso de superposición de la pantalla anterior.",
+    "ob_heading_start":  "Para empezar",
+    "ob_bullet_tap":  "Toca el ring → abre la configuración.",
+    "ob_bullet_long":  "Mantén pulsado el ring → acciones rápidas (▶/⏸ y linterna).",
+    "ob_bullet_theme":  "En Apariencia prueba los temas y la combinación aleatoria 🎲.",
+    "ob_bullet_tile":  "Añade el tile «%1$s» en Ajustes rápidos para mostrar/ocultar el ring de un toque.",
+    "ob_bullet_widgets":  "En tu pantalla de inicio tienes 3 widgets: ring, interruptor y acciones.",
+    "ob_ready_beta":  "Estás en la beta «%1$s». Cuéntanos cómo se ve en tu móvil en el grupo de Telegram. ¡Gracias por probar!",
+    "glance_done":  "¡Listo!",
+    "overlay_missing_notif":  "Falta el permiso de overlay",
+    "torch_no_perm_toast":  "Linterna: concede el permiso de cámara en la app",
+    "btn_create_theme":  "Crear tema",
+    "creator_title":  "Crear tema",
+    "creator_preview":  "Así se verá tu ring",
+    "creator_accent":  "Color de acento (puntos)",
+    "creator_glow":  "Color de luz (brillo al cargar)",
+    "creator_sat":  "Saturación",
+    "ui_material_name":  "Acento Material You",
+    "ui_material_desc":  "La app viste el color de tu fondo de pantalla sin cambiar el tema del ring",
+    "scene_schedule_title":  "Activar escena cada día a las",
+    "scene_schedule_clear":  "Quitar programación",
+    "auto_theme_name":  "Tema por hora del día",
+    "auto_theme_desc":  "Cambia el tema según la franja: noche, amanecer, día y hora dorada. Tiene prioridad sobre la selección manual.",
+    "auto_theme_pick":  "Elige el tema de esta franja",
+    "auto_t0":  "Noche · 22:00–06:00",
+    "auto_t1":  "Amanecer · 06:00–10:00",
+    "auto_t2":  "Día · 10:00–17:00",
+    "auto_t3":  "Hora dorada · 17:00–22:00",
+    "occasion_name":  "Anillos de ocasión",
+    "occasion_desc":  "El ring se decora solo en las fechas que elijas (Navidad, cumpleaños…) con el tema que asignes. Toca para cambiar el color, mantén pulsado para quitar.",
+    "occasion_add":  "Añadir fecha",
+    "occasion_date_hint":  "Fecha (dd-MM), p. ej. 24-12",
+    "occasion_name_hint":  "Nombre (p. ej. Navidad)",
+    "occasion_bad_date":  "Fecha no válida — usa dd-MM",
+    "occasion_dup":  "Esa fecha ya existe",
+    "occasion_removed":  "Ocasión «%1$s» quitada",
+    "occ_xmas":  "Navidad",
+    "occ_newyear":  "Año Nuevo",
+    "occ_bday":  "Cumpleaños",
+    "whats_new_btn":  "Novedades de esta versión",
+    "whats_new_title":  "Novedades · v%1$s",
+    "whats_new_body":  "Golden hour over the hills — lo nuevo en esta versión:\\n\\nBARRA DE ESTADO (SHIZUKU)\\n• Nueva sección para ocultar los iconos nativos de wifi, señal, batería y el reloj con Shizuku (app opcional de terceros)\\n• Aviso legal, guía paso a paso y reaplicado automático tras cada reinicio\\n\\nGESTOS Y USO DIARIO\\n• Gestos avanzados: doble toque = linterna · deslizar arriba/abajo = volumen · izquierda/derecha = pista\\n• Acciones rápidas intercambiables en el ring (hasta 4) con cascada de burbujas\\n• Temporizador con chips +1/+5/+10 min y popup al tocar la burbuja\\n• Pasos del día con meta configurable y almacenamiento en el vistazo\\n\\nEL RING\\n• Píldora de llamadas con el nombre de quien llama y acceso al marcador\\n• Brillo de la linterna ajustable (hasta 45 niveles) y aviso si otra app usa la cámara o el micrófono\\n• Anti burn-in: el ring se mueve solo para no quemar la pantalla\\n• El destello usa el color de la app que avisa y copia códigos OTP con un toque\\n• Menú reorganizado en 7 secciones, demo animada por fases y logo nuevo\\n\\nPROTECCIÓN Y BATERÍA\\n• Guía anti-kill por fabricante (Xiaomi, Samsung, Huawei…) para que el ring no desaparezca\\n• Termómetro: aviso de calor a 40 °C y ahorro de repintados a 42 °C\\n• Tema por hora del día, animaciones Eclipse/Flujo/Gotas y arco con degradado\\n• Ultra ahorro al 20 %, tiempo hasta carga completa y batería de tus auriculares",
+    "arc_grad_name":  "Arco con degradado",
+    "arc_grad_desc":  "El color del arco aclara suavemente a lo largo del recorrido (mismo significado por nivel).",
+    "ultra_saver_name":  "Ultra ahorro",
+    "ultra_saver_desc":  "Con 20% o menos (y sin cargar): muestreo ×3 más espaciado, vistazos como mínimo cada 2 h y menos animaciones — el ring respira hasta que lo cargues.",
+    "scene_scheduled_toast":  "Escena «%1$s» programada a las %2$s",
+    "anim_name_spin":  "Giro",
+    "anim_name_slide":  "Desliza",
+    "anim_name_wave":  "Onda",
+    "anim_name_pop":  "Pop",
+    "anim_name_eclipse":  "Eclipse",
+    "anim_name_flow":  "Flujo",
+    "anim_name_drops":  "Gotas",
+    "speed_super_slow":  "Súper lenta",
+    "anim_enabled_name":  "Animaciones",
+    "anim_enabled_desc":  "Despliegue y salida animados del ring. Desactivado: aparece y desaparece al instante",
+    "charge_anim_name":  "Animación de carga",
+    "charge_anim_desc":  "Pulso y segmento viajero mientras carga. Desactivado: arco azul fijo (ahorra batería)",
+    "lang_label":  "Idioma",
+    "lang_system":  "Sistema",
+    "lang_spanish":  "Español",
+    "lang_english":  "English",
+    "lang_hint":  "El idioma se aplica al instante y se recuerda en este teléfono.",
+    "ambient_name":  "Aurora Ambient",
+    "ambient_master_name":  "Activar Aurora Ambient",
+    "ambient_master_desc":  "El sello de Aurora Ring. Las opciones de abajo se aplican solo con este interruptor activado.",
+    "ambient_color_name":  "Adaptar colores al fondo",
+    "ambient_color_desc":  "Con fondo claro el anillo se oscurece y con fondo oscuro se aclara (contraste minimo3:1), manteniendo el matiz de tu tema.",
+    "ambient_shrink_name":  "Encoger en horizontal",
+    "ambient_shrink_desc":  "Al girar el movil los puntos se recogen y el anillo se reduce al55% para no estorbar en pantalla.",
+    "ambient_strict_name":  "Ocultado estricto de apps",
+    "ambient_strict_desc":  "Las apps que elijas ocultan el anillo siempre, aunque «Ocultar el ring en apps protegidas» este apagado.",
+    "ambient_menu_hint":  "Color, horizontal y apps ocultas",
+    "ambient_desc":  "Sello de Aurora Ring: el anillo decide su color según el fondo (si la pantalla es clara se oscurece y si es oscura se aclara, con contraste mínimo y siempre con el matiz de tu tema). En horizontal los puntos se recogen y el anillo se encoge. Además, las apps que elijas se ocultan siempre."
+};
+const STR_EN = {
+    "app_name":  "Aurora Ring",
+    "notif_channel_name":  "Ring service",
+    "notif_title":  "Aurora Ring active",
+    "notif_text":  "The status ring is visible",
+    "listener_label":  "Aurora Ring Listener",
+    "onboarding_title":  "Aurora Ring permissions",
+    "onboarding_hint":  "The ring needs these permissions to show over apps and read device status. No data is sent off your phone.",
+    "miui_hint":  "MIUI/Xiaomi note: after installing or updating the app, or after rebooting your phone, the “Display over other apps” permission may reset; turn it back on or the ring will not appear. If notification access has no effect, close and reopen the app. It is a good idea to allow app autostart.",
+    "perm_overlay":  "Display over other apps",
+    "perm_overlay_desc":  "To show the ring on top of any app",
+    "perm_notif":  "Service notifications",
+    "perm_notif_desc":  "Silent notice that keeps the ring active",
+    "perm_phone":  "Phone state",
+    "perm_phone_desc":  "Signal strength and network type (4G/5G)",
+    "perm_listener":  "Notification access (F2)",
+    "perm_listener_desc":  "To show the icon of the notifying app (e.g. WhatsApp) in the ring for a few seconds. Only the icon is read; the content is discarded",
+    "state_granted":  "Granted",
+    "state_missing":  "Pending",
+    "btn_open_settings":  "Open settings",
+    "btn_grant":  "Grant",
+    "btn_start_ring":  "Start ring",
+    "btn_stop_ring":  "Stop ring",
+    "size_title":  "Ring size",
+    "size_value":  "Size: %1$.1f dp",
+    "theme_title":  "Ring theme",
+    "icon_size_title":  "Icon size",
+    "icon_size_value":  "Icon: %1$d%%",
+    "btn_random_theme":  "Random combination",
+    "version_codename":  "Golden hour over the hills",
+    "app_tagline":  "Inspired by iPhone · Designed for Android",
+    "section_permissions":  "Permissions",
+    "section_appearance":  "Appearance",
+    "section_position":  "Position",
+    "section_ring":  "Ring controls",
+    "section_behavior":  "Behavior",
+    "accessibility_label":  "Aurora — app detection",
+    "accessibility_desc":  "Lets Aurora Ring know which app is in the foreground so it can hide and show the ring with animation when entering protected apps. Only the app name is detected; screen content is never read. After installing or updating the app, check it is still on.",
+    "auto_hide":  "Hide the ring in protected apps",
+    "auto_hide_desc":  "The icon fades, the ring closes the circle and hides on entry; it reappears on exit",
+    "hidden_apps_label":  "Apps it hides in:",
+    "btn_pick_apps":  "Choose apps to hide in…",
+    "picker_title":  "Apps where the ring hides",
+    "picker_hint":  "Choose the apps where the ring hides with animation when opened. Saved instantly.",
+    "picker_count":  "Selected: %1$d",
+    "search_hint":  "Search apps…",
+    "show_system":  "Show system apps",
+    "auto_start":  "Automatic ring start",
+    "auto_start_desc":  "If the ring is not active, it starts by itself when you open the app or reboot the phone",
+    "btn_preview_anim":  "Preview animation",
+    "about_title":  "About Aurora Ring",
+    "reubicar_title":  "Relocate ring",
+    "reubicar_device":  "Device: %1$s",
+    "reubicar_device_generic":  "Device: %1$s (generic mockup)",
+    "reubicar_hint":  "Drag the dot or use the sliders to position the ring. The ring will reappear there.",
+    "reubicar_done_toast":  "Ring relocated",
+    "reubicar_axis_x":  "Horizontal position (X)",
+    "reubicar_axis_y":  "Vertical position (Y)",
+    "reubicar_coord":  "X: %1$d%% · Y: %2$d%%",
+    "reubicar_reset_toast":  "Position reset (top right corner)",
+    "btn_reubicar":  "Relocate ring",
+    "btn_reset_position":  "Reset position",
+    "btn_done":  "Done",
+    "tile_label":  "Aurora Ring",
+    "tile_state_visible":  "Ring visible",
+    "tile_state_hidden":  "Ring hidden",
+    "widget_title":  "Aurora Ring",
+    "widget_btn_theme":  "🎲 Theme",
+    "widget_btn_scene":  "Scene ▸",
+    "widget_desc":  "Miniature ring with theme and scene shortcuts",
+    "widget_toggle_hide":  "Hide ring",
+    "widget_toggle_show":  "Show ring",
+    "widget_toggle_desc":  "Show or hide the ring with one tap",
+    "widget_btn_media":  "▶ / ⏸",
+    "widget_btn_torch":  "🔦 Torch",
+    "widget_actions_desc":  "Play/pause and torch without opening the app",
+    "report_device":  "Device",
+    "report_language":  "Language",
+    "report_what_happened":  "What happened?",
+    "report_describe":  "(Describe the problem here and what you expected)",
+    "report_link":  "Link to the tester group: %1$s",
+    "report_clip_label":  "Aurora Ring — report",
+    "report_copied":  "Report copied: paste it in the Telegram group",
+    "search_settings_hint":  "Search settings… (theme, battery, weather, gestures)",
+    "search_no_results":  "Nothing matches your search. Try “theme”, “battery” or “weather”.",
+    "preview_title":  "👁  Live preview",
+    "preview_note":  "Shown enlarged; the real ring uses your chosen size.",
+    "preview_replay_anim":  "Replay animation",
+    "sim_normal":  "Normal",
+    "sim_charging":  "⚡ Charging",
+    "sim_low":  "🔋 Low",
+    "preview_status_normal":  "Theme: %1$s · %2$d%%",
+    "preview_status_charging":  "Simulation: charging · %1$s",
+    "preview_status_low":  "Simulation: low battery · %1$s",
+    "theme_current":  "Current theme: %1$s",
+    "anim_style_label":  "Animation style",
+    "anim_name_soft":  "Soft",
+    "anim_name_circle":  "Circle",
+    "anim_name_spring":  "Bounce",
+    "anim_label_format":  "Animation: %1$s · Speed: %2$s",
+    "speed_label":  "Speed",
+    "speed_fast":  "Fast",
+    "speed_normal":  "Normal",
+    "speed_slow":  "Slow",
+    "divider_animation":  "Animation",
+    "divider_scenes":  "Scenes",
+    "pct_name":  "Show battery percentage",
+    "pct_desc":  "Number inside the ring, colored by level - only when enabled",
+    "pct_top_name":  "Battery % at top (split ring)",
+    "pct_top_desc":  "The number shows at the top in the ring\\\u0027s gap, always; when you plug in it rolls down to its spot and the ring joins back. Only when enabled.",
+    "dots_mode_label":  "Dots while charging",
+    "dots_mode_desc":  "Choose what the four ring dots show while your phone charges: the classic trail, the battery level, or the percentage with multicolor glow.",
+    "dots_mode_classic":  "Classic",
+    "dots_mode_level":  "Level",
+    "dots_mode_pct":  "Percent",
+    "icon_pack_label":  "Menu icons",
+    "icon_pack_desc":  "Choose which icon set the whole settings menu uses. Applied instantly.",
+    "icon_pack_eclipse":  "Eclipse5.0",
+    "icon_pack_aurora":  "Aurora Ring",
+    "icon_pack_set3":  "Aurora Ring v2",
+    "icon_pack_set4":  "Aurora Origin8.0",
+    "icon_pack_set6":  "Aurora Singularity7.0",
+    "pct_size_title":  "Percentage size",
+    "pct_size_value":  "Size: %.0f %%",
+    "pct_pos_title":  "Percentage height",
+    "pct_pos_value":  "Height: %.0f %% (higher = lower)",
+    "pct_x_title":  "Percentage horizontal position",
+    "pct_x_value":  "Horizontal: %.0f %% (0 = center)",
+    "haptics_name":  "Haptic feedback",
+    "haptics_desc":  "Short vibration when using the ring and changing settings",
+    "scenes_desc":  "Save your current combination (theme, sizes, animation, position and percentage) with a name. Also handy for saving favorite random combos after tapping 🎲.",
+    "scene_name_hint":  "Scene name",
+    "scene_save":  "Save current scene",
+    "scene_none":  "No saved scenes yet.",
+    "scene_apply":  "Apply",
+    "scene_name_empty_toast":  "Give it a name first",
+    "show_ring_name":  "Show the ring",
+    "show_ring_desc":  "Hide it completely whenever you want. You can also use the Quick Settings tile",
+    "hide_land_name":  "Hide in landscape",
+    "hide_land_desc":  "The ring hides itself when you rotate the phone to landscape — ideal for videos and games",
+    "gestures_name":  "Ring gestures",
+    "gest2_name":  "Advanced gestures",
+    "gest2_desc":  "Double tap = flashlight · swipe up/down = volume · left/right = previous/next track",
+    "privacy_name":  "Access alerts",
+    "privacy_desc":  "Bubble on the ring when another app uses the camera or microphone (location only if the system allows it)",
+    "torch_level_name":  "Flashlight brightness",
+    "torch_level_auto":  "Automatic (system brightness)",
+    "torch_level_value":  "Level %1$d of %2$d",
+    "torch_level_unsupported":  "This device does not allow brightness control",
+    "kill_name":  "Anti-kill guide",
+    "kill_desc":  "Stop the system from killing the background service (the ring would disappear)",
+    "kill_intro":  "Your manufacturer limits background apps. Follow these steps so the ring does not disappear when you switch apps or after a reboot.",
+    "kill_device":  "Device: %1$s · System: %2$s",
+    "kill_open":  "Open",
+    "kill_done":  "Done",
+    "kill_note":  "If the ring disappears, review this guide and also check that “Display over other apps” and “Notification access” are still on in Settings → Permissions.",
+    "kill_open_fail":  "Could not open that screen; find the setting following the path described",
+    "kill_fam_xiaomi":  "Xiaomi (MIUI/HyperOS)",
+    "kill_fam_samsung":  "Samsung (One UI)",
+    "kill_fam_huawei":  "Huawei/Honor",
+    "kill_fam_coloros":  "OPPO/Realme/OnePlus",
+    "kill_fam_vivo":  "Vivo",
+    "kill_fam_stock":  "Android (Pixel/stock)",
+    "kill_x1_t":  "Autostart",
+    "kill_x1_d":  "Settings → Apps → Additional permissions → Autostart → enable Aurora",
+    "kill_x2_t":  "Unrestricted battery",
+    "kill_x2_d":  "Settings → Battery → App battery saver → Aurora → No restrictions",
+    "kill_x3_t":  "Lock in recents",
+    "kill_x3_d":  "Open Aurora, press Recents and tap the lock on its card",
+    "kill_s1_t":  "Sleeping apps",
+    "kill_s1_d":  "Settings → Battery → More battery settings → Sleeping apps → Aurora → Never sleep",
+    "kill_s2_t":  "Unrestricted battery",
+    "kill_s2_d":  "Settings → Apps → Aurora → Battery → Don\\\u0027t optimize",
+    "kill_s3_t":  "Lock in recents",
+    "kill_s3_d":  "Press Recents and tap the lock on Aurora\\\u0027s card",
+    "kill_h1_t":  "Manual app launch",
+    "kill_h1_d":  "Battery manager → App launch → Aurora → Manage manually",
+    "kill_h2_t":  "Do not restrict battery",
+    "kill_h2_d":  "Settings → Battery → App launch → Aurora → Allow",
+    "kill_h3_t":  "Lock in recents",
+    "kill_h3_d":  "Press Recents and tap the lock on Aurora\\\u0027s card",
+    "kill_c1_t":  "Background launch",
+    "kill_c1_d":  "Settings → Apps → Aurora → Background launch → Allow",
+    "kill_c2_t":  "Background battery",
+    "kill_c2_d":  "Settings → Battery → Apps in background → Aurora → Allow",
+    "kill_c3_t":  "Lock in recents",
+    "kill_c3_d":  "Press Recents and tap the lock on Aurora\\\u0027s card",
+    "kill_v1_t":  "Autostart",
+    "kill_v1_d":  "Settings → More settings → App manager → Aurora → Autostart",
+    "kill_v2_t":  "Background",
+    "kill_v2_d":  "i Manager → Battery → Background apps → Aurora → Allow",
+    "kill_v3_t":  "Lock in recents",
+    "kill_v3_d":  "Press Recents and tap the lock on Aurora\\\u0027s card",
+    "kill_p1_t":  "No special measures",
+    "kill_p1_d":  "Stock Android does not limit foreground services; if the ring disappears, review the permissions",
+    "kill_p2_t":  "Overlay on",
+    "kill_p2_d":  "Settings → Apps → Aurora → Display over other apps must stay granted",
+    "kill_p3_t":  "Notification access",
+    "kill_p3_d":  "Settings → Notification access → Aurora must stay enabled",
+    "cat_statusbar":  "Status bar",
+    "cat_statusbar_sub":  "Hide the native icons with Shizuku",
+    "sb_disclaimer":  "Disclaimer: this feature uses Shizuku, a third-party app we do not develop. Shizuku gives Aurora “shell” privileges only inside your phone and never sends anything to a server — everything is local. It is optional: if you do not install or authorize it, the rest of Aurora keeps working and this section stays inactive. Aurora asks for no new permissions for this.",
+    "sb_state_not_installed":  "Shizuku: not installed",
+    "sb_state_unauthorized":  "Shizuku: installed, not authorized",
+    "sb_state_ready":  "Shizuku: ready and authorized ✓",
+    "sb_install_btn":  "Install Shizuku",
+    "sb_authorize_btn":  "Authorize Shizuku",
+    "sb_recheck_btn":  "Check again",
+    "sb_hide_icons":  "Hide Wi‑Fi, signal and battery",
+    "sb_hide_icons_desc":  "The bar stops showing those native icons; the ring already draws the %, signal and Wi‑Fi in its center",
+    "sb_hide_clock":  "Hide the clock",
+    "sb_hide_clock_desc":  "Removes the clock from the system status bar",
+    "sb_apply_btn":  "Apply now",
+    "sb_restore_btn":  "Restore the bar",
+    "sb_applied":  "Applied",
+    "sb_restored":  "Status bar restored",
+    "sb_failed":  "Could not apply: authorize Shizuku first",
+    "sb_guide_title":  "How to use it",
+    "sb_guide":  "1. Install Shizuku from Play Store (or GitHub: RikkaApps/Shizuku).\\n2. Open it and start it with “Wireless debugging” (Android 11+): tap “Start” and follow the pairing. From a PC, adb also works.\\n3. Come back to Aurora → Status bar → “Authorize Shizuku” and choose “Allow all the time”.\\n4. Turn on the switches above: the icons disappear immediately.\\n5. If they ever come back while the switches are on, tap “Apply now”.",
+    "sb_reboot":  "After restarting the phone the icons come back (the change is lost on reboot) and Shizuku must be started again: open it and tap “Start”. Once Shizuku is alive, Aurora reapplies everything within seconds; if not, come back to this screen and tap “Apply now”.",
+    "qa_section":  "Ring quick actions",
+    "qa_section_desc":  "Pick up to4 to show when you press and hold the ring.",
+    "qa_timer":  "Timer",
+    "qa_compass":  "Compass",
+    "qa_torch":  "Flashlight",
+    "qa_weather":  "Weather",
+    "qa_app":  "Favorite app",
+    "qa_dnd":  "Do Not Disturb",
+    "qa_camera":  "Camera",
+    "qa_max4":  "Maximum4 actions on the ring",
+    "qa_app_none":  "None chosen",
+    "qa_app_pick":  "Pick a favorite app in Settings",
+    "qa_app_choose":  "Choose",
+    "qa_dnd_perm":  "Grant Do Not Disturb access to use this action",
+    "qa_dnd_on":  "Do Not Disturb on",
+    "qa_dnd_off":  "Do Not Disturb off",
+    "qa_weather_off":  "Enable weather in «Glance» to use it",
+    "qa_camera_off":  "Couldn\\\u0027t open the camera",
+    "picker_title_fav":  "Pick your favorite app",
+    "picker_hint_fav":  "Tap an app: it will open from the ring\\\u0027s 📱 bubble.",
+    "gestures_desc":  "Tap opens settings; long-press = quick actions. Off: the ring is purely decorative and touches pass through to the app — but the message bubble stays tappable",
+    "dnd_name":  "Hide on schedule (Do not disturb)",
+    "dnd_desc":  "The ring hides itself during the indicated range (e.g. at night)",
+    "dnd_range":  "From %1$s to %2$s",
+    "dnd_start_btn":  "Change start time",
+    "dnd_end_btn":  "Change end time",
+    "compass_duration_label":  "Compass duration",
+    "compass_duration_desc":  "How long it stays on screen when opened from quick actions",
+    "cat_appearance":  "Appearance",
+    "cat_appearance_sub":  "Size, themes, colors and scenes",
+    "cat_messages":  "Messages",
+    "cat_messages_sub":  "Preview, closing and badge",
+    "cat_glance":  "Glance",
+    "cat_glance_sub":  "Clock, weather, steps and storage",
+    "cat_ring":  "Ring",
+    "cat_ring_sub":  "Show, hide, schedules and gestures",
+    "sec_scenes":  "Scenes",
+    "sec_animations":  "Animations",
+    "cat_animations_sub":  "Style, speed and test",
+    "sec_actions":  "Actions",
+    "cat_actions_sub":  "Scenes, glances, timer and compass",
+    "cat_control_sub":  "Show, hide, schedules and gestures",
+    "cat_permissions_sub":  "Capabilities Aurora needs",
+    "cat_info_sub":  "Version, language and help",
+    "nav_back":  "Settings",
+    "preview_demo":  "Full demo",
+    "chip_media":  "Music",
+    "chip_skip":  "Skip",
+    "chip_compass":  "Compass",
+    "chip_quick":  "Actions",
+    "msg_preview_name":  "Message preview",
+    "msg_preview_desc":  "Shows the text of the latest WhatsApp or Messages right in the ring, with a reply option. Optional and off by default: it is only read on your phone — never sent anywhere, never saved to disk.",
+    "msg_card_reply":  "Reply",
+    "msg_card_open":  "Open",
+    "msg_card_hint":  "Type a reply…",
+    "msg_card_send":  "Send",
+    "msg_card_close":  "Close",
+    "msg_card_list":  "Recent messages",
+    "msg_card_read":  "Read",
+    "msg_card_copy":  "Copy",
+    "call_incoming":  "Incoming call",
+    "call_active":  "Call in progress",
+    "msg_card_code":  "Code",
+    "msg_code_copied":  "Code copied",
+    "msg_card_mute":  "Mute",
+    "msg_copied":  "Copied to clipboard",
+    "msg_muted":  "App muted until restart",
+    "msg_read_toast":  "Marked as read",
+    "msg_autoclose_label":  "Auto-close",
+    "msg_autoclose_desc":  "How long the message bubble stays before closing by itself (or never, if you prefer swiping it away).",
+    "msg_autoclose_never":  "Never",
+    "msg_badge_name":  "Unread badge",
+    "msg_badge_desc":  "When the bubble closes, the ring dot keeps the counter while there are unread messages.",
+    "msg_sent_toast":  "Reply sent",
+    "msg_reply_failed":  "Couldn\\\u0027t send: the notification is no longer active",
+    "section_glance":  "At a glance",
+    "glance_intro":  "2–3 second flashes with useful info, without opening the app. The center returns to its usual icon by itself.",
+    "glance_clock_name":  "Clock \u0026 alarm",
+    "glance_clock_desc":  "Every so often, the center shows the time or your next alarm",
+    "glance_every_label":  "Every",
+    "interval_1h":  "1 hour",
+    "interval_2h":  "2 hours",
+    "weather_name":  "Weather",
+    "weather_desc":  "A little cloud with the temperature every 1–2 h (Open-Meteo, free and keyless). Needs internet and location — only if you enable it; the rest of the app stays offline",
+    "glance_bt_name":  "Accessory battery",
+    "hide_anim_label":  "When hiding the ring",
+    "hide_anim_fade":  "Fade",
+    "glance_bt_desc":  "A “Earbuds · 80%” flash when a connected Bluetooth earbuds or charger changes battery",
+    "bt_device_generic":  "Bluetooth",
+    "glance_steps_name":  "Daily steps",
+    "glance_steps_desc":  "Flash with today\\\u0027s steps and your10,000 goal",
+    "steps_goal_label":  "Daily step goal",
+    "glance_storage_name":  "Storage and RAM",
+    "glance_storage_desc":  "Flash with the free storage and RAM percentage",
+    "dl_left":  "%1$s left",
+    "dl_left_eta":  "%1$s left · ~%2$s",
+    "dl_downloading":  "Downloading…",
+    "timer_label":  "Timer",
+    "timer_desc":  "The countdown shows in the center of the ring. Start it here, by long-pressing the ring (quick actions), or by tapping the counter to add time.",
+    "sec_timer_compass":  "Timer \u0026 compass",
+    "timer_min_fmt":  "%1$d min",
+    "timer_other_time":  "Custom time…",
+    "timer_add_min_fmt":  "Add %1$d min",
+    "timer_restart_fmt":  "Start over (%1$d min)",
+    "timer_title_running":  "Timer · %1$s",
+    "timer_add_hint":  "Tap the counter in the center of the ring to add time (+1, +5 or +10 min) without leaving what you are doing. Long-press the ring to open the quick actions.",
+    "countdown_start_btn":  "Start countdown",
+    "countdown_started_toast":  "Countdown started",
+    "camera_name":  "Camera (torch)",
+    "camera_desc":  "For the torch shortcut when long-pressing the ring",
+    "access_disabled_text":  "⚠ Disabled — auto-hide will NOT work",
+    "section_position_control":  "Position \u0026 controls",
+    "section_info":  "Information",
+    "info_report_btn":  "Report a problem",
+    "info_guide_btn":  "View initial guide",
+    "ring_state_active":  "Ring: active",
+    "ring_state_stopped":  "Ring: stopped",
+    "section_personalize":  "Customize",
+    "state_enabled":  "Enabled",
+    "about_series_title":  "The version series",
+    "about_series_body":  "Every %1$s version carries its verse.\\n\\nv0.1.0 — Lights dancing in the sky\\nv0.2.0-beta — Lights dancing in the sky (beta)\\nv0.3.0-beta — First light over the horizon\\nv0.3.1 — Colors painting the morning\\nv0.4.0 — Golden hour over the hills",
+    "about_credits_title":  "Credits",
+    "about_credits_body":  "· App icon and designs \\\"Aurora icon with neon activity ring\\\" and \\\"Aurora Noti\\\": by the project author.\\n· Aurora banner: art by the project author.\\n· Device mockups: created for this project (30 models).\\n· Visual reference: the circular indicator presented by Apple for the iPhone Duo (2026). Implementation, glyphs and animations are original; no Apple assets are used.",
+    "about_privacy_title":  "Privacy",
+    "about_privacy_body":  "· The app has NO INTERNET permission: it cannot send or receive data.\\n· Notification content is never read or stored; only the package name is used to draw its icon.\\n· App detection (accessibility) only watches which app is in the foreground; it never reads screen content.\\n· Settings live only on your phone.",
+    "about_license_title":  "License",
+    "about_license_body":  "Apache License 2.0 — you can use, modify and share the app while respecting the license (see the LICENSE file of the project).\\n\\n%1$s · Aurora suite · Made with care.",
+    "about_slogan":  "A little innovation, a lot of imagination.",
+    "about_desc_title":  "Aurora Ring",
+    "about_desc_body":  "Aurora Ring is an independent Android project designed to bring useful information and everyday activity into a clean, minimal experience.\\n\\nIt brings selected information — such as battery status, Wi‑Fi, notifications, and music activity — into a distinctive status bar experience.",
+    "about_video_title":  "Welcome video",
+    "about_video_desc":  "The moving aurora that welcomes you to Aurora Ring on first install — play it whenever you want.",
+    "about_video_btn":  "▶ Play the welcome video",
+    "about_dev_title":  "Created by EMJ Apps",
+    "about_dev_body":  "Aurora Ring is an independent project conceived, directed, and developed under EMJ Apps — the personal developer identity behind this project and other original ideas.",
+    "about_tools_title":  "AI Tools \u0026 Acknowledgments",
+    "about_tools_chatgpt":  "ChatGPT by OpenAI",
+    "about_tools_chatgpt_body":  "Used for planning, brainstorming, technical guidance, architecture discussions, and development assistance.",
+    "about_tools_opencode":  "OpenCode",
+    "about_tools_opencode_body":  "Used for AI-assisted coding, implementation support, and software development workflows.",
+    "about_tools_note":  "These tools supported the development process. The original concept, creative direction, project decisions, and final responsibility remain with the creator behind EMJ Apps.",
+    "about_thanks_title":  "Thank You",
+    "about_thanks_body":  "Thank you for trying Aurora Ring and supporting independent development. Your feedback and suggestions help make the project better.",
+    "about_thanks_sign":  "EMJ Apps",
+    "about_thanks_slogan":  "Ideas that become applications.",
+    "about_logo_desc":  "EMJ Apps logo",
+    "footer_designed":  "Designed by EMJ Apps",
+    "ob_skip":  "Skip",
+    "ob_back":  "Back",
+    "ob_next":  "Next",
+    "ob_start":  "Get started!",
+    "ob_welcome_hi":  "Welcome to",
+    "ob_start_tour":  "Start the guided tour",
+    "ob_welcome_body":  "A ring in the corner of your screen that shows your status at a glance: battery, signal, network (Wi-Fi / 4G / 5G), music playing and the icon of the notifying app.",
+    "ob_privacy_title":  "Real privacy",
+    "ob_privacy_body":  "Aurora has no internet permission, collects no data and by default never reads your notification content — only the name of the notifying app to show its icon. The message preview is optional and off by default. Your settings stay on your phone.",
+    "ob_custom_title":  "Made for you",
+    "ob_custom_body":  "10 themes, sizes, animations, optional gestures, a “Do not disturb” schedule and named scenes. Everything can be changed in settings whenever you want.",
+    "ob_perms_title":  "Permissions, one by one",
+    "ob_perms_body":  "Aurora needs these to work. Each one is explained below; the optional ones can be enabled anytime in settings.",
+    "ob_optional_suffix":  "\\ (optional)",
+    "ob_camera_name":  "Camera (optional)",
+    "ob_camera_desc":  "Only for the torch in the ring quick-actions panel. Without this permission, that action will not be available.",
+    "ob_miui_body":  "MIUI/Xiaomi note: after installing or rebooting, the “Display over other apps” permission can turn itself off. If the ring does not appear, turn it back on here or in Settings.",
+    "ob_ready_title":  "Your ring is ready! 🌌",
+    "ob_ready_body":  "It will appear in the top right corner of your screen. If you do not see it, check the overlay permission on the previous screen.",
+    "ob_heading_start":  "Getting started",
+    "ob_bullet_tap":  "Tap the ring → opens settings.",
+    "ob_bullet_long":  "Long-press the ring → quick actions (▶/⏸ and torch).",
+    "ob_bullet_theme":  "In Appearance, try the themes and the random combo 🎲.",
+    "ob_bullet_tile":  "Add the “%1$s” tile in Quick Settings to show/hide the ring with one tap.",
+    "ob_bullet_widgets":  "On your home screen you have 3 widgets: ring, toggle and actions.",
+    "ob_ready_beta":  "You are on the beta “%1$s”. Tell us how it looks on your phone in the Telegram group. Thanks for trying!",
+    "glance_done":  "Done!",
+    "overlay_missing_notif":  "Missing overlay permission",
+    "torch_no_perm_toast":  "Torch: grant the camera permission in the app",
+    "btn_create_theme":  "Create theme",
+    "creator_title":  "Create theme",
+    "creator_preview":  "Your ring will look like this",
+    "creator_accent":  "Accent color (dots)",
+    "creator_glow":  "Glow color (charging light)",
+    "creator_sat":  "Saturation",
+    "ui_material_name":  "Material You accent",
+    "ui_material_desc":  "The app wears your wallpaper color without changing the ring theme",
+    "scene_schedule_title":  "Run this scene every day at",
+    "scene_schedule_clear":  "Clear schedule",
+    "auto_theme_name":  "Theme by time of day",
+    "auto_theme_desc":  "Changes the theme by time slot: night, dawn, day and golden hour. Takes priority over manual selection.",
+    "auto_theme_pick":  "Choose the theme for this slot",
+    "auto_t0":  "Night · 22:00–06:00",
+    "auto_t1":  "Dawn · 06:00–10:00",
+    "auto_t2":  "Day · 10:00–17:00",
+    "auto_t3":  "Golden hour · 17:00–22:00",
+    "occasion_name":  "Occasion rings",
+    "occasion_desc":  "The ring decorates itself only on the dates you choose (Christmas, birthdays…) with the theme you assign. Tap to change the color, long-press to remove.",
+    "occasion_add":  "Add date",
+    "occasion_date_hint":  "Date (dd-MM), e.g. 24-12",
+    "occasion_name_hint":  "Name (e.g. Christmas)",
+    "occasion_bad_date":  "Invalid date — use dd-MM",
+    "occasion_dup":  "That date already exists",
+    "occasion_removed":  "Occasion “%1$s” removed",
+    "occ_xmas":  "Christmas",
+    "occ_newyear":  "New Year",
+    "occ_bday":  "Birthday",
+    "whats_new_btn":  "What’s new in this version",
+    "whats_new_title":  "What’s new · v%1$s",
+    "whats_new_body":  "Golden hour over the hills — what’s new in this version:\\n\\nSTATUS BAR (SHIZUKU)\\n• New section to hide the native Wi‑Fi, signal, battery and clock icons with Shizuku (optional third‑party app)\\n• Legal disclaimer, step‑by‑step guide and automatic re‑apply after every reboot\\n\\nEVERYDAY GESTURES\\n• Advanced gestures: double tap = flashlight · swipe up/down = volume · left/right = track\\n• Interchangeable quick actions on the ring (up to 4) with a bubble cascade\\n• Timer with +1/+5/+10 min chips and a popup when you tap its bubble\\n• Daily steps with a configurable goal and storage in the glance\\n\\nTHE RING\\n• Call pill with the caller’s name and one tap to the dialer\\n• Adjustable flashlight brightness (up to 45 levels) and an alert when another app uses the camera or microphone\\n• Anti burn-in: the ring moves on its own so the screen never burns in\\n• The flash uses the notifying app’s color and copies OTP codes in one tap\\n• Menu reorganized into 7 sections, phased animated demo and new logo\\n\\nPROTECTION \u0026 BATTERY\\n• Manufacturer anti-kill guide (Xiaomi, Samsung, Huawei…) so the ring never disappears\\n• Thermometer: heat warning at 40 °C and fewer repaints at 42 °C\\n• Theme by time of day, Eclipse/Flow/Drops animations and a soft gradient arc\\n• Ultra battery saver at 20%, time until fully charged and your earbuds’ battery",
+    "arc_grad_name":  "Gradient arc",
+    "arc_grad_desc":  "The arc color gently lightens along its path (same meaning per level).",
+    "ultra_saver_name":  "Ultra battery saver",
+    "ultra_saver_desc":  "At 20% or less (and not charging): sampling ×3 farther apart, glances at least every 2 h and fewer animations — the ring rests until you charge.",
+    "scene_scheduled_toast":  "Scene “%1$s” scheduled at %2$s",
+    "anim_name_spin":  "Spin",
+    "anim_name_slide":  "Slide",
+    "anim_name_wave":  "Wave",
+    "anim_name_pop":  "Pop",
+    "anim_name_eclipse":  "Eclipse",
+    "anim_name_flow":  "Flow",
+    "anim_name_drops":  "Drops",
+    "speed_super_slow":  "Super slow",
+    "anim_enabled_name":  "Animations",
+    "anim_enabled_desc":  "Animated ring entrance and exit. Off: it appears and disappears instantly",
+    "charge_anim_name":  "Charging animation",
+    "charge_anim_desc":  "Pulse and traveling segment while charging. Off: steady blue arc (saves battery)",
+    "lang_label":  "Language",
+    "lang_system":  "System",
+    "lang_spanish":  "Español",
+    "lang_english":  "English",
+    "lang_hint":  "Language applies instantly and is remembered on this phone.",
+    "ambient_name":  "Aurora Ambient",
+    "ambient_master_name":  "Enable Aurora Ambient",
+    "ambient_master_desc":  "The Aurora Ring signature. The options below apply only while this switch is on.",
+    "ambient_color_name":  "Adapt colors to background",
+    "ambient_color_desc":  "On light backgrounds the ring darkens and on dark ones it lightens (minimum3:1 contrast), keeping the hue of your theme.",
+    "ambient_shrink_name":  "Shrink in landscape",
+    "ambient_shrink_desc":  "When you rotate the phone the dots retract and the ring shrinks to55% so it does not get in the way.",
+    "ambient_strict_name":  "Strict app hiding",
+    "ambient_strict_desc":  "Chosen apps always hide the ring, even if Protect-app hiding is turned off.",
+    "ambient_menu_hint":  "Color, landscape and hidden apps",
+    "ambient_desc":  "The Aurora Ring signature: the ring decides its color from the background (it darkens on light screens and lightens on dark ones, with minimum contrast and always keeping the hue of your chosen theme). In landscape the dots retract and the ring shrinks. Chosen apps are always hidden too."
+};
+const SECTIONS = [{"id":"appearance","titleKey":"section_personalize","icon":"appearance","rows":[{"type":"label","titleKey":"icon_pack_label"},{"type":"body","descKey":"icon_pack_desc"},{"type":"chips","ids":["eclipse","aurora","set3","set4","set6"],"labelKeys":{"eclipse":"icon_pack_eclipse","aurora":"icon_pack_aurora","set3":"icon_pack_set3","set4":"icon_pack_set4","set6":"icon_pack_set6"}},{"type":"text","literal":"🎨  🧭  🔋  💬  ⏱️"},{"type":"seekbar","titleKey":"size_title","valueKey":"size_value"},{"type":"seekbar","titleKey":"icon_size_title","valueKey":"icon_size_value"},{"type":"label","titleKey":"theme_title"},{"type":"text","literal":"Aurora · 68%"},{"type":"chips","ids":["aurora","neon","fiel","violeta","sol","fuego","oceano","lima","rosa","hielo","material"],"literals":{"aurora":"Aurora","neon":"Neón","fiel":"Fiel Apple","violeta":"Violeta","sol":"Sol","fuego":"Fuego","oceano":"Océano","lima":"Lima","rosa":"Rosa","hielo":"Hielo","material":"Material"}},{"type":"button","titleKey":"btn_random_theme"},{"type":"button","titleKey":"btn_create_theme"},{"type":"toggle","titleKey":"pct_name","descKey":"pct_desc"},{"type":"toggle","titleKey":"arc_grad_name","descKey":"arc_grad_desc"},{"type":"label","titleKey":"dots_mode_label"},{"type":"body","descKey":"dots_mode_desc"},{"type":"seekbar","titleKey":"pct_size_title","valueKey":"pct_size_value"},{"type":"seekbar","titleKey":"pct_pos_title","valueKey":"pct_pos_value"},{"type":"seekbar","titleKey":"pct_x_title","valueKey":"pct_x_value"},{"type":"chips","ids":["0","1","2"],"labelKeys":{"0":"dots_mode_classic","1":"dots_mode_level","2":"dots_mode_pct"}},{"type":"toggle","titleKey":"pct_top_name","descKey":"pct_top_desc"},{"type":"button","titleKey":"ambient_name","descKey":"ambient_menu_hint"},{"type":"toggle","titleKey":"haptics_name","descKey":"haptics_desc"},{"type":"toggle","titleKey":"ui_material_name","descKey":"ui_material_desc"},{"type":"toggle","titleKey":"auto_theme_name","descKey":"auto_theme_desc"},{"type":"button","titleKey":"auto_t0"},{"type":"button","titleKey":"auto_t1"},{"type":"button","titleKey":"auto_t2"},{"type":"button","titleKey":"auto_t3"},{"type":"toggle","titleKey":"occasion_name","descKey":"occasion_desc"},{"type":"text","literal":"22 dic · Navidad"},{"type":"button","titleKey":"occasion_add"}]},{"id":"animations","titleKey":"sec_animations","icon":"animations","rows":[{"type":"toggle","titleKey":"anim_enabled_name","descKey":"anim_enabled_desc"},{"type":"toggle","titleKey":"charge_anim_name","descKey":"charge_anim_desc"},{"type":"label","titleKey":"anim_style_label"},{"type":"chips","ids":["unfold","soft","circle","spring","spin","slide","wave","pop","eclipse","flow","drops"],"labelKeys":{"soft":"anim_name_soft","circle":"anim_name_circle","spring":"anim_name_spring","spin":"anim_name_spin","slide":"anim_name_slide","wave":"anim_name_wave","pop":"anim_name_pop","eclipse":"anim_name_eclipse","flow":"anim_name_flow","drops":"anim_name_drops"},"literals":{"unfold":"Folding"}},{"type":"label","titleKey":"hide_anim_label"},{"type":"chips","ids":["folding","folding2","fade"],"labelKeys":{"fade":"hide_anim_fade"},"literals":{"folding":"Folding","folding2":"Folding 2"}},{"type":"label","titleKey":"speed_label"},{"type":"chips","ids":["fast","normal","slow","superSlow"],"labelKeys":{"fast":"speed_fast","normal":"speed_normal","slow":"speed_slow","superSlow":"speed_super_slow"}},{"type":"button","titleKey":"btn_preview_anim"}]},{"id":"scenes","titleKey":"sec_scenes","icon":"appearance","rows":[{"type":"body","descKey":"scenes_desc"},{"type":"hint","hintKey":"scene_name_hint"},{"type":"button","titleKey":"scene_save"},{"type":"body","descKey":"scene_none"},{"type":"scenerow","literal":"Mi escena","sched":"⏰ 22:00 – 08:00"},{"type":"button","titleKey":"scene_apply"}]},{"id":"bell","titleKey":"cat_messages","icon":"bell","rows":[{"type":"toggle","titleKey":"msg_preview_name","descKey":"msg_preview_desc"},{"type":"label","titleKey":"msg_autoclose_label"},{"type":"body","descKey":"msg_autoclose_desc"},{"type":"chips","ids":["10","30","60","-1"],"labelKeys":{"-1":"msg_autoclose_never"},"literals":{"10":"10 s","30":"30 s","60":"60 s"}},{"type":"toggle","titleKey":"msg_badge_name","descKey":"msg_badge_desc"}]},{"id":"behavior","titleKey":"section_behavior","icon":"behavior","rows":[{"type":"body","descKey":"auto_hide_desc"},{"type":"toggle","titleKey":"show_ring_name","descKey":"show_ring_desc"},{"type":"toggle","titleKey":"gestures_name","descKey":"gestures_desc"},{"type":"toggle","titleKey":"gest2_name","descKey":"gest2_desc"},{"type":"toggle","titleKey":"privacy_name","descKey":"privacy_desc"},{"type":"label","titleKey":"qa_section"},{"type":"body","descKey":"qa_section_desc"},{"type":"chips","ids":["timer","compass","torch","weather","app","dnd","camera"],"labelKeys":{"timer":"qa_timer","compass":"qa_compass","torch":"qa_torch","weather":"qa_weather","app":"qa_app","dnd":"qa_dnd","camera":"qa_camera"}},{"type":"text","titleKey":"qa_app","valueKey":"qa_app_none"},{"type":"button","titleKey":"qa_app_choose"},{"type":"seekbar","titleKey":"torch_level_name","valueKey":"torch_level_auto"},{"type":"toggle","titleKey":"auto_hide","descKey":"picker_hint"},{"type":"toggle","titleKey":"ultra_saver_name","descKey":"ultra_saver_desc"},{"type":"text","valueKey":"picker_count"},{"type":"button","titleKey":"btn_pick_apps"},{"type":"toggle","titleKey":"auto_start","descKey":"auto_start_desc"},{"type":"toggle","titleKey":"dnd_name","descKey":"dnd_desc"},{"type":"text","valueKey":"dnd_range"},{"type":"button","titleKey":"dnd_start_btn"},{"type":"button","titleKey":"dnd_end_btn"}]},{"id":"glance","titleKey":"section_glance","icon":"glance","rows":[{"type":"body","descKey":"glance_intro"},{"type":"toggle","titleKey":"glance_clock_name","descKey":"glance_clock_desc"},{"type":"label","titleKey":"glance_every_label"},{"type":"chips","ids":["15","30","60","120"],"labelKeys":{"60":"interval_1h","120":"interval_2h"},"literals":{"15":"15 min","30":"30 min"}},{"type":"toggle","titleKey":"weather_name","descKey":"weather_desc"},{"type":"toggle","titleKey":"glance_bt_name","descKey":"glance_bt_desc"},{"type":"toggle","titleKey":"glance_steps_name","descKey":"glance_steps_desc"},{"type":"label","titleKey":"steps_goal_label"},{"type":"chips","ids":["6000","8000","10000","15000","20000"],"numberFormat":true},{"type":"toggle","titleKey":"glance_storage_name","descKey":"glance_storage_desc"}]},{"id":"privacy","titleKey":"section_permissions","icon":"privacy","rows":[{"type":"body","descKey":"onboarding_hint"},{"type":"permRow","titleKey":"perm_overlay","descKey":"perm_overlay_desc","state":"ok"},{"type":"permRow","titleKey":"perm_notif","descKey":"perm_notif_desc","state":"ok"},{"type":"permRow","titleKey":"perm_phone","descKey":"perm_phone_desc","state":"ok"},{"type":"permRow","titleKey":"perm_listener","descKey":"perm_listener_desc","state":"ok"},{"type":"permRow","titleKey":"accessibility_label","descKey":"accessibility_desc","actionLabelKey":"btn_open_settings","grantedTextKey":"state_enabled","missingTextKey":"access_disabled_text","state":"ok"},{"type":"permRow","titleKey":"camera_name","descKey":"camera_desc","state":"ok"},{"type":"body","descKey":"miui_hint"},{"type":"button","titleKey":"kill_name","act":"kill","descKey":"kill_desc"}]},{"id":"position","titleKey":"section_position_control","icon":"position","rows":[{"type":"button","titleKey":"btn_reubicar"},{"type":"divider","titleKey":"section_ring"},{"type":"button","titleKey":"btn_start_ring"},{"type":"button","titleKey":"btn_stop_ring"},{"type":"text","literal":"Ring: activo"}]},{"id":"info","titleKey":"section_info","icon":"info","rows":[{"type":"body","descKey":"app_name"},{"type":"label","titleKey":"lang_label"},{"type":"chips","ids":["system","es","en"],"labelKeys":{"system":"lang_system","es":"lang_spanish","en":"lang_english"}},{"type":"body","descKey":"lang_hint"},{"type":"button","titleKey":"about_title"},{"type":"button","titleKey":"whats_new_btn","act":"whatsnew"},{"type":"button","titleKey":"info_report_btn"},{"type":"button","titleKey":"info_guide_btn"}]},{"id":"timer","titleKey":"sec_timer_compass","icon":"timer","rows":[{"type":"body","descKey":"timer_add_hint"},{"type":"label","titleKey":"timer_label"},{"type":"body","descKey":"timer_desc"},{"type":"chips","ids":["1","5","10","15"],"literals":{"1":"1 min","5":"5 min","10":"10 min","15":"15 min"}},{"type":"button","titleKey":"countdown_start_btn"},{"type":"label","titleKey":"compass_duration_label"},{"type":"body","descKey":"compass_duration_desc"},{"type":"chips","ids":["6","8","10","15"],"literals":{"6":"6 s","8":"8 s","10":"10 s","15":"15 s"}}]},{"id":"charging","titleKey":"cat_statusbar","icon":"charging","rows":[{"type":"body","descKey":"sb_disclaimer"},{"type":"statusline"},{"type":"toggle","titleKey":"sb_hide_icons","descKey":"sb_hide_icons_desc","def":false},{"type":"toggle","titleKey":"sb_hide_clock","descKey":"sb_hide_clock_desc","def":false},{"type":"button","titleKey":"sb_apply_btn"},{"type":"button","titleKey":"sb_restore_btn"},{"type":"label","titleKey":"sb_guide_title"},{"type":"body","descKey":"sb_guide"},{"type":"body","descKey":"sb_reboot"}]}];      // [{id,titleKey,icon,rows:[...]}]
+const CATEGORIES = [{"titleKey":"cat_appearance","subKey":"cat_appearance_sub","icon":"appearance","sections":["appearance","scenes"]},{"titleKey":"sec_animations","subKey":"cat_animations_sub","icon":"animations","sections":["animations"]},{"titleKey":"cat_messages","subKey":"cat_messages_sub","icon":"bell","sections":["bell"]},{"titleKey":"cat_glance","subKey":"cat_glance_sub","icon":"glance","sections":["glance","timer"]},{"titleKey":"cat_ring","subKey":"cat_ring_sub","icon":"position","sections":["behavior","position"]},{"titleKey":"section_permissions","subKey":"cat_permissions_sub","icon":"privacy","sections":["privacy"]},{"titleKey":"section_info","subKey":"cat_info_sub","icon":"info","sections":["info"]},{"titleKey":"cat_statusbar","subKey":"cat_statusbar_sub","icon":"charging","sections":["charging"]}];  // [{titleKey,subKey,icon,sections:[ids]}]
+
+/* ================= idioma ================= */
+const qs = new URLSearchParams(location.search);
+let LANG = qs.get('lang') === 'en' ? 'en' : 'es';
+const t = (k) => (LANG === 'en' ? (STR_EN[k] ?? STR_ES[k] ?? k) : (STR_ES[k] ?? k));
+const unesc = (s) => String(s).replace(/\\n/g, '\n').replace(/\\'/g, "'").replace(/\\"/g, '"');
+const tHtml = (k) => unesc(t(k)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+const tPlain = (k) => unesc(t(k));
+/* como tPlain pero con valor por defecto si la clave no existe */
+const tDef = (k, d) => { const v = (LANG === 'en' ? STR_EN[k] : STR_ES[k]) ?? STR_ES[k]; return v === undefined ? d : v; };
+
+/* estado de los interruptores/chips (simulado, coherente con la app) */
+const STATE = {
+  toggles: {},        // key -> bool
+  chipOne: {},        // grupo -> índice seleccionado (selección única)
+  chipMulti: {},      // grupo -> Set(ids) (máx 4, p. ej. acciones rápidas)
+  torchLevel: 45
+};
+const MULTI_GROUPS = (ids) => ids.includes('timer') && ids.includes('camera');
+function tog(key, def){ if(STATE.toggles[key] === undefined) STATE.toggles[key] = !!def; return STATE.toggles[key]; }
+function chipGroup(r){ return r.titleKey || ('g_' + (r.ids||[]).join('_')); }
+
+/* formatea strings con marcadores Android (%1$d, %1$.1f, %1$s…) */
+function fmt(str, vals){
+  const n = vals || [];
+  let s = String(str);
+  s = s.replace(/%1\$\.1f/g, () => Number(n[0] ?? 54).toFixed(1));
+  s = s.replace(/%2\$\.1f/g, () => Number(n[1] ?? 0).toFixed(1));
+  s = s.replace(/%1\$d/g,    () => String(n[0] ?? 4));
+  s = s.replace(/%2\$d/g,    () => String(n[1] ?? 45));
+  s = s.replace(/%1\$s/g,    () => String(n[0] ?? '22:00'));
+  s = s.replace(/%2\$s/g,    () => String(n[1] ?? '08:00'));
+  return s;
+}
+/* valores por defecto de cada slider (dp/% según el ajuste) */
+const SEEK_DEF = {
+  size_title:[54,100], icon_size_title:[100,200], pct_size_title:[40,100],
+  pct_pos_title:[50,100], pct_x_title:[50,100], torch_level_name:[45,45]
+};
+
+/* ================= router ================= */
+function route(){
+  const h = (location.hash || '#hub').slice(1);
+  if (h.startsWith('s:')) return {view:'sec', id:h.slice(2)};
+  if (h === 'kill') return {view:'kill'};
+  if (h === 'feat') return {view:'feat'};
+  return {view:'hub'};
+}
+function go(hash){ location.hash = hash; }
+window.addEventListener('hashchange', render);
+
+/* ================= utilidades ================= */
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1600); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ================= anillo aproximado (preview + demos) ================= */
+function ringSVG(opts={}){
+  const pct = opts.pct ?? 86, color = opts.color || 'rgb(80,220,130)';
+  const R = 42, C = 50, SW = 6.7;                    // grosor =6,7 % del diámetro
+  const a0 = -210.8, sweep = 241.6;
+  const rad = d => (d-90) * Math.PI/180;             // CSS:0=norte
+  const pt = (a,r) => [C + r*Math.cos(rad(a)), C + r*Math.sin(rad(a))];
+  const [sx,sy] = pt(a0, R), [ex,ey] = pt(a0+sweep, R);
+  const big = sweep > 180 ? 1 : 0;
+  const arc = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${R} ${R} 0 ${big} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  const prog = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${R} ${R} 0 ${big} 1 ${
+     (C + R*Math.cos(rad(a0+sweep*pct/100))).toFixed(2)} ${(C + R*Math.sin(rad(a0+sweep*pct/100))).toFixed(2)}`;
+  let dots = '';
+  for(let i=0;i<4;i++){ const [x,y]=pt(60+20*i, R); dots += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="4.375" fill="#fff" opacity="${i<3?1:.55}"/>`; }
+  return `<svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="42" fill="none" stroke="#1C2530" stroke-width="6.7"
+      stroke-dasharray="${(2*Math.PI*R*sweep/360).toFixed(1)} 999" transform="rotate(59.2 50 50)"/>
+    <path d="${arc}" fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round" opacity=".45"/>
+    <path d="${prog}" fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round"/>
+    ${dots}
+    <g stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" transform="translate(50,50)">
+      <path d="M -9 -3 A 9 9 0 0 1 9 -3"/><path d="M -5 1 A 5 5 0 0 1 5 1"/><circle cx="0" cy="5.5" r="1.6" fill="#fff" stroke="none"/>
+    </g>
+  </svg>`;
+}
+
+/* ================= render ================= */
+function chip(label, sel, onclick){
+  return `<button class="chip ${sel?'sel':''}" data-act="${onclick||''}">${esc(label)}</button>`;
+}
+function toggleRow(titleKey, descKey, def){
+  const on = tog(titleKey, def);
+  return `<div class="row" data-toggle="${titleKey}">
+    <div class="rt"><div class="rt-title">${esc(tPlain(titleKey))}</div>
+    <div class="rt-desc">${esc(tPlain(descKey))}</div></div>
+    <div class="sw ${on?'on':''}"></div></div>`;
+}
+function renderRows(rows){
+  return rows.map(r=>{
+    switch(r.type){
+      case 'label':   return `<div class="label">${esc(tPlain(r.titleKey))}</div>`;
+      case 'body':    return `<div class="body">${esc(tPlain(r.descKey))}</div>`;
+      case 'hint':    return `<div class="hintbox">${esc(tPlain(r.hintKey))}</div>`;
+      case 'divider': return `<div class="divider"></div>${r.titleKey?`<div class="label">${esc(tPlain(r.titleKey))}</div>`:''}`;
+      case 'toggle':  return toggleRow(r.titleKey, r.descKey, r.def);
+      case 'button': {
+        const keys = r.titleKeys || [r.titleKey];
+        const label = esc(tPlain(keys[keys.length-1]));
+        const act = r.act === 'kill' ? 'kill' : (r.act || ('btn:' + (r.titleKey||'')));
+        const desc = r.descKey ? `<div class="body">${esc(tPlain(r.descKey))}</div>` : '';
+        return `<button class="btn" data-act="${act}">${label}</button>` + desc;
+      }
+      case 'chips': {
+        const ids = r.ids||[]; const g = chipGroup(r);
+        const multi = MULTI_GROUPS(ids);
+        if (STATE.chipMulti[g] === undefined && multi) STATE.chipMulti[g] = new Set(['timer','compass','torch','weather']);
+        if (STATE.chipOne[g] === undefined) STATE.chipOne[g] = ids.indexOf('aurora') >= 0 ? ids.indexOf('aurora') : 0;
+        const labels = ids.map(id=>{
+          if (r.numberFormat) return Number(id).toLocaleString(LANG==='es'?'es-ES':'en-US');
+          if (r.literals && r.literals[id] !== undefined) return r.literals[id];
+          if (r.labelKeys && r.labelKeys[id]) return tPlain(r.labelKeys[id]);
+          return id;
+        });
+        const html = ids.map((id,i)=>{
+          const on = multi ? STATE.chipMulti[g].has(id) : STATE.chipOne[g] === i;
+          return chip(labels[i], on, `chip:${g}|${multi?'m':'1'}|${id}|${i}`);
+        }).join('');
+        return `<div class="chips">${html}</div>`;
+      }
+      case 'seekbar': {
+        const def = SEEK_DEF[r.titleKey] || [50,100];
+        const v = r.titleKey === 'torch_level_name' ? STATE.torchLevel : def[0];
+        const max = def[1];
+        const lbl = fmt(tPlain(r.valueKey || ''), [v, max]);
+        return `<div class="seek"><div class="sv">${esc(lbl)}</div>
+          <input type="range" min="0" max="${max}" value="${v}" data-seek="${r.titleKey}" data-label="${r.valueKey||''}"></div>`;
+      }
+      case 'permRow': {
+        const ok = r.state === 'ok';
+        const txt = ok ? tPlain(r.grantedTextKey || 'state_enabled')
+                       : tPlain(r.actionLabelKey || 'btn_open_settings');
+        return `<div class="perm"><div class="pt"><div class="rt-title">${esc(tPlain(r.titleKey))}</div>
+          <div class="rt-desc">${esc(tPlain(r.descKey))}</div></div>
+          <div class="pill ${ok?'ok':'warn'}" data-act="perm">${esc(txt)}</div></div>`;
+      }
+      case 'statusline': {
+        return `<div class="statusline"><div class="st-ok">✓ ${esc(tPlain('sb_state_ready'))}</div>
+          <button class="pill ok" data-act="recheck">${esc(tPlain('sb_recheck_btn'))}</button></div>`;
+      }
+      case 'scenerow': {
+        return `<div class="scenerow"><div class="rt"><div class="rt-title">${esc(r.literal||'')}</div>
+          <div class="rt-desc">${esc(r.sched||'')}</div></div><span class="x" data-act="delscene">✕</span></div>`;
+      }
+      case 'text': {
+        if (r.titleKey && r.valueKey)
+          return `<div class="vrow"><span>${esc(tPlain(r.titleKey))}</span>
+            <span class="vv">${esc(fmt(tPlain(r.valueKey)))}</span></div>`;
+        if (r.valueKey) return `<div class="body">${esc(fmt(tPlain(r.valueKey)))}</div>`;
+        if (r.hintKey)  return `<div class="hintbox">${esc(tPlain(r.hintKey))}</div>`;
+        return `<div class="body">${esc(r.literal||'')}</div>`;
+      }
+      default: return '';
+    }
+  }).join('');
+}
+function sectionView(sec){
+  const rows = renderRows(sec.rows||[]);
+  return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain(sec.titleKey))}</span></div>
+    <div class="sec"><div class="card">${rows}</div></div>`;
+}
+function hubView(){
+  const cats = CATEGORIES.map((c,i)=>`
+    <div class="cat" data-go="#s:${c.sections[0]}">
+      <div class="cicon">${iconFor(c.icon)}</div>
+      <div class="ctxt"><div class="ctitle">${esc(tPlain(c.titleKey))}</div>
+        <div class="csub">${esc(tPlain(c.subKey))}</div></div>
+      <div class="chev">›</div>
+    </div>`).join('');
+  const pv = ['normal','charging','low','music','skip','compass','actions'];
+  const pvKeys = {normal:'sim_normal', charging:'sim_charging', low:'sim_low', music:'chip_media',
+                  skip:'chip_skip', compass:'chip_compass', actions:'chip_actions'};
+  const pvLabels = {}; pv.forEach(k => pvLabels[k] = tDef(pvKeys[k], k));
+  return `
+  <img class="banner" src="../Version Banners/Golden hour over the hills.png" alt="">
+  <div class="hdr"><div class="app">${esc(tPlain('app_name'))}</div>
+    <div class="ver">v0.4.0 · ${esc(tPlain('version_codename'))}</div>
+    <div class="tag">${esc(tPlain('app_tagline'))}</div></div>
+  <div class="gline"></div>
+  <div class="search">🔍 <span>${esc(tPlain('search_hint'))}</span></div>
+  <div class="preview">
+    <div class="pt"><span>${esc(tDef('preview_title','👁 Vista previa en vivo'))}</span>
+      <span>${esc(fmt(tDef('preview_status_normal','Tema: %1$s · %2$d%%'), ['Aurora', 68]))}</span></div>
+    <div style="display:flex;justify-content:center;padding:8px 0 2px">
+      <div class="mring" style="width:104px;height:104px">${ringSVG({pct:68})}</div></div>
+    <div class="pchips">${pv.map(k=>`<span class="pchip ${k==='normal'?'on':''}">${esc(pvLabels[k])}</span>`).join('')}</div>
+    <div class="pbtns"><button data-act="replay">▶ ${esc(tDef('preview_replay_anim','Reproducir animación'))}</button>
+      <button data-act="demo">✨ ${esc(tDef('preview_demo','Demo completa'))}</button></div>
+    <div class="pcap">${esc(tDef('preview_note',''))}</div>
+  </div>
+  <div class="hub">${cats}
+    <img class="emj" src="../app/src/main/res/drawable-nodpi/emj_apps_footer.png" alt="EMJ Apps"></div>`;
+}
+function iconFor(name){
+  const m = {appearance:'🎨',animations:'✨',bell:'🔔',glance:'👁',position:'📍',privacy:'🛡️',info:'ℹ️',
+    charging:'🔋',messages:'💬',timer:'⏱️',statusbar:'📶'};
+  return m[name] || '•';
+}
+
+/* ---------------- guía anti-kill ---------------- */
+function killView(){
+  const fam = 'kill_fam_' + (qs.get('fam') || 'stock');
+  const steps = [
+    ['kill_p1_t','kill_p1_d'], ['kill_p2_t','kill_p2_d'], ['kill_p3_t','kill_p3_d']
+  ];
+  const which = qs.get('fam') === 'xiaomi' ? [['kill_x1_t','kill_x1_d',1],['kill_x2_t','kill_x2_d',1],['kill_x3_t','kill_x3_d',0]]
+    : qs.get('fam') === 'samsung' ? [['kill_s1_t','kill_s1_d',1],['kill_s2_t','kill_s2_d',0],['kill_s3_t','kill_s3_d',0]]
+    : qs.get('fam') === 'huawei' ? [['kill_h1_t','kill_h1_d',1],['kill_h2_t','kill_h2_d',1],['kill_h3_t','kill_h3_d',0]]
+    : qs.get('fam') === 'coloros' ? [['kill_c1_t','kill_c1_d',1],['kill_c2_t','kill_c2_d',1],['kill_c3_t','kill_c3_d',0]]
+    : qs.get('fam') === 'vivo' ? [['kill_v1_t','kill_v1_d',1],['kill_v2_t','kill_v2_d',1],['kill_v3_t','kill_v3_d',0]]
+    : steps.map(s=>[s[0],s[1], s[0]==='kill_p2_t'?1:0]);
+  const dev = qs.get('dev') || 'Google Pixel 7 Pro';
+  return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain('kill_name'))}</span></div>
+   <div class="sec kill">
+    <div class="dev">${esc(tPlain('kill_device').replace('%1$s',dev).replace('%2$s',tPlain(fam)))}</div>
+    <div class="intro">${esc(tPlain('kill_intro'))}</div>
+    <div class="card">
+    ${which.map((s,i)=>`<div class="step"><div class="st">${esc(tPlain(s[0]))}</div>
+      <div class="sd">${esc(tPlain(s[1]))}</div>
+      <div class="acts">${s[2]?`<button class="ab" data-act="killopen">${esc(tPlain('kill_open'))}</button>`:''}
+      <label class="chk" data-chk="${i}"><span class="box">✓</span>${esc(tPlain('kill_done'))}</label></div></div>`).join('')}
+    </div>
+    <div class="knote">${esc(tPlain('kill_note'))}</div>
+   </div>`;
+}
+
+/* ---------------- vitrina de funciones nuevas ---------------- */
+function wnGroups(){
+  const body = tPlain('whats_new_body');
+  return body.split(/\n\n+/).slice(1).map(g=>{
+    const lines = g.split(/\n/);
+    return {group: lines[0], items: lines.slice(1).map(l=>l.replace(/^•\s*/,''))};
+  });
+}
+function featCard(icon, title, desc, demo, tag){
+  return `<div class="fcard"><div class="fh"><div class="fi">${icon}</div><div class="ft">${esc(title)}</div></div>
+    <div class="fd">${esc(desc)}</div><div class="demo">${demo}</div>
+    <div class="tagline">${esc(tag||'')}</div></div>`;
+}
+function featView(){
+  const g = wnGroups();
+  const txt = (gi,bi) => (g[gi] && g[gi].items[bi]) || '';
+  const cards = [];
+  //0 · barra de estado (Shizuku)
+  cards.push(featCard('📶', txt(0,0), txt(0,1),
+    `<div class="sbar hideR hideL" id="sbdemo">
+       <div class="left"><span class="ic clk">12:36</span><span class="ic">◉</span><span class="ic">◉</span></div>
+       <div class="right"><span class="ic">📶</span><span class="ic">🛜</span><span class="ic">🔋</span></div></div>
+     <div style="text-align:center;margin-top:8px"><button class="chip sel" data-act="sbtoggle">Ocultar / mostrar</button></div>`,
+    'shizuku · mDisabled1 0x0 ⇄ 0x900000'));
+  //1 · gestos
+  cards.push(featCard('👆', txt(1,0), txt(1,1),
+    `<div class="gest">
+       <div class="g"><span class="gi">👆👆</span><span>Doble toque → linterna</span></div>
+       <div class="g"><span class="gi">↕️</span><span>Deslizar ↑↓ → volumen</span></div>
+       <div class="g"><span class="gi">↔️</span><span>Deslizar ←→ → pista</span></div></div>`,
+    'RingView · umbrales18 dp /28 %'));
+  //2 · acciones rápidas
+  cards.push(featCard('⚡', txt(1,2), txt(1,3),
+    `<div class="mring">${ringSVG({pct:86})}</div>
+     <div class="pchips">${['⏱️','🧭','💡','☀️'].map(e=>`<span class="pchip on">${e}</span>`).join('')}</div>`,
+    'máx4 · cascada de burbujas'));
+  //3 · llamadas
+  cards.push(featCard('📞', txt(2,0), '',
+    `<div class="pillmock"><div class="mring" style="width:64px;height:64px">${ringSVG({pct:86})}</div>
+      <div class="callpill"><span class="dot"></span>📞 Ana García</div></div>`,
+    'TelephonyCallback · EXTRA_TITLE'));
+  //4 · brillo + aviso de accesos
+  cards.push(featCard('🔦', txt(2,1), '',
+    `<div class="slidermock"><div class="sv2">Nivel 45 de 45</div><div class="sl"><i></i></div></div>`,
+    'FLASH_INFO_STRENGTH_MAXIMUM_LEVEL'));
+  //5 · anti burn-in
+  cards.push(featCard('🛡️', txt(2,2), '',
+    `<div class="mring burn">${ringSVG({pct:86})}</div>`,
+    '±5 px cada15 min · burnOffsets'));
+  //6 · colores + OTP
+  cards.push(featCard('🎨', txt(2,3), '',
+    `<div class="mring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none"
+        stroke="#1C2530" stroke-width="6.7" stroke-dasharray="177 999"/>
+      <circle class="pulsecol" cx="50" cy="50" r="42" fill="none" stroke="rgb(80,220,130)"
+        stroke-width="6.7" stroke-linecap="round" stroke-dasharray="110 999"
+        transform="rotate(-120 50 50)"/></svg></div>
+     <div class="otpcard"><div class="ot">Banco</div><div class="ob">Tu código es 123456</div>
+       <div class="otprow"><button>Leído</button><button class="hot" data-act="otp">Código</button><button>Silenciar</button></div></div>`,
+    'dominantColor + regex (?<!\\d)(\\d{4,8})(?!\\d)'));
+  //7 · guía anti-kill
+  cards.push(featCard('🚀', txt(3,0), '',
+    `<button class="chip sel" data-go="#kill">Abrir guía anti-kill ›</button>
+     <div style="font-size:11px;color:var(--txt2);text-align:center">Xiaomi · Samsung · Huawei · ColorOS · Vivo · stock</div>`,
+    'AntiKillActivity'));
+  //8 · termómetro
+  cards.push(featCard('🌡️', txt(3,1), '',
+    `<div class="tempmock"><div class="tv">45 °C</div><div class="tl">aviso ≥40 °C · ahorro ≥42 °C</div></div>`,
+    'EXTRA_TEMPERATURE · kind=temp'));
+  //9 · novedades / menú
+  cards.push(featCard('🗂️', txt(2,4), '',
+    `<div style="font-size:12px;color:var(--txt2);text-align:center;line-height:1.7">7 secciones en el menú ·
+      demo por fases · logo EMJ<br><button class="chip" data-go="#hub" style="margin-top:8px">Ver el menú ›</button></div>`,
+    'F114 · F116b'));
+  return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain('whats_new_btn'))}</span></div>
+    <div class="sec feat"><h1>${esc(tPlain('whats_new_title').replace('%1$s','0.4.0'))}</h1>
+    <div class="sub">${esc(tPlain('version_codename'))} — ${esc(tPlain('cat_statusbar_sub'))}…</div>
+    ${cards.join('')}</div>`;
+}
+
+/* ---------------- diálogo "Novedades" (idéntico al de la app) ---------------- */
+function openWhatsNew(){
+  const body = tPlain('whats_new_body');
+  const parts = body.split(/\n\n+/);
+  let html = esc(parts[0]) + '<br><br>';
+  for (const g of parts.slice(1)){
+    const lines = g.split(/\n/);
+    html += `<span class="grp2">${esc(lines[0])}</span><br>` +
+            lines.slice(1).map(l=>esc(l)).join('<br>') + '<br><br>';
+  }
+  document.getElementById('wndTitle').textContent =
+    (LANG==='en' ? "What's new · v0.4.0" : "Novedades · v0.4.0");
+  document.getElementById('wndBody').innerHTML = html;
+  document.getElementById('wnd').hidden = false;
+}
+document.getElementById('wndOk').onclick = () => { document.getElementById('wnd').hidden = true; };
+document.getElementById('wnd').addEventListener('click', e=>{
+  if (e.target.id === 'wnd') document.getElementById('wnd').hidden = true;
+});
+
+/* ---------------- render principal ---------------- */
+function render(){
+  const r = route();
+  const el = document.getElementById('screen');
+  let html = '';
+  if (r.view === 'hub') html = hubView();
+  else if (r.view === 'kill') html = killView();
+  else if (r.view === 'feat') html = featView();
+  else {
+    const sec = SECTIONS.find(s=>s.id===r.id) || SECTIONS[0];
+    html = sectionView(sec);
+  }
+  el.innerHTML = html;
+  el.scrollTop = 0;
+  window.scrollTo(0,0);
+}
+document.addEventListener('click', (e)=>{
+  const go_ = e.target.closest('[data-go]');
+  if (go_){ go(go_.dataset.go); return; }
+  const tg = e.target.closest('[data-toggle]');
+  if (tg){ const k = tg.dataset.toggle; STATE.toggles[k] = !tog(k,false);
+           tg.querySelector('.sw').classList.toggle('on'); return; }
+  const ck = e.target.closest('[data-chk]');
+  if (ck){ ck.classList.toggle('on'); return; }
+  const act = e.target.closest('[data-act]');
+  if (act){
+    const a = act.dataset.act;
+    if (a === 'otp'){ toast(LANG==='en'?'Code copied':'Código copiado'); return; }
+    if (a === 'sbtoggle'){ document.getElementById('sbdemo')?.classList.toggle('hideR');
+                           document.getElementById('sbdemo')?.classList.toggle('hideL'); return; }
+    if (a === 'replay' || a === 'demo'){ toast('▶ '+(LANG==='en'?'animation':'animación')); return; }
+    if (a === 'killopen'){ toast('⚙ '+(LANG==='en'?'opening settings…':'abriendo ajustes…')); return; }
+    if (a === 'kill'){ go('#kill'); return; }
+    if (a === 'whatsnew'){ openWhatsNew(); return; }
+    if (a === 'recheck'){ toast('✓ '+(LANG==='en'?'Shizuku ready':'Shizuku lista y autorizada')); return; }
+    if (a === 'perm'){ toast('✓ '+(LANG==='en'?'granted':'concedido')); return; }
+    if (a === 'delscene'){ act.closest('.scenerow')?.remove(); return; }
+    if (a && a.startsWith('btn:')){
+      const k = a.slice(4);
+      toast('⚙ ' + (tPlain(k) || '').slice(0,40)); return;
+    }
+    if (a && a.startsWith('chip:')){
+      const [,g,mode,id,idxRaw] = a.split('|');
+      const idx = +idxRaw;
+      if (mode === 'm'){
+        const set = STATE.chipMulti[g] || (STATE.chipMulti[g] = new Set());
+        if (set.has(id)) set.delete(id);
+        else { if (set.size >= 4) set.delete(set.values().next().value); set.add(id); }
+      } else {
+        STATE.chipOne[g] = idx;
+      }
+      render();   // re-dibuja manteniendo el estado
+      return;
+    }
+    return;
+  }
+  const seek = e.target.closest('.seek input');
+  if (seek){
+    const key = seek.dataset.seek, v = +seek.value;
+    if (key === 'torch_level_name') STATE.torchLevel = v;
+    seek.previousElementSibling.textContent =
+      fmt(tPlain(seek.dataset.label || ''), [v, +seek.max]);
+  }
+});
+
+/* ---------------- ayuda / atajos ---------------- */
+function buildHelper(){
+  const h = document.getElementById('helper');
+  const secs = SECTIONS.map(s=>`<button data-go="#s:${s.id}">${esc(tPlain(s.titleKey))}</button>`).join('');
+  h.innerHTML = `<button data-go="#hub">🏠 Hub</button>
+    <button data-go="#feat">✨ ${esc(tPlain('whats_new_btn'))}</button>
+    <button data-go="#kill">🚀 ${esc(tPlain('kill_name'))}</button>
+    <span class="grp">SECCIONES</span>${secs}
+    <button id="btnLang">${LANG==='en'?'ES':'EN'}</button>
+    <button id="btnClean">👁</button>`;
+  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  document.getElementById('btnLang').onclick = ()=>{
+    LANG = LANG==='es' ? 'en' : 'es';
+    const u = new URL(location.href); u.searchParams.set('lang', LANG); history.replaceState(null,'',u);
+    render(); buildHelper();
+  };
+  document.getElementById('btnClean').onclick = ()=>document.body.classList.toggle('clean');
+}
+document.addEventListener('keydown', e=>{
+  if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean');
+  if (e.key === 'ArrowLeft') go('#hub');
+});
+if (qs.get('clean') === '1') document.body.classList.add('clean');
+
+buildHelper();
+render();
+</script>
+</body>
+</html>

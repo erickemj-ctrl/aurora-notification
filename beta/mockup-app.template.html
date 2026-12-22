@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Ring — Mockup de la app · v0.4.0</title>
+<!--
+  MOCKUP DE LA APP (para GRABAR CLIPS) — Aurora Ring v0.4.0 "Golden hour over the hills"
+  ------------------------------------------------------------------------------
+  Fidelidad: colores, tamaños y textos tomados del código real (MainActivity.kt,
+  RingTheme.kt, aurora_ui_colors.xml, strings.xml). Los textos ES/EN se inyectan
+  LITERALES desde strings.xml (459 claves por idioma).
+
+  RUTAS (en la barra de direcciones):
+    #hub              portada (menú principal)            [por defecto]
+    #s:<id>           sección (appearance|animations|messages|glance|ring|
+                      permissions|position|info|timer|statusbar)
+    #kill             guía anti-kill (actividad)
+    #feat             vitrina de TODAS las funciones nuevas
+    ?lang=en          interfaz en inglés (por defecto español)
+    ?clean=1          sin la barra de ayuda (para grabar)
+
+  ATAJOS DE TECLADO: H = mostrar/ocultar ayuda · ← = volver al hub
+  El anillo del "previsualizador en vivo" es una aproximación fiel (arco
+  -210,8°/241,6°/6,7 %,4 puntos, glifo wifi); para clips del ANILLO usa
+  beta/simulador-ring.html (fidelidad100 %).
+-->
+<style>
+:root{
+  --bg:#000000; --card1:#151B25; --card2:#0D1117;
+  --accent:#57E6A6;                /* UiAccent = RingTheme Aurora accent */
+  --txt:#E8EEF2; --txt2:rgba(232,238,242,.7);
+  --sw1:#38BDF8; --sw2:#6AD0FB; --swOff:#2A3441; --swThumb:#8A97A6;
+  --chipOff:#2D3746; --btn:#3A414F; --ok:#34D399; --alert:#F87171;
+  --stroke:rgba(87,230,166,.27);
+  --dp:1;                        /* escala (1 = teléfono real≈393 dp) */
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#111418;font-family:"Roboto","Segoe UI",system-ui,sans-serif;color:var(--txt)}
+body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
+.stage{padding:18px 12px 76px}
+.phone{width:393px;height:812px;max-width:100%;background:var(--bg);border-radius:34px;overflow:hidden;
+  box-shadow:0 0 0 10px #1b1e24,0 0 0 12px #2a2f38,0 24px 60px rgba(0,0,0,.6);position:relative}
+@media (max-width:430px){ .stage{padding:0 0 70px} .phone{border-radius:0;box-shadow:none;width:100%;height:100vh} }
+.screen{height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.screen::-webkit-scrollbar{display:none}
+
+/* ---------- cabecera ---------- */
+.banner{width:100%;height:132px;object-fit:cover;display:block;background:#000}
+.hdr{text-align:center;padding:2px 0}
+.hdr .app{font-size:26px;font-weight:700;color:#fff;padding:2px 0}
+.hdr .ver{font-size:12px;color:var(--accent);padding-bottom:2px}
+.hdr .tag{font-size:11px;color:var(--txt2);letter-spacing:.04em;opacity:.75;padding-bottom:10px}
+.gline{width:200px;height:3px;margin:0 auto;border-radius:3px;
+  background:linear-gradient(90deg,#7C3AED,#38BDF8,#57E6A6);animation:hue 12s linear infinite}
+@keyframes hue{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
+
+/* ---------- búsqueda + preview ---------- */
+.search{margin:14px 14px 0;height:44px;border-radius:22px;background:#12161D;color:#7C8798;
+  display:flex;align-items:center;gap:10px;padding:0 16px;font-size:13.5px}
+.preview{margin:12px 14px 0;background:linear-gradient(180deg,#12161D,#0C1016);border:1px solid #1E2632;
+  border-radius:18px;padding:10px 12px 12px}
+.preview .pt{font-size:11.5px;color:var(--txt2);display:flex;justify-content:space-between}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:center}
+.pchip{font-size:10.5px;padding:4px 9px;border-radius:999px;background:#1B222C;color:#C7D0DC;border:1px solid #2A3441}
+.pchip.on{background:var(--accent);color:#04120C;border-color:transparent;font-weight:700}
+.pbtns{display:flex;gap:8px;margin-top:9px}
+.pbtns button{flex:1;font-size:11px;padding:8px 4px;border-radius:10px;border:0;background:var(--btn);color:#fff;font-weight:700;cursor:pointer}
+.pcap{font-size:10px;color:var(--txt2);opacity:.75;margin-top:8px;text-align:center}
+
+/* ---------- hub ---------- */
+.hub{padding:14px 14px 6px}
+.cat{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--card1),var(--card2));
+  border:1px solid var(--stroke);border-radius:18px;padding:13px 14px;margin-bottom:10px;cursor:pointer;
+  transition:transform .12s ease,filter .12s ease}
+.cat:active{transform:scale(.985);filter:brightness(1.15)}
+.cicon{width:38px;height:38px;border-radius:12px;background:rgba(87,230,166,.14);display:flex;
+  align-items:center;justify-content:center;font-size:19px;flex:0 0 auto}
+.ctxt{flex:1;min-width:0}
+.ctitle{font-size:15px;font-weight:700;color:var(--txt)}
+.csub{font-size:11.5px;color:var(--txt2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:var(--txt2);font-size:18px;opacity:.7}
+.emj{display:block;width:150px;height:100px;object-fit:contain;margin:16px auto 18px;opacity:.95}
+
+/* ---------- secciones ---------- */
+.sec{padding:8px 14px 30px}
+.back{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;cursor:pointer}
+.back span:first-child{color:var(--accent);font-size:22px;line-height:1}
+.back span:last-child{font-size:19px;font-weight:700}
+.sect{display:flex;align-items:center;gap:8px;padding:16px 4px 8px}
+.sect .si{font-size:17px}
+.sect .st{font-size:15px;font-weight:700;color:var(--accent);letter-spacing:.05em}
+.card{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--stroke);
+  border-radius:20px;padding:16px 18px;margin-bottom:4px}
+.label{font-size:13px;font-weight:700;color:var(--txt);margin-top:14px}
+.label:first-child{margin-top:0}
+.body{font-size:12px;color:var(--txt2);line-height:1.45;margin-top:4px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.row .rt{flex:1;min-width:0}
+.rt-title{font-size:14px;font-weight:700;color:var(--txt)}
+.rt-desc{font-size:11px;color:var(--txt2);line-height:1.4;margin-top:3px}
+.sw{width:44px;height:24px;border-radius:12px;background:var(--swOff);position:relative;flex:0 0 auto;
+  transition:background .2s ease;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:var(--swThumb);transition:transform .2s ease,background .2s ease}
+.sw.on{background:linear-gradient(90deg,var(--sw1),var(--sw2))}
+.sw.on::after{transform:translateX(20px);background:#fff}
+.btn{display:block;width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:var(--btn);
+  color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:active{filter:brightness(1.2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{padding:9px 13px;border-radius:10px;border:0;background:var(--chipOff);color:#fff;font-size:11.5px;
+  font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:.02em}
+.chip.sel{background:var(--accent);color:#04120C}
+.perm{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #1B222C}
+.perm:first-of-type{border-top:0}
+.perm .pt{flex:1}
+.pill{font-size:11px;font-weight:700;padding:7px 12px;border-radius:9px;background:#1E2733;color:#C7D0DC;cursor:pointer}
+.pill.ok{background:rgba(52,211,153,.16);color:var(--ok)}
+.pill.warn{background:rgba(248,113,113,.16);color:var(--alert)}
+.seek{margin-top:10px}
+.seek .sv{font-size:11.5px;color:var(--txt2);margin-bottom:6px}
+.seek input[type=range]{width:100%;accent-color:var(--sw1)}
+.divider{height:1px;background:#1B222C;margin:12px 0}
+
+/* ---------- guía anti-kill ---------- */
+.kill h1{font-size:20px;color:var(--accent);margin:6px 0 2px;display:flex;gap:8px;align-items:center}
+.kill .dev{font-size:12.5px;color:var(--accent);opacity:.9;margin-bottom:6px}
+.kill .intro{font-size:12.5px;color:var(--txt2);line-height:1.5;margin-bottom:6px}
+.step{padding:14px 0;border-top:1px solid #1B222C}
+.step .st{font-size:14px;font-weight:700}
+.step .sd{font-size:12px;color:var(--txt2);line-height:1.5;margin-top:4px}
+.step .acts{display:flex;gap:12px;align-items:center;margin-top:8px}
+.step .ab{padding:8px 16px;border:0;border-radius:9px;background:var(--btn);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
+.chk{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--txt2);cursor:pointer;user-select:none}
+.chk .box{width:20px;height:20px;border-radius:5px;border:2px solid #55606F;display:flex;align-items:center;
+  justify-content:center;font-size:13px;color:#04120C;background:transparent;transition:.15s}
+.chk.on .box{background:var(--accent);border-color:var(--accent)}
+.chk.on{color:var(--txt)}
+.knote{font-size:11.5px;color:var(--txt2);opacity:.85;margin-top:16px;line-height:1.5}
+
+/* ---------- vitrina de funciones ---------- */
+.feat h1{font-size:19px;color:var(--accent);margin:8px 0 4px}
+.feat .sub{font-size:12px;color:var(--txt2);margin-bottom:10px}
+.fcard{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--stroke);
+  border-radius:18px;padding:14px 16px;margin-bottom:12px;overflow:hidden}
+.fcard .fh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.fcard .fi{width:34px;height:34px;border-radius:10px;background:rgba(87,230,166,.14);display:flex;
+  align-items:center;justify-content:center;font-size:17px;flex:0 0 auto}
+.fcard .ft{font-size:14px;font-weight:700}
+.fcard .fd{font-size:12px;color:var(--txt2);line-height:1.5}
+.demo{margin-top:10px;background:#070A0F;border:1px solid #1B222C;border-radius:14px;padding:12px;
+  display:flex;align-items:center;justify-content:center;gap:14px;min-height:96px;position:relative;overflow:hidden}
+.tagline{font-size:10px;color:#5C6779;letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
+
+/* mini ring (aproximación fiel) */
+.mring{position:relative;width:78px;height:78px;flex:0 0 auto}
+.mring svg{width:100%;height:100%;display:block}
+.burn{animation:burn 6s ease-in-out infinite}
+@keyframes burn{0%,100%{transform:translate(0,0)}12%{transform:translate(5px,0)}25%{transform:translate(5px,5px)}
+  37%{transform:translate(0,5px)}50%{transform:translate(-5px,5px)}62%{transform:translate(-5px,0)}
+  75%{transform:translate(-5px,-5px)}87%{transform:translate(0,-5px)}}
+.pulsecol{animation:pc 4.5s linear infinite}
+@keyframes pc{0%,100%{stroke:rgb(80,220,130)}33%{stroke:rgb(56,189,248)}66%{stroke:rgb(167,139,250)}}
+
+/* píldora de llamada / burbuja de accesos / otp / gestos / barra de estado */
+.pillmock{display:flex;flex-direction:column;align-items:center;gap:6px}
+.callpill{background:#1A2030;border:1px solid #2A3441;border-radius:999px;padding:7px 14px;font-size:12px;
+  display:flex;gap:7px;align-items:center;animation:bob 2.4s ease-in-out infinite}
+.callpill .dot{width:9px;height:9px;border-radius:50%;background:#EF4444}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.accessbub{width:56px;height:56px;border-radius:50%;background:#1A2030;border:1px solid #2A3441;
+  display:flex;align-items:center;justify-content:center;font-size:24px;position:relative;
+  animation:apulse 3s ease-in-out infinite}
+.accessbub::after{content:"";position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#34D399}
+@keyframes apulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.otpcard{background:#141A24;border:1px solid #26303E;border-radius:14px;padding:10px 12px;width:100%;max-width:250px}
+.otpcard .ot{font-size:12px;font-weight:700}
+.otpcard .ob{font-size:12px;color:#FFD58A;font-family:"JetBrains Mono",monospace;letter-spacing:.06em;margin-top:3px}
+.otprow{display:flex;gap:6px;margin-top:8px}
+.otprow button{flex:1;padding:6px;border:0;border-radius:8px;background:#26303E;color:#fff;font-size:10.5px;
+  font-weight:700;cursor:pointer;font-family:inherit}
+.otprow button.hot{background:var(--accent);color:#04120C}
+.gest{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--txt2);width:100%}
+.gest .g{display:flex;gap:9px;align-items:center;background:#0E141B;border:1px solid #1F2732;border-radius:10px;padding:8px 10px}
+.gest .gi{font-size:16px}
+.sbar{width:100%;background:#0B0F16;border:1px solid #1F2732;border-radius:10px;padding:8px 12px;
+  display:flex;justify-content:space-between;align-items:center;font-size:12px;position:relative}
+.sbar .left,.sbar .right{display:flex;gap:7px;align-items:center}
+.sbar .ic{transition:opacity .35s ease,transform .35s ease}
+.sbar.hideR .right .ic{opacity:0;transform:translateY(-6px)}
+.sbar.hideL .left .clk{opacity:0;transform:translateY(-6px)}
+.slidermock{width:100%}
+.slidermock .sl{height:6px;border-radius:3px;background:#1C2530;position:relative;margin-top:12px}
+.slidermock .sl i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;
+  background:linear-gradient(90deg,var(--sw1),var(--sw2));width:100%;animation:slid 4s ease-in-out infinite}
+@keyframes slid{0%,100%{width:22%}50%{width:100%}}
+.slidermock .sv2{font-size:11.5px;color:var(--txt2)}
+.tempmock{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tempmock .tv{font-size:22px;font-weight:700;color:#FF6B6B}
+.tempmock .tl{font-size:11px;color:var(--txt2)}
+.toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:#20283A;color:#fff;
+  padding:9px 16px;border-radius:999px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+
+/* ---------- ayuda (se oculta con ?clean o H) ---------- */
+.helper{position:fixed;left:0;right:0;bottom:0;background:rgba(12,15,20,.96);border-top:1px solid #232A35;
+  padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:50;
+  font-size:12px;backdrop-filter:blur(6px)}
+.helper button{background:#1B222C;border:1px solid #2A3441;color:#D7DEE8;border-radius:9px;
+  padding:7px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+.helper button:hover{border-color:var(--accent);color:var(--accent)}
+.helper .grp{color:#5C6779;font-size:11px;align-self:center;margin:0 2px;letter-spacing:.06em}
+body.clean .helper{display:none}
+
+/* ---------- extras de fila (fidelidad) ---------- */
+.hintbox{margin-top:8px;background:#0E141B;border:1px dashed #2A3441;border-radius:10px;
+  padding:11px 12px;font-size:12.5px;color:#5C6779}
+.scenerow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #1B222C}
+.scenerow .rt{flex:1}
+.scenerow .x{color:var(--alert);font-size:15px;cursor:pointer;opacity:.85}
+.vrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:12.5px;color:var(--txt2)}
+.vrow .vv{color:var(--txt);font-weight:700}
+.statusline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 4px}
+.st-ok{font-size:13.5px;font-weight:700;color:var(--ok)}
+.btn + .body{margin-top:6px}
+/* diálogo "Novedes" (como el de la app) */
+.wnd{position:absolute;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;
+  justify-content:center;padding:22px;z-index:40}
+.wnd[hidden]{display:none}
+.wnd .box{background:#12161D;border:1px solid #232A35;border-radius:22px;padding:20px 20px 14px;
+  width:100%;max-height:82%;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.wnd h2{margin:0 0 10px;font-size:17px;color:var(--txt)}
+.wnd p{margin:0;font-size:12.5px;line-height:1.55;color:var(--txt2);white-space:pre-wrap}
+.wnd .grp2{color:var(--accent);font-weight:700}
+.wnd .ok{display:block;margin:14px 0 0 auto;background:transparent;border:0;color:var(--accent);
+  font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;padding:6px 4px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="screen" id="screen"></div>
+    <div class="wnd" id="wnd" hidden>
+      <div class="box"><h2 id="wndTitle"></h2><p id="wndBody"></p><button class="ok" id="wndOk">OK</button></div>
+    </div>
+  </div>
+</div>
+<div class="helper" id="helper"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= DATOS INYECTADOS (literales de strings.xml) ================= */
+const STR_ES = __STR_ES__;
+const STR_EN = __STR_EN__;
+const SECTIONS = __SECTIONS__;      // [{id,titleKey,icon,rows:[...]}]
+const CATEGORIES = __CATEGORIES__;  // [{titleKey,subKey,icon,sections:[ids]}]
+
+/* ================= idioma ================= */
+const qs = new URLSearchParams(location.search);
+let LANG = qs.get('lang') === 'en' ? 'en' : 'es';
+const t = (k) => (LANG === 'en' ? (STR_EN[k] ?? STR_ES[k] ?? k) : (STR_ES[k] ?? k));
+const unesc = (s) => String(s).replace(/\\n/g, '\n').replace(/\\'/g, "'").replace(/\\"/g, '"');
+const tHtml = (k) => unesc(t(k)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+const tPlain = (k) => unesc(t(k));
+/* como tPlain pero con valor por defecto si la clave no existe */
+const tDef = (k, d) => { const v = (LANG === 'en' ? STR_EN[k] : STR_ES[k]) ?? STR_ES[k]; return v === undefined ? d : v; };
+
+/* estado de los interruptores/chips (simulado, coherente con la app) */
+const STATE = {
+  toggles: {},        // key -> bool
+  chipOne: {},        // grupo -> índice seleccionado (selección única)
+  chipMulti: {},      // grupo -> Set(ids) (máx 4, p. ej. acciones rápidas)
+  torchLevel: 45
+};
+const MULTI_GROUPS = (ids) => ids.includes('timer') && ids.includes('camera');
+function tog(key, def){ if(STATE.toggles[key] === undefined) STATE.toggles[key] = !!def; return STATE.toggles[key]; }
+function chipGroup(r){ return r.titleKey || ('g_' + (r.ids||[]).join('_')); }
+
+/* formatea strings con marcadores Android (%1$d, %1$.1f, %1$s…) */
+function fmt(str, vals){
+  const n = vals || [];
+  let s = String(str);
+  s = s.replace(/%1\$\.1f/g, () => Number(n[0] ?? 54).toFixed(1));
+  s = s.replace(/%2\$\.1f/g, () => Number(n[1] ?? 0).toFixed(1));
+  s = s.replace(/%1\$d/g,    () => String(n[0] ?? 4));
+  s = s.replace(/%2\$d/g,    () => String(n[1] ?? 45));
+  s = s.replace(/%1\$s/g,    () => String(n[0] ?? '22:00'));
+  s = s.replace(/%2\$s/g,    () => String(n[1] ?? '08:00'));
+  return s;
+}
+/* valores por defecto de cada slider (dp/% según el ajuste) */
+const SEEK_DEF = {
+  size_title:[54,100], icon_size_title:[100,200], pct_size_title:[40,100],
+  pct_pos_title:[50,100], pct_x_title:[50,100], torch_level_name:[45,45]
+};
+
+/* ================= router ================= */
+function route(){
+  const h = (location.hash || '#hub').slice(1);
+  if (h.startsWith('s:')) return {view:'sec', id:h.slice(2)};
+  if (h === 'kill') return {view:'kill'};
+  if (h === 'feat') return {view:'feat'};
+  return {view:'hub'};
+}
+function go(hash){ location.hash = hash; }
+window.addEventListener('hashchange', render);
+
+/* ================= utilidades ================= */
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1600); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ================= anillo aproximado (preview + demos) ================= */
+function ringSVG(opts={}){
+  const pct = opts.pct ?? 86, color = opts.color || 'rgb(80,220,130)';
+  const R = 42, C = 50, SW = 6.7;                    // grosor =6,7 % del diámetro
+  const a0 = -210.8, sweep = 241.6;
+  const rad = d => (d-90) * Math.PI/180;             // CSS:0=norte
+  const pt = (a,r) => [C + r*Math.cos(rad(a)), C + r*Math.sin(rad(a))];
+  const [sx,sy] = pt(a0, R), [ex,ey] = pt(a0+sweep, R);
+  const big = sweep > 180 ? 1 : 0;
+  const arc = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${R} ${R} 0 ${big} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  const prog = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${R} ${R} 0 ${big} 1 ${
+     (C + R*Math.cos(rad(a0+sweep*pct/100))).toFixed(2)} ${(C + R*Math.sin(rad(a0+sweep*pct/100))).toFixed(2)}`;
+  let dots = '';
+  for(let i=0;i<4;i++){ const [x,y]=pt(60+20*i, R); dots += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="4.375" fill="#fff" opacity="${i<3?1:.55}"/>`; }
+  return `<svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="42" fill="none" stroke="#1C2530" stroke-width="6.7"
+      stroke-dasharray="${(2*Math.PI*R*sweep/360).toFixed(1)} 999" transform="rotate(59.2 50 50)"/>
+    <path d="${arc}" fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round" opacity=".45"/>
+    <path d="${prog}" fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round"/>
+    ${dots}
+    <g stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" transform="translate(50,50)">
+      <path d="M -9 -3 A 9 9 0 0 1 9 -3"/><path d="M -5 1 A 5 5 0 0 1 5 1"/><circle cx="0" cy="5.5" r="1.6" fill="#fff" stroke="none"/>
+    </g>
+  </svg>`;
+}
+
+/* ================= render ================= */
+function chip(label, sel, onclick){
+  return `<button class="chip ${sel?'sel':''}" data-act="${onclick||''}">${esc(label)}</button>`;
+}
+function toggleRow(titleKey, descKey, def){
+  const on = tog(titleKey, def);
+  return `<div class="row" data-toggle="${titleKey}">
+    <div class="rt"><div class="rt-title">${esc(tPlain(titleKey))}</div>
+    <div class="rt-desc">${esc(tPlain(descKey))}</div></div>
+    <div class="sw ${on?'on':''}"></div></div>`;
+}
+function renderRows(rows){
+  return rows.map(r=>{
+    switch(r.type){
+      case 'label':   return `<div class="label">${esc(tPlain(r.titleKey))}</div>`;
+      case 'body':    return `<div class="body">${esc(tPlain(r.descKey))}</div>`;
+      case 'hint':    return `<div class="hintbox">${esc(tPlain(r.hintKey))}</div>`;
+      case 'divider': return `<div class="divider"></div>${r.titleKey?`<div class="label">${esc(tPlain(r.titleKey))}</div>`:''}`;
+      case 'toggle':  return toggleRow(r.titleKey, r.descKey, r.def);
+      case 'button': {
+        const keys = r.titleKeys || [r.titleKey];
+        const label = esc(tPlain(keys[keys.length-1]));
+        const act = r.act === 'kill' ? 'kill' : (r.act || ('btn:' + (r.titleKey||'')));
+        const desc = r.descKey ? `<div class="body">${esc(tPlain(r.descKey))}</div>` : '';
+        return `<button class="btn" data-act="${act}">${label}</button>` + desc;
+      }
+      case 'chips': {
+        const ids = r.ids||[]; const g = chipGroup(r);
+        const multi = MULTI_GROUPS(ids);
+        if (STATE.chipMulti[g] === undefined && multi) STATE.chipMulti[g] = new Set(['timer','compass','torch','weather']);
+        if (STATE.chipOne[g] === undefined) STATE.chipOne[g] = ids.indexOf('aurora') >= 0 ? ids.indexOf('aurora') : 0;
+        const labels = ids.map(id=>{
+          if (r.numberFormat) return Number(id).toLocaleString(LANG==='es'?'es-ES':'en-US');
+          if (r.literals && r.literals[id] !== undefined) return r.literals[id];
+          if (r.labelKeys && r.labelKeys[id]) return tPlain(r.labelKeys[id]);
+          return id;
+        });
+        const html = ids.map((id,i)=>{
+          const on = multi ? STATE.chipMulti[g].has(id) : STATE.chipOne[g] === i;
+          return chip(labels[i], on, `chip:${g}|${multi?'m':'1'}|${id}|${i}`);
+        }).join('');
+        return `<div class="chips">${html}</div>`;
+      }
+      case 'seekbar': {
+        const def = SEEK_DEF[r.titleKey] || [50,100];
+        const v = r.titleKey === 'torch_level_name' ? STATE.torchLevel : def[0];
+        const max = def[1];
+        const lbl = fmt(tPlain(r.valueKey || ''), [v, max]);
+        return `<div class="seek"><div class="sv">${esc(lbl)}</div>
+          <input type="range" min="0" max="${max}" value="${v}" data-seek="${r.titleKey}" data-label="${r.valueKey||''}"></div>`;
+      }
+      case 'permRow': {
+        const ok = r.state === 'ok';
+        const txt = ok ? tPlain(r.grantedTextKey || 'state_enabled')
+                       : tPlain(r.actionLabelKey || 'btn_open_settings');
+        return `<div class="perm"><div class="pt"><div class="rt-title">${esc(tPlain(r.titleKey))}</div>
+          <div class="rt-desc">${esc(tPlain(r.descKey))}</div></div>
+          <div class="pill ${ok?'ok':'warn'}" data-act="perm">${esc(txt)}</div></div>`;
+      }
+      case 'statusline': {
+        return `<div class="statusline"><div class="st-ok">✓ ${esc(tPlain('sb_state_ready'))}</div>
+          <button class="pill ok" data-act="recheck">${esc(tPlain('sb_recheck_btn'))}</button></div>`;
+      }
+      case 'scenerow': {
+        return `<div class="scenerow"><div class="rt"><div class="rt-title">${esc(r.literal||'')}</div>
+          <div class="rt-desc">${esc(r.sched||'')}</div></div><span class="x" data-act="delscene">✕</span></div>`;
+      }
+      case 'text': {
+        if (r.titleKey && r.valueKey)
+          return `<div class="vrow"><span>${esc(tPlain(r.titleKey))}</span>
+            <span class="vv">${esc(fmt(tPlain(r.valueKey)))}</span></div>`;
+        if (r.valueKey) return `<div class="body">${esc(fmt(tPlain(r.valueKey)))}</div>`;
+        if (r.hintKey)  return `<div class="hintbox">${esc(tPlain(r.hintKey))}</div>`;
+        return `<div class="body">${esc(r.literal||'')}</div>`;
+      }
+      default: return '';
+    }
+  }).join('');
+}
+function sectionView(sec){
+  const rows = renderRows(sec.rows||[]);
+  return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain(sec.titleKey))}</span></div>
+    <div class="sec"><div class="card">${rows}</div></div>`;
+}
+function hubView(){
+  const cats = CATEGORIES.map((c,i)=>`
+    <div class="cat" data-go="#s:${c.sections[0]}">
+      <div class="cicon">${iconFor(c.icon)}</div>
+      <div class="ctxt"><div class="ctitle">${esc(tPlain(c.titleKey))}</div>
+        <div class="csub">${esc(tPlain(c.subKey))}</div></div>
+      <div class="chev">›</div>
+    </div>`).join('');
+  const pv = ['normal','charging','low','music','skip','compass','actions'];
+  const pvKeys = {normal:'sim_normal', charging:'sim_charging', low:'sim_low', music:'chip_media',
+                  skip:'chip_skip', compass:'chip_compass', actions:'chip_actions'};
+  const pvLabels = {}; pv.forEach(k => pvLabels[k] = tDef(pvKeys[k], k));
+  return `
+  <img class="banner" src="../Version Banners/Golden hour over the hills.png" alt="">
+  <div class="hdr"><div class="app">${esc(tPlain('app_name'))}</div>
+    <div class="ver">v0.4.0 · ${esc(tPlain('version_codename'))}</div>
+    <div class="tag">${esc(tPlain('app_tagline'))}</div></div>
+  <div class="gline"></div>
+  <div class="search">🔍 <span>${esc(tPlain('search_hint'))}</span></div>
+  <div class="preview">
+    <div class="pt"><span>${esc(tDef('preview_title','👁 Vista previa en vivo'))}</span>
+      <span>${esc(fmt(tDef('preview_status_normal','Tema: %1$s · %2$d%%'), ['Aurora', 68]))}</span></div>
+    <div style="display:flex;justify-content:center;padding:8px 0 2px">
+      <div class="mring" style="width:104px;height:104px">${ringSVG({pct:68})}</div></div>
+    <div class="pchips">${pv.map(k=>`<span class="pchip ${k==='normal'?'on':''}">${esc(pvLabels[k])}</span>`).join('')}</div>
+    <div class="pbtns"><button data-act="replay">▶ ${esc(tDef('preview_replay_anim','Reproducir animación'))}</button>
+      <button data-act="demo">✨ ${esc(tDef('preview_demo','Demo completa'))}</button></div>
+    <div class="pcap">${esc(tDef('preview_note',''))}</div>
+  </div>
+  <div class="hub">${cats}
+    <img class="emj" src="../app/src/main/res/drawable-nodpi/emj_apps_footer.png" alt="EMJ Apps"></div>`;
+}
+function iconFor(name){
+  const m = {appearance:'🎨',animations:'✨',bell:'🔔',glance:'👁',position:'📍',privacy:'🛡️',info:'ℹ️',
+    charging:'🔋',messages:'💬',timer:'⏱️',statusbar:'📶'};
+  return m[name] || '•';
+}
+
+/* ---------------- guía anti-kill ---------------- */
+function killView(){
+  const fam = 'kill_fam_' + (qs.get('fam') || 'stock');
+  const steps = [
+    ['kill_p1_t','kill_p1_d'], ['kill_p2_t','kill_p2_d'], ['kill_p3_t','kill_p3_d']
+  ];
+  const which = qs.get('fam') === 'xiaomi' ? [['kill_x1_t','kill_x1_d',1],['kill_x2_t','kill_x2_d',1],['kill_x3_t','kill_x3_d',0]]
+    : qs.get('fam') === 'samsung' ? [['kill_s1_t','kill_s1_d',1],['kill_s2_t','kill_s2_d',0],['kill_s3_t','kill_s3_d',0]]
+    : qs.get('fam') === 'huawei' ? [['kill_h1_t','kill_h1_d',1],['kill_h2_t','kill_h2_d',1],['kill_h3_t','kill_h3_d',0]]
+    : qs.get('fam') === 'coloros' ? [['kill_c1_t','kill_c1_d',1],['kill_c2_t','kill_c2_d',1],['kill_c3_t','kill_c3_d',0]]
+    : qs.get('fam') === 'vivo' ? [['kill_v1_t','kill_v1_d',1],['kill_v2_t','kill_v2_d',1],['kill_v3_t','kill_v3_d',0]]
+    : steps.map(s=>[s[0],s[1], s[0]==='kill_p2_t'?1:0]);
+  const dev = qs.get('dev') || 'Google Pixel 7 Pro';
+  return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain('kill_name'))}</span></div>
+   <div class="sec kill">
+    <div class="dev">${esc(tPlain('kill_device').replace('%1$s',dev).replace('%2$s',tPlain(fam)))}</div>
+    <div class="intro">${esc(tPlain('kill_intro'))}</div>
+    <div class="card">
+    ${which.map((s,i)=>`<div class="step"><div class="st">${esc(tPlain(s[0]))}</div>
+      <div class="sd">${esc(tPlain(s[1]))}</div>
+      <div class="acts">${s[2]?`<button class="ab" data-act="killopen">${esc(tPlain('kill_open'))}</button>`:''}
+      <label class="chk" data-chk="${i}"><span class="box">✓</span>${esc(tPlain('kill_done'))}</label></div></div>`).join('')}
+    </div>
+    <div class="knote">${esc(tPlain('kill_note'))}</div>
+   </div>`;
+}
+
+/* ---------------- vitrina de funciones nuevas ---------------- */
+function wnGroups(){
+  const body = tPlain('whats_new_body');
+  return body.split(/\n\n+/).slice(1).map(g=>{
+    const lines = g.split(/\n/);
+    return {group: lines[0], items: lines.slice(1).map(l=>l.replace(/^•\s*/,''))};
+  });
+}
+function featCard(icon, title, desc, demo, tag){
+  return `<div class="fcard"><div class="fh"><div class="fi">${icon}</div><div class="ft">${esc(title)}</div></div>
+    <div class="fd">${esc(desc)}</div><div class="demo">${demo}</div>
+    <div class="tagline">${esc(tag||'')}</div></div>`;
+}
+function featView(){
+  const g = wnGroups();
+  const txt = (gi,bi) => (g[gi] && g[gi].items[bi]) || '';
+  const cards = [];
+  //0 · barra de estado (Shizuku)
+  cards.push(featCard('📶', txt(0,0), txt(0,1),
+    `<div class="sbar hideR hideL" id="sbdemo">
+       <div class="left"><span class="ic clk">12:36</span><span class="ic">◉</span><span class="ic">◉</span></div>
+       <div class="right"><span class="ic">📶</span><span class="ic">🛜</span><span class="ic">🔋</span></div></div>
+     <div style="text-align:center;margin-top:8px"><button class="chip sel" data-act="sbtoggle">Ocultar / mostrar</button></div>`,
+    'shizuku · mDisabled1 0x0 ⇄ 0x900000'));
+  //1 · gestos
+  cards.push(featCard('👆', txt(1,0), txt(1,1),
+    `<div class="gest">
+       <div class="g"><span class="gi">👆👆</span><span>Doble toque → linterna</span></div>
+       <div class="g"><span class="gi">↕️</span><span>Deslizar ↑↓ → volumen</span></div>
+       <div class="g"><span class="gi">↔️</span><span>Deslizar ←→ → pista</span></div></div>`,
+    'RingView · umbrales18 dp /28 %'));
+  //2 · acciones rápidas
+  cards.push(featCard('⚡', txt(1,2), txt(1,3),
+    `<div class="mring">${ringSVG({pct:86})}</div>
+     <div class="pchips">${['⏱️','🧭','💡','☀️'].map(e=>`<span class="pchip on">${e}</span>`).join('')}</div>`,
+    'máx4 · cascada de burbujas'));
+  //3 · llamadas
+  cards.push(featCard('📞', txt(2,0), '',
+    `<div class="pillmock"><div class="mring" style="width:64px;height:64px">${ringSVG({pct:86})}</div>
+      <div class="callpill"><span class="dot"></span>📞 Ana García</div></div>`,
+    'TelephonyCallback · EXTRA_TITLE'));
+  //4 · brillo + aviso de accesos
+  cards.push(featCard('🔦', txt(2,1), '',
+    `<div class="slidermock"><div class="sv2">Nivel 45 de 45</div><div class="sl"><i></i></div></div>`,
+    'FLASH_INFO_STRENGTH_MAXIMUM_LEVEL'));
+  //5 · anti burn-in
+  cards.push(featCard('🛡️', txt(2,2), '',
+    `<div class="mring burn">${ringSVG({pct:86})}</div>`,
+    '±5 px cada15 min · burnOffsets'));
+  //6 · colores + OTP
+  cards.push(featCard('🎨', txt(2,3), '',
+    `<div class="mring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none"
+        stroke="#1C2530" stroke-width="6.7" stroke-dasharray="177 999"/>
+      <circle class="pulsecol" cx="50" cy="50" r="42" fill="none" stroke="rgb(80,220,130)"
+        stroke-width="6.7" stroke-linecap="round" stroke-dasharray="110 999"
+        transform="rotate(-120 50 50)"/></svg></div>
+     <div class="otpcard"><div class="ot">Banco</div><div class="ob">Tu código es 123456</div>
+       <div class="otprow"><button>Leído</button><button class="hot" data-act="otp">Código</button><button>Silenciar</button></div></div>`,
+    'dominantColor + regex (?<!\\d)(\\d{4,8})(?!\\d)'));
+  //7 · guía anti-kill
+  cards.push(featCard('🚀', txt(3,0), '',
+    `<button class="chip sel" data-go="#kill">Abrir guía anti-kill ›</button>
+     <div style="font-size:11px;color:var(--txt2);text-align:center">Xiaomi · Samsung · Huawei · ColorOS · Vivo · stock</div>`,
+    'AntiKillActivity'));
+  //8 · termómetro
+  cards.push(featCard('🌡️', txt(3,1), '',
+    `<div class="tempmock"><div class="tv">45 °C</div><div class="tl">aviso ≥40 °C · ahorro ≥42 °C</div></div>`,
+    'EXTRA_TEMPERATURE · kind=temp'));
+  //9 · novedades / menú
+  cards.push(featCard('🗂️', txt(2,4), '',
+    `<div style="font-size:12px;color:var(--txt2);text-align:center;line-height:1.7">7 secciones en el menú ·
+      demo por fases · logo EMJ<br><button class="chip" data-go="#hub" style="margin-top:8px">Ver el menú ›</button></div>`,
+    'F114 · F116b'));
+  return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain('whats_new_btn'))}</span></div>
+    <div class="sec feat"><h1>${esc(tPlain('whats_new_title').replace('%1$s','0.4.0'))}</h1>
+    <div class="sub">${esc(tPlain('version_codename'))} — ${esc(tPlain('cat_statusbar_sub'))}…</div>
+    ${cards.join('')}</div>`;
+}
+
+/* ---------------- diálogo "Novedades" (idéntico al de la app) ---------------- */
+function openWhatsNew(){
+  const body = tPlain('whats_new_body');
+  const parts = body.split(/\n\n+/);
+  let html = esc(parts[0]) + '<br><br>';
+  for (const g of parts.slice(1)){
+    const lines = g.split(/\n/);
+    html += `<span class="grp2">${esc(lines[0])}</span><br>` +
+            lines.slice(1).map(l=>esc(l)).join('<br>') + '<br><br>';
+  }
+  document.getElementById('wndTitle').textContent =
+    (LANG==='en' ? "What's new · v0.4.0" : "Novedades · v0.4.0");
+  document.getElementById('wndBody').innerHTML = html;
+  document.getElementById('wnd').hidden = false;
+}
+document.getElementById('wndOk').onclick = () => { document.getElementById('wnd').hidden = true; };
+document.getElementById('wnd').addEventListener('click', e=>{
+  if (e.target.id === 'wnd') document.getElementById('wnd').hidden = true;
+});
+
+/* ---------------- render principal ---------------- */
+function render(){
+  const r = route();
+  const el = document.getElementById('screen');
+  let html = '';
+  if (r.view === 'hub') html = hubView();
+  else if (r.view === 'kill') html = killView();
+  else if (r.view === 'feat') html = featView();
+  else {
+    const sec = SECTIONS.find(s=>s.id===r.id) || SECTIONS[0];
+    html = sectionView(sec);
+  }
+  el.innerHTML = html;
+  el.scrollTop = 0;
+  window.scrollTo(0,0);
+}
+document.addEventListener('click', (e)=>{
+  const go_ = e.target.closest('[data-go]');
+  if (go_){ go(go_.dataset.go); return; }
+  const tg = e.target.closest('[data-toggle]');
+  if (tg){ const k = tg.dataset.toggle; STATE.toggles[k] = !tog(k,false);
+           tg.querySelector('.sw').classList.toggle('on'); return; }
+  const ck = e.target.closest('[data-chk]');
+  if (ck){ ck.classList.toggle('on'); return; }
+  const act = e.target.closest('[data-act]');
+  if (act){
+    const a = act.dataset.act;
+    if (a === 'otp'){ toast(LANG==='en'?'Code copied':'Código copiado'); return; }
+    if (a === 'sbtoggle'){ document.getElementById('sbdemo')?.classList.toggle('hideR');
+                           document.getElementById('sbdemo')?.classList.toggle('hideL'); return; }
+    if (a === 'replay' || a === 'demo'){ toast('▶ '+(LANG==='en'?'animation':'animación')); return; }
+    if (a === 'killopen'){ toast('⚙ '+(LANG==='en'?'opening settings…':'abriendo ajustes…')); return; }
+    if (a === 'kill'){ go('#kill'); return; }
+    if (a === 'whatsnew'){ openWhatsNew(); return; }
+    if (a === 'recheck'){ toast('✓ '+(LANG==='en'?'Shizuku ready':'Shizuku lista y autorizada')); return; }
+    if (a === 'perm'){ toast('✓ '+(LANG==='en'?'granted':'concedido')); return; }
+    if (a === 'delscene'){ act.closest('.scenerow')?.remove(); return; }
+    if (a && a.startsWith('btn:')){
+      const k = a.slice(4);
+      toast('⚙ ' + (tPlain(k) || '').slice(0,40)); return;
+    }
+    if (a && a.startsWith('chip:')){
+      const [,g,mode,id,idxRaw] = a.split('|');
+      const idx = +idxRaw;
+      if (mode === 'm'){
+        const set = STATE.chipMulti[g] || (STATE.chipMulti[g] = new Set());
+        if (set.has(id)) set.delete(id);
+        else { if (set.size >= 4) set.delete(set.values().next().value); set.add(id); }
+      } else {
+        STATE.chipOne[g] = idx;
+      }
+      render();   // re-dibuja manteniendo el estado
+      return;
+    }
+    return;
+  }
+  const seek = e.target.closest('.seek input');
+  if (seek){
+    const key = seek.dataset.seek, v = +seek.value;
+    if (key === 'torch_level_name') STATE.torchLevel = v;
+    seek.previousElementSibling.textContent =
+      fmt(tPlain(seek.dataset.label || ''), [v, +seek.max]);
+  }
+});
+
+/* ---------------- ayuda / atajos ---------------- */
+function buildHelper(){
+  const h = document.getElementById('helper');
+  const secs = SECTIONS.map(s=>`<button data-go="#s:${s.id}">${esc(tPlain(s.titleKey))}</button>`).join('');
+  h.innerHTML = `<button data-go="#hub">🏠 Hub</button>
+    <button data-go="#feat">✨ ${esc(tPlain('whats_new_btn'))}</button>
+    <button data-go="#kill">🚀 ${esc(tPlain('kill_name'))}</button>
+    <span class="grp">SECCIONES</span>${secs}
+    <button id="btnLang">${LANG==='en'?'ES':'EN'}</button>
+    <button id="btnClean">👁</button>`;
+  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  document.getElementById('btnLang').onclick = ()=>{
+    LANG = LANG==='es' ? 'en' : 'es';
+    const u = new URL(location.href); u.searchParams.set('lang', LANG); history.replaceState(null,'',u);
+    render(); buildHelper();
+  };
+  document.getElementById('btnClean').onclick = ()=>document.body.classList.toggle('clean');
+}
+document.addEventListener('keydown', e=>{
+  if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean');
+  if (e.key === 'ArrowLeft') go('#hub');
+});
+if (qs.get('clean') === '1') document.body.classList.add('clean');
+
+buildHelper();
+render();
+</script>
+</body>
+</html>

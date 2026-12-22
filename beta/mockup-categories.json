@@ -1,0 +1,12 @@
+{
+  "categories": [
+    {"titleKey": "cat_appearance", "subKey": "cat_appearance_sub", "icon": "appearance", "sections": ["appearance", "scenes"]},
+    {"titleKey": "sec_animations", "subKey": "cat_animations_sub", "icon": "animations", "sections": ["animations"]},
+    {"titleKey": "cat_messages", "subKey": "cat_messages_sub", "icon": "bell", "sections": ["bell"]},
+    {"titleKey": "cat_glance", "subKey": "cat_glance_sub", "icon": "glance", "sections": ["glance", "timer"]},
+    {"titleKey": "cat_ring", "subKey": "cat_ring_sub", "icon": "position", "sections": ["behavior", "position"]},
+    {"titleKey": "section_permissions", "subKey": "cat_permissions_sub", "icon": "privacy", "sections": ["privacy"]},
+    {"titleKey": "section_info", "subKey": "cat_info_sub", "icon": "info", "sections": ["info"]},
+    {"titleKey": "cat_statusbar", "subKey": "cat_statusbar_sub", "icon": "charging", "sections": ["charging"]}
+  ]
+}
