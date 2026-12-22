@@ -2083,6 +2083,8 @@ class RingView(context: Context) : View(context) {
 
     // F50: destello sutil en el arco al recibir una notificación (700 ms)
     private var notifPulseUntil = 0L
+    /** F117: color de la app que notifica (null = acento del tema). */
+    private var notifPulseColor: Int? = null
     private val notifPulseRunnable = object : Runnable {
         override fun run() {
             if (SystemClock.uptimeMillis() < notifPulseUntil) {
@@ -2092,9 +2094,11 @@ class RingView(context: Context) : View(context) {
         }
     }
 
-    /** Llamado por el servicio cuando llega una notificación nueva. */
-    fun pulseNotification(durationMs: Long = 700) {
+    /** Llamado por el servicio cuando llega una notificación nueva.
+     *  F117: [color] = color dominante del icono de esa app. */
+    fun pulseNotification(durationMs: Long = 700, color: Int? = null) {
         if (RingSettings.ultraSaverActive(context)) return   // F100: sin destello
+        notifPulseColor = color
         notifPulseUntil = SystemClock.uptimeMillis() + durationMs
         removeCallbacks(notifPulseRunnable)
         post(notifPulseRunnable)
@@ -2466,12 +2470,15 @@ class RingView(context: Context) : View(context) {
         }
         arcGap(arcStart, sweep, batteryPaint)
 
-        // F50: destello de notificación — halo del color del tema que se desvanece
+        // F50: destello de notificación — halo con el COLOR DE LA APP que
+        // notifica (F117; si no hay, el acento del tema, como siempre)
         val pulseLeft = notifPulseUntil - SystemClock.uptimeMillis()
         if (pulseLeft > 0) {
             val pf = (pulseLeft / 700f).coerceIn(0f, 1f)
             glowPaint.strokeCap = Paint.Cap.ROUND
-            glowPaint.color = withAlpha(adaptColor(t.dotOn), 0.55f * pf * pf * ringAlpha)
+            glowPaint.color = withAlpha(
+                adaptColor(notifPulseColor ?: t.dotOn), 0.55f * pf * pf * ringAlpha
+            )
             glowPaint.strokeWidth = stroke + dp(3f)
             arcGap(arcStart, arcSweep * sweepIn, glowPaint)
         }

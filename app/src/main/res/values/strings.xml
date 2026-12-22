@@ -212,6 +212,8 @@
     <string name="msg_card_list">Mensajes recientes</string>
     <string name="msg_card_read">Leído</string>
     <string name="msg_card_copy">Copiar</string>
+    <string name="msg_card_code">Código</string>
+    <string name="msg_code_copied">Código copiado</string>
     <string name="msg_card_mute">Silenciar</string>
     <string name="msg_copied">Copiado al portapapeles</string>
     <string name="msg_muted">App silenciada hasta reiniciar</string>

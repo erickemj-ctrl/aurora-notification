@@ -128,6 +128,12 @@ class AuroraNotificationListener : NotificationListenerService() {
                         RingEvents.onDebugHide?.invoke(v != "false")
                         return
                     }
+                    // F117 (SOLO depuración): un paso del anti burn-in —
+                    // `--es burn1`.
+                    if (intent.hasExtra("burn1")) {
+                        RingEvents.onDebugBurn?.invoke()
+                        return
+                    }
                     // F108c (SOLO depuración): volcar los hilos encolados
                     // (`--es dumpthreads`) — comprueba si el hilo conserva la
                     // acción de respuesta tras llegar un resumen.

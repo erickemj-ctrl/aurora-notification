@@ -284,6 +284,17 @@ class RingOverlayService : Service() {
                 if (ocultar) startAnimatedHide() else showRingAnimated()
             }
         }
+        // F117 (SOLO depuración): un paso del anti burn-in
+        RingEvents.onDebugBurn = {
+            mainHandler.post {
+                burnIdx = (burnIdx + 1) % burnOffsets.size
+                applyRingPosition()
+                android.util.Log.d(
+                    "AuroraDbg",
+                    "F117 burn idx=$burnIdx off=(${burnOffsets[burnIdx][0]},${burnOffsets[burnIdx][1]})"
+                )
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -330,6 +341,7 @@ class RingOverlayService : Service() {
         RingEvents.onDebugBt = null            // F102/F109/F110
         RingEvents.onDebugGlance = null        // F109/F110
         RingEvents.onDebugHide = null          // F113
+        RingEvents.onDebugBurn = null          // F117
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -595,6 +607,25 @@ class RingOverlayService : Service() {
      * en plegables/tablets el hueco y la barra de navegación pueden estar
      * a un lado u abajo).
      */
+    // ---------- F117: anti burn-in (micro-desplazamiento) ----------
+    // AMOLED: el ring quieto en la misma esquina quema los píxeles — cada
+    //15 min se mueve unos px por un patrón de8 posiciones (invisible a simple
+    // vista; la posición guardada del usuario NO se toca, solo se offseta).
+    private var burnIdx = 0
+    private val burnOffsets = arrayOf(
+        intArrayOf(0, 0), intArrayOf(5, 0), intArrayOf(5, 5), intArrayOf(0, 5),
+        intArrayOf(-5, 0), intArrayOf(-5, -5), intArrayOf(0, -5), intArrayOf(5, -5),
+    )
+    private val burnTick = object : Runnable {
+        override fun run() {
+            if (windowAttached) {
+                burnIdx = (burnIdx + 1) % burnOffsets.size
+                applyRingPosition()
+            }
+            mainHandler.postDelayed(this, 15 * 60_000L)
+        }
+    }
+
     private fun applyRingPosition() {
         val view = ringView ?: return
         val params = ringParams ?: return
@@ -643,6 +674,10 @@ class RingOverlayService : Service() {
             params.y = (relY * bounds.height() - ringPx / 2f).toInt()
                 .coerceIn(0, maxY)
         }
+        // F117: anti burn-in — micro-desplazamiento cíclico (~5 px); el base
+        // se recalcula arriba en cada llamada, así que el offset no se acumula.
+        params.x += burnOffsets[burnIdx][0]
+        params.y += burnOffsets[burnIdx][1]
         runCatching { windowManager.updateViewLayout(view, params) }
         updateMsgTouchCatcher()   // F89: el slot se mueve con el ring
     }
@@ -785,6 +820,8 @@ class RingOverlayService : Service() {
         // F109: sensor de pasos (se registra siempre para no perder la base
         // del día; el vistazo solo se MUESTRA si el switch está activo).
         startStepSensor()
+        // F117: anti burn-in — primer salto a los15 min
+        mainHandler.postDelayed(burnTick, 15 * 60_000L)
 
         // Conectividad: Wi-Fi vs móvil
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -850,6 +887,7 @@ class RingOverlayService : Service() {
         btReceiver?.let { runCatching { unregisterReceiver(it) } }
         btReceiver = null
         stopStepSensor()   // F109
+        mainHandler.removeCallbacks(burnTick)   // F117
         networkCallback?.let {
             runCatching {
                 (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
@@ -1525,14 +1563,60 @@ class RingOverlayService : Service() {
         updateMsgTouchCatcher()                      // F89: cesto al instante
     }
 
-    /** F74: color de marca conocido por la app emisora (null = acento tema). */
-    private fun appColorFor(pkg: String): Int? = when (pkg) {
-        "com.whatsapp", "com.whatsapp.w4b" -> Color.rgb(37, 211, 102)      // verde WA
-        "org.telegram.messenger" -> Color.rgb(41, 185, 244)                // azul TG
-        "com.google.android.apps.messaging" -> Color.rgb(52, 120, 246)     // Messages
-        "com.samsung.android.messaging" -> Color.rgb(46, 124, 246)         // Samsung
-        else -> null
+    /** F74: color de marca conocido por la app emisora (null = acento tema).
+     *  F117: si no está en la lista se extrae el color dominante de SU ICONO. */
+    private fun appColorFor(pkg: String): Int? {
+        when (pkg) {
+            "com.whatsapp", "com.whatsapp.w4b" -> return Color.rgb(37, 211, 102)   // verde WA
+            "org.telegram.messenger" -> return Color.rgb(41, 185, 244)             // azul TG
+            "com.google.android.apps.messaging" -> return Color.rgb(52, 120, 246)  // Messages
+            "com.samsung.android.messaging" -> return Color.rgb(46, 124, 246)      // Samsung
+        }
+        if (appColorCache.containsKey(pkg)) return appColorCache[pkg]
+        val icon = runCatching {
+            packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
+        }.getOrNull()
+        val c = icon?.let { dominantColor(it) }
+        appColorCache[pkg] = c
+        return c
     }
+
+    /** F117: color dominante del icono — muestrea, descarta casi-negros y
+     *  casi-grises, y devuelve el bucket más frecuente (cuantizado a16). */
+    private fun dominantColor(bmp: android.graphics.Bitmap): Int? {
+        val buckets = HashMap<Int, Int>()
+        val w = bmp.width
+        val h = bmp.height
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                val p = bmp.getPixel(x, y)
+                if (((p ushr 24) and 0xFF) > 200) {
+                    val r = (p shr 16) and 0xFF
+                    val g = (p shr 8) and 0xFF
+                    val b = p and 0xFF
+                    val mx = maxOf(r, g, b)
+                    val mn = minOf(r, g, b)
+                    if (mx > 70 && (mx - mn) > 40) {   // ni negro ni gris
+                        val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+                        buckets[key] = (buckets[key] ?: 0) + 1
+                    }
+                }
+                x += 3
+            }
+            y += 3
+        }
+        if (buckets.isEmpty()) return null
+        val key = buckets.maxByOrNull { it.value }?.key ?: return null
+        val r = ((key shr 8) and 0xF) * 17
+        val g = ((key shr 4) and 0xF) * 17
+        val b = (key and 0xF) * 17
+        return Color.rgb(r, g, b)
+    }
+
+    /** F117: caché de colores extraídos (pkg → color o null). */
+    private val appColorCache = HashMap<String, Int?>()
 
     /** Tocar la burbuja 💬: marca como vista y abre la tarjeta con el texto. */
     private fun showMessageBox() {
@@ -1873,6 +1957,21 @@ class RingOverlayService : Service() {
             cm.setPrimaryClip(android.content.ClipData.newPlainText("aurora", msg.text))
             Toast.makeText(this, R.string.msg_copied, Toast.LENGTH_SHORT).show()
         }, actLp())
+        // F117: copia de código OTP/2FA con UN toque (solo en memoria —
+        // el código nunca se guarda en disco ni sale del teléfono).
+        // Límites SOLO contra dígitos: "es123456" debe casar (con \b no lo
+        // hacía porque letra+dígito no tiene borde de palabra). OJO: el
+        // grupo de captura (…) es obligatorio — sin él get(1) lanza
+        // IndexOutOfBoundsException (crash encontrado en pruebas).
+        val otpCode = Regex("(?<!\\d)(\\d{4,8})(?!\\d)").find(msg.text)
+            ?.groupValues?.get(1)
+        if (otpCode != null) {
+            actRow.addView(actBtn(getString(R.string.msg_card_code)) {
+                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("otp", otpCode))
+                Toast.makeText(this, R.string.msg_code_copied, Toast.LENGTH_SHORT).show()
+            }, actLp())
+        }
         actRow.addView(actBtn(getString(R.string.msg_card_mute)) {
             MessageStore.mute(msg.pkg)
             RingEvents.onCancelNotification?.invoke(msg.key)
@@ -2148,7 +2247,15 @@ class RingOverlayService : Service() {
             packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
         }.getOrNull() ?: return
         notifIcon = icon
-        ringView?.pulseNotification()   // F50: destello sutil en el arco
+        // F117: el halo del destello lleva el COLOR de la app (extraído de
+        // su icono si no está en la lista de marcas conocidas)
+        val pulseColor = appColorFor(pkg)
+        android.util.Log.d(
+            "AuroraDbg",
+            "F117 pulse pkg=$pkg color=" +
+                (pulseColor?.let { String.format("#%06X", it and 0xFFFFFF) } ?: "tema")
+        )
+        ringView?.pulseNotification(color = pulseColor)   // F50: destello sutil en el arco
         mainHandler.removeCallbacks(clearNotifRunnable)
         mainHandler.postDelayed(clearNotifRunnable, 4000)
         publish()

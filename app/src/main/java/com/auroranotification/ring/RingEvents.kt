@@ -84,6 +84,10 @@ object RingEvents {
     @Volatile
     var onDebugHide: ((Boolean) -> Unit)? = null
 
+    /** F117 (depuración): dar un paso del anti burn-in ya. */
+    @Volatile
+    var onDebugBurn: (() -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }
