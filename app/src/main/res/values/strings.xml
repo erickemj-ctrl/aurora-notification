@@ -207,6 +207,8 @@
     <string name="weather_desc">Una nube con la temperatura cada 1-2 h (Open-Meteo, gratis y sin clave). Necesita Internet y ubicación — solo si lo activas; el resto de la app sigue sin Internet</string>
     <!-- F102: batería de accesorios Bluetooth -->
     <string name="glance_bt_name">Batería de accesorios</string>
+    <string name="hide_anim_label">Al ocultar el ring</string>
+    <string name="hide_anim_fade">Fundido</string>
     <string name="glance_bt_desc">Destello «Aurufonos · 80%» cuando un auricular o cargador Bluetooth conectado cambia de batería</string>
     <string name="bt_device_generic">Bluetooth</string>
     <string name="glance_steps_name">Pasos del día</string>

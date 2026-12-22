@@ -1853,32 +1853,95 @@ class RingView(context: Context) : View(context) {
         }
     }
 
+    // ---------- F113: salida PLEGADA (folding / folding2) ----------
+    // Mecanismo propio de apagado — NO toca los despliegues «folding» que
+    // ya existen (ring de media F51, acciones rápidas F61, burbuja F63).
+    //   foldOut: 0 = ring completo · 1 = plegado del todo
+    //   foldKind: 0 = «folding» (el anillo se cierra como un abanico y el
+    //                   contenido se pliega primero) ·
+    //             1 = «folding2» (mejorado: cierra con giro y se aplasta
+    //                   como papel — escala Y — más rápido al final)
+    private var foldOut = 0f
+    private var foldKind = 0
+    private var foldAnimator: ValueAnimator? = null
+
+    /** Anima el plegado de salida (0 →1) y al terminar deja appear=0. */
+    private fun startFoldHide(onEnd: (() -> Unit)?) {
+        android.util.Log.d(
+            "AuroraDbg", "F113 fold hide START kind=$foldKind dur=${animDurationMs}ms"
+        )
+        appearAnimator.cancel()
+        foldAnimator?.cancel()
+        foldAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = animDurationMs.toLong()
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                foldOut = it.animatedValue as Float
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    foldOut = 0f
+                    appear = 0f
+                    invalidate()
+                    android.util.Log.d("AuroraDbg", "F113 fold hide END")
+                    onEnd?.invoke()
+                }
+            })
+            start()
+        }
+    }
+
     fun setRingVisible(show: Boolean, animated: Boolean, onEnd: (() -> Unit)? = null) {
         val target = if (show) 1f else 0f
         // F40: interruptor maestro de animaciones (Ajustes) — desactivado = instantáneo
         val useAnimated = animated && RingSettings.animEnabled(context)
         if (!useAnimated) {
             appearAnimator.cancel()
+            foldAnimator?.cancel()
+            foldOut = 0f
             appear = target
             invalidate()
             onEnd?.invoke()
             return
         }
-        if (appear == target) {
-            onEnd?.invoke()
+        if (show) {
+            // Entrada: estilo elegido (F40…) sin cambios; se limpia un
+            // plegado anterior por si acaso.
+            foldAnimator?.cancel()
+            foldOut = 0f
+            if (appear == target) {
+                onEnd?.invoke()
+                return
+            }
+            appearAnimator.cancel()
+            appearAnimator.duration = animDurationMs.toLong()
+            appearAnimator.removeAllListeners()
+            appearAnimator.setFloatValues(appear, target)
+            appearAnimator.start()
             return
         }
-        appearAnimator.cancel()
-        appearAnimator.duration = animDurationMs.toLong()
-        appearAnimator.removeAllListeners()
-        appearAnimator.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                if (!show && appear <= 0.01f) onEnd?.invoke()
-                if (show && appear >= 0.99f) onEnd?.invoke()
+        // ---------- SALIDA (F113): plegado o fundido según el ajuste ----------
+        val estilo = RingSettings.hideAnimStyle(context)
+        if (estilo == RingSettings.HIDE_FADE || appear <= 0.01f) {
+            if (appear == target) {
+                onEnd?.invoke()
+                return
             }
-        })
-        appearAnimator.setFloatValues(appear, target)
-        appearAnimator.start()
+            appearAnimator.cancel()
+            appearAnimator.duration = animDurationMs.toLong()
+            appearAnimator.removeAllListeners()
+            appearAnimator.addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (!show && appear <= 0.01f) onEnd?.invoke()
+                }
+            })
+            appearAnimator.setFloatValues(appear, target)
+            appearAnimator.start()
+            return
+        }
+        foldKind = if (estilo == RingSettings.HIDE_FOLDING2) 1 else 0
+        startFoldHide(onEnd)
     }
 
     // ---------- Estado ----------
@@ -2114,6 +2177,8 @@ class RingView(context: Context) : View(context) {
         var seedPoint = false     // "nace de un punto"
         var rotation = 0f         // F40: estilo "spin"
         var transY = 0f           // F40: estilo "slide"
+        var foldSquash = 1f       // F113: aplastado vertical (folding2)
+        var foldRot = 0f          // F113: giro del plegado (folding2)
 
         when (animStyleId) {
             RingSettings.ANIM_SOFT -> {
@@ -2195,12 +2260,43 @@ class RingView(context: Context) : View(context) {
             }
         }
 
+        // ---------- F113: la salida PLEGADA manda sobre el estilo de entrada ----------
+        // Solo cuando hay un plegado en marcha (foldOut > 0). Mecanismo
+        // propio: no cambia los despliegues folding existentes.
+        if (foldOut > 0f) {
+            val f = foldOut
+            gapClose = 0f
+            seedPoint = false
+            transY = 0f
+            if (foldKind == 0) {
+                // «folding»: el contenido se pliega primero y el anillo se
+                // cierra como un abanico (el barrido va a0) encogiéndose.
+                sweepIn = (1f - f).coerceIn(0f, 1f)
+                scale = 1f - 0.22f * f
+                ringAlpha = (1f - 0.7f * f).coerceIn(0f, 1f)
+                dotsAlpha = (1f - 1.5f * f).coerceIn(0f, 1f)
+                iconAlpha = (1f - 1.5f * f).coerceIn(0f, 1f)
+            } else {
+                // «folding2» (mejorado, misma temática): el anillo cierra
+                // acelerado (f²) mientras gira y se aplasta como papel
+                // (escala Y); el contenido se pliega antes que el anillo.
+                sweepIn = (1f - f * f).coerceIn(0f, 1f)
+                scale = 1f - 0.10f * f
+                foldSquash = (1f - 0.85f * f * f).coerceAtLeast(0.05f)
+                foldRot = f * 26f
+                ringAlpha = (1f - 0.55f * f).coerceIn(0f, 1f)
+                dotsAlpha = (1f - 2f * f).coerceIn(0f, 1f)
+                iconAlpha = (1f - 2f * f).coerceIn(0f, 1f)
+            }
+        }
+
         canvas.save()
         canvas.translate(c, c)
         // F78: con Aurora Ambient en horizontal el ring se encoge (55 %)
         val shrinkK = 1f - 0.45f * ambientShrink
-        canvas.scale(scale * shrinkK, scale * shrinkK)
-        if (rotation != 0f) canvas.rotate(rotation)          // F40 spin
+        // F113: foldSquash aplasta el eje Y y foldRot gira (solo folding2)
+        canvas.scale(scale * shrinkK, scale * shrinkK * foldSquash)
+        if (rotation != 0f || foldRot != 0f) canvas.rotate(rotation + foldRot)
         if (transY != 0f) canvas.translate(0f, transY)       // F40 slide
         canvas.translate(-c, -c)
 

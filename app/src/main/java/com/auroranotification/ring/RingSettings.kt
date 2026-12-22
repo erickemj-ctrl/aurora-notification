@@ -184,6 +184,22 @@ object RingSettings {
         prefs(context).edit().putString(KEY_ANIM_STYLE, style).apply()
     }
 
+    // F113: animación al OCULTAR el ring — «folding» (por defecto),
+    // «folding2» (plegado mejorado) o «fade» (fundido clásico). Es un
+    // ajuste PROPIO: no toca los despliegues folding existentes (media,
+    // acciones rápidas, burbuja) ni el estilo de entrada.
+    private const val KEY_HIDE_ANIM = "ring_hide_anim"
+    const val HIDE_FOLDING = "folding"
+    const val HIDE_FOLDING2 = "folding2"
+    const val HIDE_FADE = "fade"
+
+    fun hideAnimStyle(context: Context): String =
+        prefs(context).getString(KEY_HIDE_ANIM, HIDE_FOLDING) ?: HIDE_FOLDING
+
+    fun setHideAnimStyle(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_HIDE_ANIM, value).apply()
+    }
+
     fun animSpeed(context: Context): String =
         prefs(context).getString(KEY_ANIM_SPEED, SPEED_NORMAL) ?: SPEED_NORMAL
 

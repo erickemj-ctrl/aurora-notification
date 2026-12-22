@@ -198,6 +198,8 @@
     <string name="weather_desc">A little cloud with the temperature every 1–2 h (Open-Meteo, free and keyless). Needs internet and location — only if you enable it; the rest of the app stays offline</string>
     <!-- F102: accessory battery -->
     <string name="glance_bt_name">Accessory battery</string>
+    <string name="hide_anim_label">When hiding the ring</string>
+    <string name="hide_anim_fade">Fade</string>
     <string name="glance_bt_desc">A “Earbuds · 80%” flash when a connected Bluetooth earbuds or charger changes battery</string>
     <string name="bt_device_generic">Bluetooth</string>
     <string name="glance_steps_name">Daily steps</string>

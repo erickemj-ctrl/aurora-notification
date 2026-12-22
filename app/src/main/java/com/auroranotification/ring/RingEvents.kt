@@ -80,6 +80,10 @@ object RingEvents {
     @Volatile
     var onDebugGlance: ((String) -> Unit)? = null
 
+    /** F113 (depuración): ocultar/mostrar el ring a pedido (prueba del plegado). */
+    @Volatile
+    var onDebugHide: ((Boolean) -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

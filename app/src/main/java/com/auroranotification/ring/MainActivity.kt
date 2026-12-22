@@ -964,6 +964,29 @@ class MainActivity : Activity() {
                     }
                 })
             }
+            // F113: animación al OCULTAR el ring — «Folding» (por defecto),
+            // «Folding 2» (plegado mejorado: cierra con giro y se aplasta
+            // como papel) o «Fundido». Es un ajuste aparte: no cambia el
+            // estilo de entrada ni los despliegues folding existentes.
+            card.addView(label(getString(R.string.hide_anim_label)).apply {
+                setPadding(0, dp(14), 0, 0)
+            })
+            val hideOptions = listOf(
+                RingSettings.HIDE_FOLDING to "Folding",
+                RingSettings.HIDE_FOLDING2 to "Folding 2",
+                RingSettings.HIDE_FADE to getString(R.string.hide_anim_fade),
+            )
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                for ((id, name) in hideOptions) {
+                    addView(chipButton(name, { RingSettings.hideAnimStyle(this@MainActivity) == id }) {
+                        RingSettings.setHideAnimStyle(this@MainActivity, id)
+                        refreshStates()
+                    }, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ))
+                }
+            })
             card.addView(label(getString(R.string.speed_label)).apply { setPadding(0, dp(14), 0, 0) })
             // F40: 4 velocidades (con la súper lenta) en rejilla de 2
             for (row in listOf(

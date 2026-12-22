@@ -275,6 +275,15 @@ class RingOverlayService : Service() {
                 }
             }
         }
+        // F113 (SOLO depuración): ocultar/mostrar el ring a pedido
+        // (`--es hide1 true|false`) — para probar el plegado de salida
+        // sin cambiar de app (la transición congela los fotogramas).
+        RingEvents.onDebugHide = { ocultar ->
+            mainHandler.post {
+                android.util.Log.d("AuroraDbg", "F113 debugHide=$ocultar")
+                if (ocultar) startAnimatedHide() else showRingAnimated()
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -285,6 +294,10 @@ class RingOverlayService : Service() {
             return START_NOT_STICKY
         }
         startForeground(NOTIF_ID, buildNotification(getString(R.string.notif_text)))
+        // F113: arrancar «sabiendo» dónde está el usuario (último pkg visto por
+        // el servicio de accesibilidad) — si está en la lista de ocultar, el
+        // ring NO se monta (antes aparecía un instante sobre la app protegida).
+        ForegroundAppService.lastPkg?.let { currentForegroundPkg = it }
         attachRing()
         registerSources()
         updateLandscapeListener()
@@ -316,6 +329,7 @@ class RingOverlayService : Service() {
         RingEvents.onDebugReply = null         // F108
         RingEvents.onDebugBt = null            // F102/F109/F110
         RingEvents.onDebugGlance = null        // F109/F110
+        RingEvents.onDebugHide = null          // F113
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -370,11 +384,20 @@ class RingOverlayService : Service() {
         view.glyphScaleFactor = RingSettings.glyphScale(this)
         view.animStyleId = RingSettings.animStyle(this)
         view.animDurationMs = RingSettings.animDurationMs(this)
-        windowManager.addView(view, params)
+        // F113: si el usuario está en una app de la lista, la vista se crea
+        // pero NO se monta la ventana (sin ventana no hay nada que detectar
+        // en apps bancarias ni ring visible); al salir de la app se adjunta
+        // con ensureWindowAttached() desde showRingAnimated().
+        val arrancaOculto = shouldHide(currentForegroundPkg)
+        if (arrancaOculto) {
+            android.util.Log.d("AuroraDbg", "F113 attachRing OMITIDO (app en la lista)")
+        } else {
+            windowManager.addView(view, params)
+        }
         ringView = view
         ringParams = params
-        windowAttached = true
-        applyRingPosition()
+        windowAttached = !arrancaOculto
+        if (windowAttached) applyRingPosition()
         view.update(buildStatus())
         // F16: gestos y opciones
         view.showBatteryPct = RingSettings.showBatteryPct(this)
@@ -1243,9 +1266,11 @@ class RingOverlayService : Service() {
             (RingSettings.ambientEnabled(this) &&
                 RingSettings.hideInLandscape(this) && isLandscape) ||
             RingSettings.inDndWindow(this) ||
-            ((RingSettings.autoHideEnabled(this) ||
-                (RingSettings.ambientEnabled(this) && RingSettings.ambientStrict(this))) &&
-                RingSettings.hiddenApps(this).contains(pkg))
+            // F113: la lista de apps se aplica SIEMPRE (bien estricto) — ya
+            // no depende de auto-ocultar ni del modo estricto de Ambient
+            // (feedback: «todavía el ring aparece en apps que tengo en la
+            // lista que no aparezcan»).
+            RingSettings.hiddenApps(this).contains(pkg)
 
     private fun applyForeground(pkg: String) {
         currentForegroundPkg = pkg
@@ -2027,6 +2052,9 @@ class RingOverlayService : Service() {
     private fun showNotificationIcon(pkg: String) {
         if (pkg == packageName) return   // evita bucles con la notificación propia
         if (trackedControllers.any { it.packageName == pkg }) return   // I-005
+        // F113: en apps de la lista NO se pinta nada (estricto) — ni siquiera
+        // el destello del icono: el ring está retirado y no debe reaparecer.
+        if (shouldHide(currentForegroundPkg)) return
         val icon = runCatching {
             packageManager.getApplicationIcon(pkg).toBitmap(96, 96)
         }.getOrNull() ?: return

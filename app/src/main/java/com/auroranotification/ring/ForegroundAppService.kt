@@ -26,6 +26,7 @@ class ForegroundAppService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { pkg ->
+                lastPkg = pkg   // F113: último pkg conocido (arranque del ring)
                 RingEvents.onForegroundApp?.invoke(pkg)
                 maybeSampleBackground()
             }
@@ -33,6 +34,17 @@ class ForegroundAppService : AccessibilityService() {
     }
 
     override fun onInterrupt() {}
+
+    companion object {
+        /**
+         * F113: último pkg en primer plano que se ha visto. Lo guarda el
+         * servicio de accesibilidad (vive en el mismo proceso) para que al
+         * arrancar el ring se sepa DÓNDE está el usuario y no se monte la
+         * ventana sobre una app de la lista de ocultar.
+         */
+        @Volatile
+        var lastPkg: String? = null
+    }
 
     private fun maybeSampleBackground() {
         // F83: solo Aurora Ambient (maestro + color) muestrea — «Adaptar al
