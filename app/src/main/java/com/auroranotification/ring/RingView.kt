@@ -346,9 +346,10 @@ class RingView(context: Context) : View(context) {
         }
         // F58: burbuja de brújula del tamaño del ring principal
         if (compassBubble) extra += dp(10f) + ringSizePx
-        // F61: burbujas de acciones rápidas apiladas (F115: N, según selección)
+        // F61/F115/F116b: burbujas de acciones rápidas apiladas (N, con aire:
+        //22 dp al ring +14 dp entre burbujas — debe cuadrar con qaTargets)
         if (qaActive && qaCount > 0) {
-            extra += dp(10f) + qaCount * ringSizePx + (qaCount - 1) * dp(8f)
+            extra += dp(22f) + qaCount * ringSizePx + (qaCount - 1) * dp(14f)
         }
         // F63: burbuja de mensaje 💬 (la última de la pila) — F77: solo el
         // disco (sin panel de texto), el contenido se ve al tocar
@@ -1012,9 +1013,11 @@ class RingView(context: Context) : View(context) {
         }
         if (compassBubble) baseY += dp(10f) + ringSizePx
         val cx = ringSizePx / 2f
-        val step = ringSizePx + dp(8f)   // separación entre burbujas (igual que antes)
+        // F116b: más aire —22 dp del ring a la primera burbuja y14 dp
+        // entre burbujas (antes10/8 y se veían superpuestas).
+        val step = ringSizePx + dp(14f)
         return (0 until qaCount).map { k ->
-            Pair(cx, baseY + dp(10f) + ringSizePx / 2f + k * step)
+            Pair(cx, baseY + dp(22f) + ringSizePx / 2f + k * step)
         }
     }
 

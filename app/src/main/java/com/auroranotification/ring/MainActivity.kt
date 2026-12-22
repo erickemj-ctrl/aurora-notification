@@ -2150,6 +2150,13 @@ class MainActivity : Activity() {
     }
 
     /** F62: demo completa — ring → música → saltos → brújula → acciones → cascada → reset. */
+    /**
+     * F62/F116 — Demo completo POR FASES: cada fase muestra UNA sola cosa
+     * y se retira antes de la siguiente (antes salía todo apilado — música +
+     * brújula + acciones a la vez — y quedaba recargado). Secuencia:
+     * música → brújula → acciones rápidas (N burbujas + emojis) →
+     * vistazo de PASOS → vistazo de ALMACENAMIENTO → pliegue (F113).
+     */
     private fun runPreviewDemo() {
         val rv = previewRing ?: return
         cancelPreviewDemo()
@@ -2161,14 +2168,43 @@ class MainActivity : Activity() {
             previewDemoRunnables.add(r)
             window.decorView.postDelayed(r, delayMs)
         }
-        at(150) { rv.showMediaRing(); syncPreviewChips() }
-        at(1750) { rv.previewShowSkip(); syncPreviewChips() }
+
+        // Fase1: música (anillo de media + puntos de salto) → se retira
+        at(200) { rv.showMediaRing(); syncPreviewChips() }
+        at(1400) { rv.previewShowSkip(); syncPreviewChips() }
+        at(2800) { rv.hideMediaRing(animated = true); syncPreviewChips() }
+
+        // Fase2: brújula (sola) → se retira
         at(3300) { rv.showCompass(RingSettings.compassDurationMs(this)); syncPreviewChips() }
-        at(4900) { rv.showQuickActionsDots(); syncPreviewChips() }
-        at(6500) { rv.previewCascade(1); syncPreviewChips() }   // se enrolla la ⏱ primero
-        at(9000) { rv.hideCompass(animated = true); syncPreviewChips() }
-        at(9600) { rv.hideMediaRing(animated = true); syncPreviewChips() }
-        at(10800) { syncPreviewChips() }
+        at(5600) { rv.hideCompass(animated = true); syncPreviewChips() }
+
+        // Fase3: acciones rápidas (N burbujas + emojis) → pliegue de una
+        at(6100) { rv.showQuickActionsDots(); syncPreviewChips() }
+        at(8000) { rv.previewCascade(1); syncPreviewChips() }
+        at(9200) { rv.hideQuickActionsDots(animated = true); syncPreviewChips() }
+
+        // Fase4: vistazo de PASOS (F109)
+        at(9700) {
+            rv.showGlance("steps", "7.432/10.000", 2400L, 0.743f)
+            syncPreviewChips()
+        }
+
+        // Fase5: vistazo de ALMACENAMIENTO + RAM (F110) — encadena sin
+        // parpadeo (showGlance cancela el revert del anterior)
+        at(12000) {
+            rv.showGlance("storage", "62% · RAM 48%", 2400L)
+            syncPreviewChips()
+        }
+
+        // Fase6: finale — pliegue de salida (F113) y regreso
+        at(14600) {
+            rv.setRingVisible(false, animated = true) {
+                rv.setRingVisible(true, animated = true)
+                syncPreviewChips()
+            }
+            syncPreviewChips()
+        }
+        at(16800) { syncPreviewChips() }
     }
 
     private fun cancelPreviewDemo() {
