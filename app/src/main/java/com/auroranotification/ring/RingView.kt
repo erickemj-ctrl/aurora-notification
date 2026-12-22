@@ -354,6 +354,8 @@ class RingView(context: Context) : View(context) {
         // F63: burbuja de mensaje 💬 (la última de la pila) — F77: solo el
         // disco (sin panel de texto), el contenido se ve al tocar
         if (msgActive) extra += dp(10f) + ringSizePx
+        // F119: píldora de llamada (último slot de la pila)
+        if (callActive) extra += callExtraPx()
         // F107: pila de chips de suma de tiempo (+1/+5/+10 min)
         if (addTimeVisible) extra += dp(8f) + 3f * dp(34f) + 2f * dp(5f)
         return extra
@@ -1448,6 +1450,76 @@ class RingView(context: Context) : View(context) {
         }
     }
 
+    // ---------- F119: llamadas en el ring (píldora bajo el ring) ----------
+    // Muestra quién llama (entrante) o que la llamada está en curso; el toque
+    // abre la app de teléfono. El nombre viene de la notificación del marcador
+    // (EXTRA_NAME) y el estado de TelephonyCallback (READ_PHONE_STATE, ya
+    // concedido) — sin pedir ningún permiso nuevo.
+    private var callActive = false
+    private var callRinging = false
+    private var callName: String? = null
+    private var pendingCallTap = false
+
+    /** Toque en la píldora → abrir la app de teléfono (el servicio la resuelve). */
+    var onCallTap: (() -> Unit)? = null
+
+    /** Altura extra que ocupa la píldora en la ventana. */
+    private fun callExtraPx(): Float = if (callActive) dp(10f) + dp(38f) else 0f
+
+    /** F119: muestra la píldora (ringing = entrante, si no = en curso). */
+    fun showCall(ringing: Boolean, name: String?) {
+        callActive = true
+        callRinging = ringing
+        callName = name
+        requestLayout()   // la ventana crece hacia abajo (como la brújula)
+        invalidate()
+    }
+
+    /** F119: oculta la píldora (llamada terminada o cancelada). */
+    fun hideCall() {
+        if (!callActive) return
+        callActive = false
+        callName = null
+        requestLayout()
+        invalidate()
+    }
+
+    fun callShowing(): Boolean = callActive
+    fun callIsRinging(): Boolean = callActive && callRinging
+
+    /** F119: ¿la píldora está en este punto? (es el ÚLTIMO slot de la pila). */
+    private fun callHitTest(x: Float, y: Float): Boolean {
+        if (!callActive) return false
+        val top = ringSizePx + (mediaExtraPx() - callExtraPx()) + dp(10f)
+        return x >= dp(3f) && x <= ringSizePx - dp(3f) &&
+            y >= top && y <= top + dp(38f)
+    }
+
+    /** F119: píldora de llamada — redondeada, con 📞 y el nombre (o el estado). */
+    private fun drawCallLayer(canvas: Canvas) {
+        if (ambientShrink > 0.01f) return   // F78: encogido en horizontal → nada
+        if (!callActive) return
+        val top = ringSizePx + (mediaExtraPx() - callExtraPx()) + dp(10f)
+        val rect = RectF(dp(3f), top, ringSizePx - dp(3f), top + dp(38f))
+        fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f)
+        canvas.drawRoundRect(rect, dp(12f), dp(12f), fillPaint)
+        // Acento: rojo mientras suena, ámbar en curso (identidad del sistema)
+        val accent = if (callRinging) Color.rgb(239, 68, 68) else Color.rgb(245, 158, 11)
+        fillPaint.color = withAlpha(accent, 0.95f)
+        canvas.drawCircle(rect.left + dp(13f), rect.centerY(), dp(5f), fillPaint)
+        val raw = "📞 " + (callName ?: context.getString(
+            if (callRinging) R.string.call_incoming else R.string.call_active
+        ))
+        callTextPaint.textSize = dp(10f)
+        callTextPaint.color = Color.WHITE
+        val maxW = rect.width() - dp(34f)
+        val txt = android.text.TextUtils.ellipsize(
+            raw, callTextPaint, maxW, android.text.TextUtils.TruncateAt.END
+        ).toString()
+        val baseline = rect.centerY() - (callTextPaint.descent() + callTextPaint.ascent()) / 2f
+        canvas.drawText(txt, rect.left + dp(24f), baseline, callTextPaint)
+    }
+
     // ---------- F62: accesos para la vista previa en vivo de Ajustes ----------
     fun previewShowSkip() = showSkipDots()
     fun previewHideSkip() = hideSkipDots()
@@ -1456,7 +1528,7 @@ class RingView(context: Context) : View(context) {
     fun previewCompassActive() = compassBubble
     fun previewQuickActive() = qaActive
     fun previewExtrasActive(): Boolean =
-        mediaActive || compassBubble || qaActive || skipRevealed
+        mediaActive || compassBubble || qaActive || skipRevealed || callActive
 
     /** Restablece al instante todos los extras (salir de Ajustes, pausa, demo). */
     fun previewResetExtras() {
@@ -1464,6 +1536,7 @@ class RingView(context: Context) : View(context) {
         hideCompass(animated = false)
         hideQuickActionsDots(animated = false)
         hideMessageDot(animated = false)   // F63
+        hideCall()                          // F119
     }
 
     /** Rumbo del sensor (0 = norte magnético). Solo repinta si la burbuja está visible. */
@@ -1760,7 +1833,7 @@ class RingView(context: Context) : View(context) {
         // que se consume sin acciones si no hay ring de media; F63: o a la
         // burbuja de mensaje 💬):
         if (event.y >= ringSizePx - dp(6f) &&
-            (mediaActive || compassBubble || qaActive || msgActive)
+            (mediaActive || compassBubble || qaActive || msgActive || callActive)
         ) {
             // F61: las burbujas de acciones rápidas tienen prioridad de toque
             if (qaActive) {
@@ -1835,6 +1908,33 @@ class RingView(context: Context) : View(context) {
                     android.view.MotionEvent.ACTION_CANCEL -> {
                         pendingMsg = false
                         return true
+                    }
+                }
+            }
+            // F119: píldora de llamada (último slot) — toque → app de teléfono
+            if (callActive) {
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        if (callHitTest(event.x, event.y)) {
+                            pendingCallTap = true
+                            return true
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP -> {
+                        if (pendingCallTap) {
+                            pendingCallTap = false
+                            if (callHitTest(event.x, event.y)) {
+                                performHaptic()
+                                onCallTap?.invoke()
+                            }
+                            return true
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        if (pendingCallTap) {
+                            pendingCallTap = false
+                            return true
+                        }
                     }
                 }
             }
@@ -2297,6 +2397,12 @@ class RingView(context: Context) : View(context) {
     }
     private val chipTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    // F119: texto de la píldora de llamada (TextPaint para poder recortar
+    // el nombre con ellipsize sin tocar la pintura de los chips)
+    private val callTextPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.LEFT
         typeface = Typeface.DEFAULT_BOLD
     }
     // F74: el panel de mensajes mide sus líneas con este Paint (measureText)
@@ -2851,6 +2957,8 @@ class RingView(context: Context) : View(context) {
         drawQuickActionsLayer(canvas)
         // F63: burbuja de mensaje 💬 con badge de no leídos
         drawMsgLayer(canvas)
+        // F119: píldora de llamada (la última de la pila)
+        drawCallLayer(canvas)
         // F107: chips de suma de tiempo (+1/+5/+10 min)
         drawAddTimeLayer(canvas)
     }

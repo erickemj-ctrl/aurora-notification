@@ -205,6 +205,8 @@
     <string name="msg_card_list">Recent messages</string>
     <string name="msg_card_read">Read</string>
     <string name="msg_card_copy">Copy</string>
+    <string name="call_incoming">Incoming call</string>
+    <string name="call_active">Call in progress</string>
     <string name="msg_card_code">Code</string>
     <string name="msg_code_copied">Code copied</string>
     <string name="msg_card_mute">Mute</string>

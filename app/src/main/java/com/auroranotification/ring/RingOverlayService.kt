@@ -243,6 +243,18 @@ class RingOverlayService : Service() {
         RingEvents.onDownloadProgress = { pkg, pct ->
             mainHandler.post { onDownloadProgress(pkg, pct) }
         }
+        // F119: nombre del llamador (notificación de llamada del marcador)
+        RingEvents.onCallName = { nm ->
+            mainHandler.post {
+                callName = nm
+                // si la llamada ya está visible, actualiza el nombre al vuelo
+                if (callStateNow != TelephonyManager.CALL_STATE_IDLE) {
+                    ringView?.showCall(
+                        callStateNow == TelephonyManager.CALL_STATE_RINGING, nm
+                    )
+                }
+            }
+        }
         // F101b (SOLO depuración): forzar el ETA bajo el ring (--es eta "≈9 min")
         RingEvents.onDebugEta = { eta ->
             mainHandler.post { ringView?.showChargeEta(eta, 10_000L) }
@@ -295,6 +307,13 @@ class RingOverlayService : Service() {
                 )
             }
         }
+        // F119 (SOLO depuración): simular una llamada — `--es call1 … --es name …`
+        RingEvents.onDebugCall = { state, nm ->
+            mainHandler.post {
+                if (nm != null) callName = nm
+                applyCallState(state)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -342,6 +361,8 @@ class RingOverlayService : Service() {
         RingEvents.onDebugGlance = null        // F109/F110
         RingEvents.onDebugHide = null          // F113
         RingEvents.onDebugBurn = null          // F117
+        RingEvents.onCallName = null           // F119
+        RingEvents.onDebugCall = null          // F119
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)
@@ -443,6 +464,17 @@ class RingOverlayService : Service() {
             toggleTorch()
         }
         view.onSwipe = { dir -> haptic(); swipeAction(dir) }
+        // F119: toque en la píldora de llamada → app de teléfono (para contestar)
+        view.onCallTap = {
+            haptic()
+            runCatching {
+                // ACTION_DIAL abre el marcador; con una llamada entrante el
+                // propio marcador muestra la pantalla de contestar.
+                startActivity(
+                    Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
         // F107: chips +1/+5/+10 min — suman a la cuenta atrás en marcha
         view.onAddTime = { mins -> haptic(); addCountdownMinutes(mins) }
         // F63: tocar la burbuja 💬 abre la tarjeta con el mensaje
@@ -846,15 +878,20 @@ class RingOverlayService : Service() {
         cm.registerDefaultNetworkCallback(callback)
         networkCallback = callback
 
-        // Señal móvil + tipo de red (4G/5G)
+        // Señal móvil + tipo de red (4G/5G) — F119: también estado de llamada
         val cb = object : TelephonyCallback(),
             TelephonyCallback.SignalStrengthsListener,
-            TelephonyCallback.DataConnectionStateListener {
+            TelephonyCallback.DataConnectionStateListener,
+            TelephonyCallback.CallStateListener {
             override fun onSignalStrengthsChanged(signalStrength: android.telephony.SignalStrength) {
                 signalLevel = signalStrength.cellSignalStrengths
                     .maxOfOrNull { it.level } ?: 0
                 updateNetworkLabel()
                 publish()
+            }
+
+            override fun onCallStateChanged(state: Int) {
+                applyCallState(state)   // F119: píldora de llamada en el ring
             }
 
             override fun onDataConnectionStateChanged(state: Int, networkType: Int) {
@@ -865,8 +902,10 @@ class RingOverlayService : Service() {
         try {
             telephonyManager.registerTelephonyCallback(mainExecutor, cb)
             telephonyCallback = cb
-        } catch (_: SecurityException) {
+            android.util.Log.d("AuroraDbg", "F119 telephony: call-state REGISTRADO")
+        } catch (e: SecurityException) {
             // Sin READ_PHONE_STATE: el ring sigue con batería y conectividad.
+            android.util.Log.d("AuroraDbg", "F119 telephony: sin READ_PHONE_STATE")
         }
 
         // F2: reproducción de música → nota musical.
@@ -2264,6 +2303,39 @@ class RingOverlayService : Service() {
                 android.util.Log.d(
                     "AuroraDbg", "F118 swipe $dir → pista (sesión=${c != null})"
                 )
+            }
+        }
+    }
+
+    // ---------- F119: llamadas en el ring ----------
+    /** Estado actual de la llamada (IDLE = sin llamada). */
+    private var callStateNow = TelephonyManager.CALL_STATE_IDLE
+
+    /** Nombre del llamador — vive SOLO en memoria (viene de la notificación
+     *  del marcador, EXTRA_NAME; nunca se guarda en disco, REQ-007). */
+    private var callName: String? = null
+
+    /** F119: estado de llamada → píldora en el ring (entrante / en curso). */
+    private fun applyCallState(state: Int) {
+        val v = ringView ?: return
+        callStateNow = state
+        when (state) {
+            TelephonyManager.CALL_STATE_RINGING -> {
+                android.util.Log.d(
+                    "AuroraDbg", "F119 llamada ENTRANTE nombre=${callName ?: "-"}"
+                )
+                v.showCall(ringing = true, name = callName)
+            }
+            TelephonyManager.CALL_STATE_OFFHOOK -> {
+                android.util.Log.d(
+                    "AuroraDbg", "F119 llamada EN CURSO nombre=${callName ?: "-"}"
+                )
+                v.showCall(ringing = false, name = callName)
+            }
+            else -> {
+                android.util.Log.d("AuroraDbg", "F119 llamada terminada")
+                v.hideCall()
+                callName = null
             }
         }
     }

@@ -134,6 +134,23 @@ class AuroraNotificationListener : NotificationListenerService() {
                         RingEvents.onDebugBurn?.invoke()
                         return
                     }
+                    // F119 (SOLO depuración): simular una llamada —
+                    // `--es call1 incoming|active|idle [--es name "Ana"]`.
+                    intent.getStringExtra("call1")?.let { st ->
+                        val nm = intent.getStringExtra("name")
+                        RingEvents.onDebugCall?.invoke(
+                            when (st) {
+                                "incoming" ->
+                                    android.telephony.TelephonyManager.CALL_STATE_RINGING
+                                "active" ->
+                                    android.telephony.TelephonyManager.CALL_STATE_OFFHOOK
+                                else ->
+                                    android.telephony.TelephonyManager.CALL_STATE_IDLE
+                            },
+                            nm
+                        )
+                        return
+                    }
                     // F108c (SOLO depuración): volcar los hilos encolados
                     // (`--es dumpthreads`) — comprueba si el hilo conserva la
                     // acción de respuesta tras llegar un resumen.
@@ -269,6 +286,15 @@ class AuroraNotificationListener : NotificationListenerService() {
             if (total > 0 && cur in 0..total && !indeterminate) {
                 RingEvents.onDownloadProgress?.invoke(pkg, (cur * 100) / total)
             }
+        }
+
+        // F119: notificación de llamada del marcador → nombre del llamador.
+        // El marcador publica el nombre en EXTRA_TITLE (CallStyle); solo se
+        // pasa por memoria (REQ-007) y NO depende de la vista previa de
+        // mensajes (que puede estar apagada).
+        if (n0?.category == android.app.Notification.CATEGORY_CALL) {
+            val nm = ex0?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
+            RingEvents.onCallName?.invoke(nm)
         }
 
         // F63: vista previa de mensajes — apagada por defecto.

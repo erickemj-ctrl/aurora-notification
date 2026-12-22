@@ -214,6 +214,8 @@
     <string name="msg_card_list">Mensajes recientes</string>
     <string name="msg_card_read">Leído</string>
     <string name="msg_card_copy">Copiar</string>
+    <string name="call_incoming">Llamada entrante</string>
+    <string name="call_active">Llamada en curso</string>
     <string name="msg_card_code">Código</string>
     <string name="msg_code_copied">Código copiado</string>
     <string name="msg_card_mute">Silenciar</string>

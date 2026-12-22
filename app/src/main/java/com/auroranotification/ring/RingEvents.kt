@@ -88,6 +88,14 @@ object RingEvents {
     @Volatile
     var onDebugBurn: (() -> Unit)? = null
 
+    /** F119: nombre del llamador (notificación de llamada del marcador). */
+    @Volatile
+    var onCallName: ((String?) -> Unit)? = null
+
+    /** F119 (depuración): simular una llamada — estado de telefonía + nombre. */
+    @Volatile
+    var onDebugCall: ((Int, String?) -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }
