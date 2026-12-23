@@ -252,6 +252,10 @@ class RingOverlayService : Service() {
         RingEvents.onCallName = { nm ->
             mainHandler.post {
                 callName = nm
+                android.util.Log.d(
+                    "AuroraDbg", "F119 nombre del llamador=${nm ?: "-"} " +
+                        "estado=$callStateNow vista=${ringView != null}"
+                )
                 // si la llamada ya está visible, actualiza el nombre al vuelo
                 if (callStateNow != TelephonyManager.CALL_STATE_IDLE) {
                     ringView?.showCall(

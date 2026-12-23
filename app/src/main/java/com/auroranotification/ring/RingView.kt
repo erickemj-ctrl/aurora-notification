@@ -1490,11 +1490,12 @@ class RingView(context: Context) : View(context) {
      *  la IZQUIERDA y el ring no se mueve de su sitio. */
     private fun callPillWidthPx(): Float {
         if (!callActive) return ringSizePx
-        callTextPaint.textSize = dp(10f)
+        callTextPaint.textSize = dp(9.5f)
         // F133: si suena y hay botones, dejarles su hueco (6+28+4+28 = 66dp)
         val btns = if (callRinging && (callHasAnswer || callHasDecline)) dp(66f) else 0f
         val needed = callTextPaint.measureText(callRawText()) + dp(30f) + btns
-        return minOf(maxOf(ringSizePx, needed, dp(84f)), dp(260f))
+        // Techo generoso para que el NOMBRE de quien llama no se recorte
+        return minOf(maxOf(ringSizePx, needed, dp(84f)), dp(300f))
     }
 
     /** F119: muestra la píldora (ringing = entrante, si no = en curso).
@@ -1608,7 +1609,7 @@ class RingView(context: Context) : View(context) {
         fillPaint.color = withAlpha(accent, 0.95f)
         canvas.drawCircle(rect.left + dp(13f), rect.centerY(), dp(5f), fillPaint)
         val raw = callRawText()   // F129: mismo texto que define el ancho
-        callTextPaint.textSize = dp(10f)
+        callTextPaint.textSize = dp(9.5f)
         callTextPaint.color = Color.WHITE
         // F133: hueco para los botones Contestar / Rechazar (solo si suena)
         val btns = callRinging && (callHasAnswer || callHasDecline)
@@ -2048,6 +2049,11 @@ class RingView(context: Context) : View(context) {
                 when (event.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         val c = callHitTest(event.x, event.y)
+                        android.util.Log.d(
+                            "AuroraDbg", "F133 pill tap hit=$c ringing=$callRinging " +
+                                "ans=$callHasAnswer dec=$callHasDecline " +
+                                "x=${event.x} y=${event.y} w=$width"
+                        )
                         if (c != 0) {
                             pendingCallTap = true
                             pendingCallBtn = c

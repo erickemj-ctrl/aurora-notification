@@ -317,6 +317,14 @@ class AuroraNotificationListener : NotificationListenerService() {
         if (n0?.category == android.app.Notification.CATEGORY_CALL) {
             val nm = ex0?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
             RingEvents.onCallName?.invoke(nm)
+            // F133 (diagnóstico): qué trae realmente la notificación
+            android.util.Log.d(
+                "AuroraDbg", "F133 notif CALL pkg=$pkg title=$nm extraText=" +
+                    (ex0?.getCharSequence(android.app.Notification.EXTRA_TEXT) ?: "-") +
+                    " actions=[" + (n0.actions?.joinToString(" | ") {
+                        (it.title?.toString() ?: "?") + "->" + (it.actionIntent != null)
+                    } ?: "ninguna") + "]"
+            )
             // F133: acciones de la notificación (Contestar / Rechazar). El
             // PendingIntent lo crea el marcador; se guarda SOLO en memoria
             // (REQ-007) y se envía desde la píldora del ring.
