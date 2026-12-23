@@ -630,11 +630,13 @@
     </div>
     <p>Aurora Ring · <em>Golden hour over the hills</em></p>
 
-    <!-- Contadores: visitas (badge externo) + descargas (API de GitHub) -->
+    <!-- Contadores: visitas a GitHub (badge que solo se dispara con un clic
+         real hacia github.com) + descargas (API de GitHub) -->
     <div class="stats" aria-label="Estadísticas de la página">
       <span class="stat-pill stat-visits">
-        <span data-i18n="st_visits">Visitas</span>
-        <img src="https://visitor-badge.laobi.icu/badge?page_id=aurora-ring-visits" alt="" class="visits-badge" loading="lazy">
+        <span data-i18n="st_visits">Visitas a GitHub</span>
+        <b id="ghCount">…</b>
+        <img id="ghBadge" class="visits-badge" alt="" hidden>
       </span>
       <span class="stat-pill stat-dl">
         <span data-i18n="st_downloads">Descargas</span>

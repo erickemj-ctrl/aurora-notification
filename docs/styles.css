@@ -668,6 +668,9 @@ footer {
 }
 .stat-pill b { color: var(--cyan); font-family: var(--font-mono); font-size: .92rem; }
 .visits-badge { height: 20px; display: block; }
+/* F128: el badge de GitHub está oculto hasta el primer clic (leer el badge
+   incrementa el contador, así que no debe cargarse solo por visitar) */
+.visits-badge[hidden] { display: none; }
 
 /* ---- Colapso del changelog archivado ---- */
 .collapse { max-width: 900px; margin: 26px auto 0; text-align: left; }

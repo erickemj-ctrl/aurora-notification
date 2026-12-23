@@ -224,7 +224,7 @@
       contact_t: "Contacto",
       legal: "Aurora Ring no está afiliado a Apple ni a Google/Android. «Inspired by iPhone» describe la inspiración visual; toda la implementación es original.",
 
-      st_visits: "Visitas", st_downloads: "Descargas",
+      st_visits: "Visitas a GitHub", st_downloads: "Descargas",
       ft_code: "Código en GitHub", ft_dl: "Descargas",
       ft_note: "Hecho con ✨ para Android · Requiere Android 12+"
     },
@@ -444,7 +444,7 @@
       contact_t: "Contact",
       legal: "Aurora Ring is not affiliated with Apple or Google/Android. “Inspired by iPhone” describes the visual inspiration; the entire implementation is original.",
 
-      st_visits: "Visits", st_downloads: "Downloads",
+      st_visits: "GitHub visits", st_downloads: "Downloads",
       ft_code: "Code on GitHub", ft_dl: "Downloads",
       ft_note: "Made with ✨ for Android · Requires Android 12+"
     }
