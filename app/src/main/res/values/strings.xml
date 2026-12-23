@@ -88,6 +88,8 @@
     <string name="about_support_body">Aurora Ring siempre será gratis: sin funciones de pago ni suscripciones. Si te gusta y quieres ayudar a que siga creciendo, invítame a un café ☕. Cualquier aporte, por pequeño que sea, marca la diferencia.</string>
     <string name="about_support_amounts">Sugeridos: $1 · $3 · $5</string>
     <string name="about_support_btn">☕ Invítame a un café</string>
+    <string name="about_support_err">No se pudo abrir el navegador</string>
+    <string name="about_support_thanks">Gracias por considerar apoyar el proyecto. Tu aporte va directo al desarrollo de Aurora Ring: ayuda a seguir mejorando la app y a materializar nuevas ideas para Android.</string>
     <!-- F124: widget maestro (todas las funciones) -->
     <string name="master_desc">Todas las funciones de Aurora en un solo widget</string>
     <string name="master_status">%1$s · %2$d%%</string>

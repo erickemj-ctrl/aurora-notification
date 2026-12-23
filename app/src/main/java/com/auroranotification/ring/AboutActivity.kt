@@ -23,7 +23,7 @@ import android.widget.VideoView
  */
 class AboutActivity : Activity() {
 
-    private companion object {
+    companion object {
         /** Página de donación de Ko-fi (panel simplificado, sin JS de terceros). */
         const val KOFI_URL = "https://ko-fi.com/emjapps/donate"
     }
@@ -144,9 +144,10 @@ class AboutActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(6) }
                 setOnClickListener {
-                    runCatching {
+                    val ok = runCatching {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL)))
-                    }
+                    }.isSuccess
+                    android.util.Log.d("AuroraDbg", "F127 ko-fi desde Acerca open=$ok")
                 }
             })
         })

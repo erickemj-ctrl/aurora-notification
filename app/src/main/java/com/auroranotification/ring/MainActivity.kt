@@ -1819,6 +1819,50 @@ class MainActivity : Activity() {
             })
         })
 
+        // F127: apoyo del proyecto (Ko-fi) — sección propia en Información,
+        // además de la tarjeta de «Acerca de». Es un enlace normal al
+        // navegador externo: la app NO necesita el permiso INTERNET (REQ-007).
+        content.addView(section(getString(R.string.about_support_title), "bolt_center") { card ->
+            card.addView(body(getString(R.string.about_support_body)))
+            card.addView(label(getString(R.string.about_support_amounts)).apply {
+                setPadding(0, dp(10), 0, dp(2))
+            })
+            card.addView(Button(this).apply {
+                text = getString(R.string.about_support_btn)
+                setOnClickListener {
+                    val ok = runCatching {
+                        startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                android.net.Uri.parse(AboutActivity.KOFI_URL)
+                            )
+                        )
+                    }.isSuccess
+                    android.util.Log.d("AuroraDbg", "F127 ko-fi desde Información open=$ok")
+                    if (!ok) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.about_support_err),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            })
+            // F128: logo EMJ Apps + agradecimiento (el de «Acerca de» ya lo
+            // tiene arriba en «Creado por EMJ Apps»; aquí es la sección propia)
+            card.addView(body(getString(R.string.about_support_thanks)).apply {
+                setPadding(0, dp(14), 0, dp(6))
+            })
+            card.addView(ImageView(this).apply {
+                setImageResource(R.drawable.emj_apps_footer)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = getString(R.string.about_logo_desc)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(110)
+                ).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            })
+        })
+
 
         // SECCIÓN: Temporizador y brújula (F107) — antes el temporizador
         // estaba escondido en «De un vistazo» y la duración de la brújula en
@@ -2013,11 +2057,11 @@ class MainActivity : Activity() {
             listOf(0, 2),      // Apariencia: Personalizar + Escenas
             listOf(1),         // Animaciones
             listOf(3),         // Mensajes
-            listOf(5, 9),      // Vistazo: vistazo + temporizador/brújula
+            listOf(5, 10),     // Vistazo: vistazo + temporizador/brújula
             listOf(4, 7),      // Ring: mostrar/ocultar + posición/gestos
             listOf(6),         // Permisos
-            listOf(10),        // R3: Barra de estado (Shizuku)
-            listOf(8)          // Información — SIEMPRE la última
+            listOf(11),        // R3: Barra de estado (Shizuku)
+            listOf(8, 9)       // Información: info + apoyo (Ko-fi) - SIEMPRE la última
         )
         showHub()
         refreshPreview()
