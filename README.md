@@ -28,6 +28,10 @@ corner, featuring:
 
 🌐 **Web:** https://erickemj-ctrl.github.io/aurora-notification/
 
+☕ **Support the project:** https://ko-fi.com/emjapps/donate — Aurora Ring will
+always be free (no paid features, no subscriptions). If it helps you, you can
+buy me a coffee from **$1**; every contribution, big or small, counts.
+
 ## Requirements
 
 - Android 12 (API 31) or newer.

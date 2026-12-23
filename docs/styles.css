@@ -720,3 +720,21 @@ footer {
   .hero { padding-top: 70px; }
   .trust li { font-size: .8rem; padding: 6px 11px; }
 }
+
+/* F127 · Ko-fi: montos sugeridos ($1 · $3 · $5) */
+.kofi-amounts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0 16px;
+}
+.kofi-amounts span {
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: 999px;
+  padding: 5px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: #E8EDF5;
+  background: rgba(255, 255, 255, .06);
+}

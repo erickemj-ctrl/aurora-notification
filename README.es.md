@@ -28,6 +28,10 @@ superior derecha, con:
 
 🌐 **Web:** https://erickemj-ctrl.github.io/aurora-notification/
 
+☕ **Apoya el proyecto:** https://ko-fi.com/emjapps/donate — Aurora Ring será
+siempre gratis (sin funciones de pago ni suscripciones). Si te resulta útil,
+puedes invitarme a un café **desde $1**; cualquier aporte cuenta.
+
 ## Requisitos
 
 - Android 12 (API 31) o superior.

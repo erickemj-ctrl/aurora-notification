@@ -74,6 +74,10 @@
 
       n40_h: "Novedades de la 0.4.0",
       n40_sub: "Golden hour over the hills — el cuarto verso de la serie.",
+      sup_t: "☕ Apoya el proyecto",
+      sup_p: "Aurora Ring siempre será gratis: sin funciones de pago ni suscripciones. Si te gusta y quieres ayudar a que siga creciendo, invítame a un café. Cualquier aporte, por pequeño que sea, marca la diferencia.",
+      sup_btn: "☕ Invítame a un café",
+      ft_kofi: "☕ Apoya el proyecto",
       n40_w_t: "Widget maestro",
       n40_w1: "Un solo widget 4×3 con todas las funciones: tema, escena, mostrar/ocultar, música, linterna, temporizador, brújula, clima, app, No Molestes, cámara y ajustes",
       n40_w2: "Cabecera en vivo con la miniatura del ring, el tema, el % de batería y el estado",
@@ -289,6 +293,10 @@
 
       n40_h: "What's new in 0.4.0",
       n40_sub: "Golden hour over the hills — the fourth verse of the series.",
+      sup_t: "☕ Support the project",
+      sup_p: "Aurora Ring will always be free: no paid features, no subscriptions. If you enjoy it and want to help it keep growing, buy me a coffee. Any contribution, no matter how small, makes a difference.",
+      sup_btn: "☕ Buy me a coffee",
+      ft_kofi: "☕ Support the project",
       n40_w_t: "Master widget",
       n40_w1: "A single 4×3 widget with every function: theme, scene, show/hide, music, flashlight, timer, compass, weather, app, Do Not Disturb, camera and settings",
       n40_w2: "Live header with the ring thumbnail, the theme, the battery % and the state",

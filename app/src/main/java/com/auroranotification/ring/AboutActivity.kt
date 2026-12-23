@@ -2,6 +2,7 @@ package com.auroranotification.ring
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -21,6 +22,11 @@ import android.widget.VideoView
  * F16 — Acerca de: identidad Aurora, créditos, privacidad y licencia.
  */
 class AboutActivity : Activity() {
+
+    private companion object {
+        /** Página de donación de Ko-fi (panel simplificado, sin JS de terceros). */
+        const val KOFI_URL = "https://ko-fi.com/emjapps/donate"
+    }
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
@@ -116,6 +122,32 @@ class AboutActivity : Activity() {
             })
             it.addView(body(getString(R.string.about_dev_body)).apply {
                 setPadding(0, dp(14), 0, 0)
+            })
+        })
+        // F127: apoyo del proyecto (Ko-fi). Es un enlace normal: se abre en el
+        // navegador externo, así que la app NO necesita el permiso INTERNET
+        // (REQ-007 intacto, sin permisos nuevos).
+        content.addView(card(getString(R.string.about_support_title)) {
+            it.addView(body(getString(R.string.about_support_body)))
+            it.addView(TextView(this@AboutActivity).apply {
+                text = getString(R.string.about_support_amounts)
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(UiAccent.get(this@AboutActivity))
+                gravity = Gravity.CENTER
+                setPadding(0, dp(12), 0, dp(4))
+            })
+            it.addView(Button(this@AboutActivity).apply {
+                text = getString(R.string.about_support_btn)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(6) }
+                setOnClickListener {
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL)))
+                    }
+                }
             })
         })
         content.addView(card(getString(R.string.about_tools_title)) {
