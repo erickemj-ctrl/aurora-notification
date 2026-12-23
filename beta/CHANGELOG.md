@@ -17,6 +17,9 @@ The fourth verse of the series. 🌄
   parks the same pixels for hours (with a switch in Settings).
 - **Calls at a glance**: an incoming call shows the caller's name in a pill
   above the ring, with the same behavior as the notification bubble.
+- **Hang up from the ring**: while the phone rings, the pill shows a red ✕
+  that rejects the call with one tap, and the caller's name is always fully
+  visible (the pill widens to fit it).
 - **Flashlight brightness**: a slider to pick the torch level (Android 13+;
   older phones get full brightness).
 - **Heat protection**: a thermometer flash when the battery passes 40 °C and a
