@@ -1,4 +1,4 @@
-# Tester guide — Aurora Ring `v0.3.1 · Colors painting the morning`
+# Tester guide — Aurora Ring `v0.4.0 · Golden hour over the hills`
 
 ## 0. If you're coming from 0.2.0
 Install the new APK over the old one (same beta signature): **all your

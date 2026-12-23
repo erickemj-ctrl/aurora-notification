@@ -1,5 +1,52 @@
 # Changelog
 
+## v0.4.0 · *Golden hour over the hills* — 2026-12-22
+The fourth verse of the series. 🌄
+
+### Highlights
+- **Master widget (4×3)**: every Aurora function on your home screen in a
+  single widget — theme, scenes, show/hide, play/pause, flashlight, timer,
+  compass, weather, favorite app, Do Not Disturb, camera and settings, with a
+  live header (mini ring, theme, battery % and state).
+- **Widgets that keep themselves fresh**: battery % refreshes the widget the
+  moment it changes, they redraw after a reboot or after updating the app, and
+  they repaint when you resize them. The compact ring now shows the **% inside
+  the arc**, the scene button shows the **active scene**, and the switch turns
+  **amber** when the ring is hidden.
+- **Anti burn-in**: the ring drifts a few pixels on a schedule so it never
+  parks the same pixels for hours (with a switch in Settings).
+- **Calls at a glance**: an incoming call shows the caller's name in a pill
+  above the ring, with the same behavior as the notification bubble.
+- **Flashlight brightness**: a slider to pick the torch level (Android 13+;
+  older phones get full brightness).
+- **Heat protection**: a thermometer flash when the battery passes 40 °C and a
+  *heat mode* that calms the notification glow while it's hot.
+- **Anti-kill guide**: a new screen with the exact steps for your brand
+  (Xiaomi, Samsung, Huawei, OPPO, Vivo or stock) so the ring survives
+  background restrictions — the #1 reason the ring disappears.
+- **Quieter service**: the foreground notification is now invisible on the
+  lock screen, never badges and never makes a sound.
+- **Status bar (optional, Shizuku)**: hide the Wi‑Fi, signal and battery icons
+  or the clock, so only Aurora's ring shows. Third-party, optional, fully
+  local.
+- **Landscape**: the ring, the quick-action cascade and the call pill now lay
+  out correctly in horizontal, and touches near the status bar work again.
+- **Welcome video** with soft music (plays once, replayable from About) and a
+  new banner across the app.
+
+### Fixed
+- Ring gestures no longer miss taps near the edge of the screen in landscape.
+- The compact widget mixed languages when the app language differed from the
+  phone's (e.g. «Tema» next to «Scene»): every label is now resolved by the
+  app itself.
+- Only the first button of the compact widget responded to taps (stale
+  immutable PendingIntents).
+- Battery % read as 0 on Xiaomi/MIUI (falls back to the sticky broadcast).
+
+### Privacy
+No Internet permission, no analytics, no accounts. Weather remains the only
+network feature and it's optional. Everything is local.
+
 ## v0.3.1 · *Colors painting the morning* — 2026-12-19 (stable; the beta was promoted)
 The third verse of the series. 🎨
 

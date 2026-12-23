@@ -1,4 +1,4 @@
-# Aurora Ring — `v0.3.1 · Colors painting the morning` (stable)
+# Aurora Ring — `v0.4.0 · Golden hour over the hills` (stable)
 
 Thanks for being one of the first to try Aurora Ring! 🌌 Everything you need for the release.
 
