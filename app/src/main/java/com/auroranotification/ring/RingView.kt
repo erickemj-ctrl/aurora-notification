@@ -1491,8 +1491,8 @@ class RingView(context: Context) : View(context) {
     private fun callPillWidthPx(): Float {
         if (!callActive) return ringSizePx
         callTextPaint.textSize = dp(9.5f)
-        // F133: si suena y hay botones, dejarles su hueco (6+28+4+28 = 66dp)
-        val btns = if (callRinging && (callHasAnswer || callHasDecline)) dp(66f) else 0f
+        // F133: hueco solo para el botón ✕ Rechazar (6 de margen +28 =34dp)
+        val btns = if (callRinging && callHasDecline) dp(34f) else 0f
         val needed = callTextPaint.measureText(callRawText()) + dp(30f) + btns
         // Techo generoso para que el NOMBRE de quien llama no se recorte
         return minOf(maxOf(ringSizePx, needed, dp(84f)), dp(300f))
@@ -1577,16 +1577,12 @@ class RingView(context: Context) : View(context) {
         val top = ringSizePx + (mediaExtraPx() - callExtraPx()) + dp(10f)
         // F129: todo el ancho de la píldora (antes solo el ancho del ring)
         if (x < dp(3f) || x > width - dp(3f) || y < top || y > top + dp(38f)) return 0
-        if (callRinging && (callHasAnswer || callHasDecline)) {
+        if (callRinging && callHasDecline) {
+            // F133: solo queda el botón ✕ Rechazar/Colgar
             val bh = dp(38f) - dp(8f)
             val by = top + dp(4f)
-            // mismas coordenadas que drawCallLayer (6+28+4+28 =66dp)
-            val bx = width - dp(3f) - dp(6f) - dp(28f)   // rechazar
-            val ax = bx - dp(32f)                        // contestar
-            if (y >= by && y <= by + bh) {
-                if (x >= bx && x <= bx + dp(28f)) return 2
-                if (x >= ax && x <= ax + dp(28f)) return 3
-            }
+            val bx = width - dp(3f) - dp(6f) - dp(28f)
+            if (y >= by && y <= by + bh && x >= bx && x <= bx + dp(28f)) return 2
         }
         return 1
     }
@@ -1611,9 +1607,9 @@ class RingView(context: Context) : View(context) {
         val raw = callRawText()   // F129: mismo texto que define el ancho
         callTextPaint.textSize = dp(9.5f)
         callTextPaint.color = Color.WHITE
-        // F133: hueco para los botones Contestar / Rechazar (solo si suena)
-        val btns = callRinging && (callHasAnswer || callHasDecline)
-        val btnW = if (btns) dp(66f) else 0f
+        // F133: hueco solo para el botón ✕ Rechazar (6+28 =34dp)
+        val btns = callRinging && callHasDecline
+        val btnW = if (btns) dp(34f) else 0f
         // F129: hueco real (el punto llega a18dp y el texto empieza en22dp)
         val maxW = rect.width() - dp(22f) - btnW
         val txt = android.text.TextUtils.ellipsize(
@@ -1623,12 +1619,11 @@ class RingView(context: Context) : View(context) {
         canvas.drawText(txt, rect.left + dp(22f), baseline, callTextPaint)
 
         if (btns) {
-            // F133: ✓ Contestar (verde) y ✕ Rechazar (rojo) a la derecha
-            // hueco total =6 (margen) +28 +4 +28 =66dp, igual que btnW
+            // F133: SOLO ✕ Rechazar/Colgar (rojo) — el usuario confirmó que
+            // este funciona para colgar; el ✓ Contestar se retira.
             val bh = rect.height() - dp(8f)
             val by = rect.top + dp(4f)
-            val bx = rect.right - dp(6f) - dp(28f)     // rechazar
-            val ax = bx - dp(32f)                      // contestar
+            val bx = rect.right - dp(6f) - dp(28f)
             val cyTxt = by + bh / 2f - (callTextPaint.descent() + callTextPaint.ascent()) / 2f
             fillPaint.color = withAlpha(Color.rgb(239, 68, 68), 0.95f)
             canvas.drawRoundRect(RectF(bx, by, bx + dp(28f), by + bh), dp(8f), dp(8f), fillPaint)
@@ -1636,11 +1631,8 @@ class RingView(context: Context) : View(context) {
             callTextPaint.textAlign = Paint.Align.CENTER
             callTextPaint.color = Color.WHITE
             canvas.drawText("✕", bx + dp(14f), cyTxt, callTextPaint)
-            fillPaint.color = withAlpha(Color.rgb(52, 211, 153), 0.95f)
-            canvas.drawRoundRect(RectF(ax, by, ax + dp(28f), by + bh), dp(8f), dp(8f), fillPaint)
-            canvas.drawText("✓", ax + dp(14f), cyTxt, callTextPaint)
             callTextPaint.textAlign = Paint.Align.LEFT  // restaurar
-            callTextPaint.textSize = dp(10f)
+            callTextPaint.textSize = dp(9.5f)
         }
 
         canvas.restore()   // F129: cierra el save del desplazamiento
