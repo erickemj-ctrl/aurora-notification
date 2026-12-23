@@ -35,6 +35,9 @@ The fourth verse of the series. 🌄
   new banner across the app.
 
 ### Fixed
+- The call pill could show only its status dot: the text had no room (the pill
+  was as wide as the ring), so the caller's name never appeared. The pill now
+  sizes itself to the text and the ring stays anchored in place.
 - Ring gestures no longer miss taps near the edge of the screen in landscape.
 - The compact widget mixed languages when the app language differed from the
   phone's (e.g. «Tema» next to «Scene»): every label is now resolved by the
