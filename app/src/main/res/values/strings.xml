@@ -107,6 +107,20 @@
     <string name="master_settings">Ajustes</string>
     <string name="master_toast_theme">Tema aleatorio: %1$s</string>
     <string name="master_toast_scene">Escena: %1$s</string>
+    <!-- F123 (B8): nombres de color por tono para el aviso del tema aleatorio -->
+    <string name="color_red">Rojo</string>
+    <string name="color_orange">Naranja</string>
+    <string name="color_amber">Ámbar</string>
+    <string name="color_yellow">Amarillo</string>
+    <string name="color_green">Verde</string>
+    <string name="color_cyan">Cian</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_indigo">Índigo</string>
+    <string name="color_violet">Violeta</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_gray">Gris</string>
+    <!-- F123 (B9): escena activa en los botones de escena -->
+    <string name="scene_active">Escena: %1$s</string>
     <!-- F39: reporte de problemas (diagnóstico local) -->
     <string name="report_device">Dispositivo</string>
     <string name="report_language">Idioma</string>

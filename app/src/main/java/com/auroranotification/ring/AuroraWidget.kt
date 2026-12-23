@@ -23,7 +23,22 @@ class AuroraWidget : AppWidgetProvider() {
             val ids = WidgetCommon.ids(context, AuroraWidget::class.java)
             if (ids.isEmpty()) return
             val views = RemoteViews(context.packageName, R.layout.widget_aurora)
-            views.setImageViewBitmap(R.id.widget_preview, WidgetCommon.drawRing(context))
+            // F123 (B5): el anillo lleva el % en texto (no cabe una línea más
+            // en una fila).
+            views.setImageViewBitmap(
+                R.id.widget_preview, WidgetCommon.drawRing(context, showPct = true)
+            )
+            // F123 (B9): si hay escena activa, el botón la muestra.
+            // F123: las DOS etiquetas se resuelven aquí — el layout lo infla
+            // el launcher con SU locale y getString usa el de la app; si
+            // difieren, el widget mezclaba idiomas ("🎲 Tema" junto a "Scene").
+            val active = RingSettings.activeScene(context)
+            views.setTextViewText(R.id.widget_btn_theme, context.getString(R.string.widget_btn_theme))
+            views.setTextViewText(
+                R.id.widget_btn_scene,
+                if (active.isNotEmpty()) context.getString(R.string.scene_active, active)
+                else context.getString(R.string.widget_btn_scene)
+            )
 
             val open = android.app.PendingIntent.getActivity(
                 context, 0,
@@ -51,6 +66,15 @@ class AuroraWidget : AppWidgetProvider() {
         update(context, appWidgetManager)
     }
 
+    // F123 (C): al redimensionar se vuelve a pintar (los tamaños del layout
+    // dependen de la celda que asigne el launcher).
+    override fun onAppWidgetOptionsChanged(
+        context: Context, appWidgetManager: AppWidgetManager,
+        appWidgetId: Int, newOptions: android.os.Bundle
+    ) {
+        update(context, appWidgetManager)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_RANDOM -> {
@@ -60,6 +84,9 @@ class AuroraWidget : AppWidgetProvider() {
                 RingSettings.setThemeId(context, "custom")
                 RingEvents.onSettingsChanged?.invoke()
                 WidgetCommon.updateAll(context)
+                // F123 (B8): aviso con el nombre del color («Personalizado»
+                // no decía nada).
+                WidgetCommon.toastRandomTheme(context, t)
                 return
             }
             ACTION_NEXT_SCENE -> {
@@ -78,6 +105,8 @@ class AuroraWidget : AppWidgetProvider() {
                 prefs.edit().putInt("scene_idx", idx).apply()
                 RingSettings.getPreset(context, names[idx])?.let {
                     RingSettings.applyPreset(context, it)
+                    // F123 (B9): el botón pasa a mostrar la escena activa.
+                    RingSettings.setActiveScene(context, names[idx])
                     RingEvents.onSettingsChanged?.invoke()
                 }
                 WidgetCommon.updateAll(context)

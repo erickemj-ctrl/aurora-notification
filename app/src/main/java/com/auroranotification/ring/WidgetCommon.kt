@@ -54,8 +54,13 @@ object WidgetCommon {
      * Miniatura del ring: pista + arco de batería (color semántico) + glifo
      * Wi‑Fi (dos arcos + punto, como el ring real) + 4 puntos de señal en el
      * arco inferior interior.
+     *
+     * F123 (B5): con `showPct` pinta también el porcentaje en texto dentro
+     * del círculo (arriba, libre del glifo y de los puntos) — es la única
+     * vía en el widget compacto de 1 fila: no cabe una línea de texto sin
+     * pasar de la celda. El maestro lo lleva en la cabecera, no aquí.
      */
-    fun drawRing(context: Context): Bitmap {
+    fun drawRing(context: Context, showPct: Boolean = false): Bitmap {
         val size = 320
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -105,6 +110,18 @@ object WidgetCommon {
             dots.color = if (i < 3) t.dotOn else t.dotOff
             canvas.drawCircle(x, y, 12f, dots)
         }
+        // F123 (B5): porcentaje en texto, arriba del todo dentro del círculo
+        // (por encima del glifo Wi‑Fi, que termina en cy-50; el interior
+        // llega a cy-124) y con el color semántico del arco.
+        if (showPct) {
+            val pctPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = RingTheme.batteryColorFor(pct)
+                textAlign = Paint.Align.CENTER
+                isFakeBoldText = true
+                textSize = 46f
+            }
+            canvas.drawText("$pct%", cx, cy - 78f, pctPaint)
+        }
         return bmp
     }
 
@@ -125,6 +142,38 @@ object WidgetCommon {
     /** true si la linterna está encendida (lo publica el servicio del ring). */
     @Volatile
     var torchOn: Boolean = false
+
+    /**
+     * F123 (B8): nombre localizado del color dominante de un tema, para el
+     * aviso del «Tema aleatorio» — `RingThemeData.name` es siempre
+     * «Personalizado», así que el toast no aportaba nada.
+     */
+    fun hueNameRes(color: Int): Int {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(color, hsv)
+        if (hsv[1] < 0.15f) return R.string.color_gray
+        return when (hsv[0]) {
+            in 0f..15f, in 345f..360f -> R.string.color_red
+            in 15f..45f -> R.string.color_orange
+            in 45f..70f -> R.string.color_amber
+            in 70f..90f -> R.string.color_yellow
+            in 90f..160f -> R.string.color_green
+            in 160f..200f -> R.string.color_cyan
+            in 200f..245f -> R.string.color_blue
+            in 245f..275f -> R.string.color_indigo
+            in 275f..310f -> R.string.color_violet
+            else -> R.string.color_pink
+        }
+    }
+
+    /** Aviso del tema aleatorio con el nombre de su color (F123/B8). */
+    fun toastRandomTheme(context: Context, t: RingThemeData) {
+        val name = context.getString(hueNameRes(t.accent))
+        android.widget.Toast.makeText(
+            context, context.getString(R.string.master_toast_theme, name),
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
 
 
     /** Redibuja todos los widgets colocados de los tres tipos. */

@@ -59,7 +59,23 @@ object RingSettings {
         prefs(context).getString(KEY_THEME_ID, RingTheme.AURORA.id) ?: RingTheme.AURORA.id
 
     fun setThemeId(context: Context, id: String) {
-        prefs(context).edit().putString(KEY_THEME_ID, id).apply()
+        // F123 (B9): cambiar de tema invalida la escena activa que mostraban
+        // los widgets. `applyPreset` llama a esto y después el llamante vuelve
+        // a fijar la escena, así que aplicar una escena sí la conserva.
+        prefs(context).edit().putString(KEY_THEME_ID, id)
+            .remove(KEY_ACTIVE_SCENE)
+            .apply()
+    }
+
+    // ---- F123 (B9): escena activa (la muestran los botones de escena) ----
+    private const val KEY_ACTIVE_SCENE = "ring_active_scene"
+
+    /** Nombre de la escena aplicada, o "" si no hay. */
+    fun activeScene(context: Context): String =
+        prefs(context).getString(KEY_ACTIVE_SCENE, "") ?: ""
+
+    fun setActiveScene(context: Context, name: String) {
+        prefs(context).edit().putString(KEY_ACTIVE_SCENE, name).apply()
     }
 
     /** F8: escala del icono central (0,5–1,5). */

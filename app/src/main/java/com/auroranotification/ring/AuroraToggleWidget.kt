@@ -26,6 +26,15 @@ class AuroraToggleWidget : AppWidgetProvider() {
                 R.id.widget_toggle_btn,
                 context.getString(if (hidden) R.string.widget_toggle_show else R.string.widget_toggle_hide)
             )
+            // F123 (B7): cuando el ring está oculto el botón se tiñe en ámbar
+            // y el icono se atenúa — se ve de un vistazo sin leer el texto.
+            views.setTextColor(
+                R.id.widget_toggle_btn,
+                if (hidden) 0xFFFFC53D.toInt() else 0xFFFFFFFF.toInt()
+            )
+            views.setFloat(
+                R.id.widget_toggle_icon, "setAlpha", if (hidden) 0.45f else 1f
+            )
             views.setOnClickPendingIntent(
                 R.id.widget_toggle_btn,
                 WidgetCommon.actionPending(context, AuroraToggleWidget::class.java, ACTION_TOGGLE, 3)
@@ -36,6 +45,14 @@ class AuroraToggleWidget : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray
+    ) {
+        update(context, appWidgetManager)
+    }
+
+    // F123 (C): re-pintar al redimensionar.
+    override fun onAppWidgetOptionsChanged(
+        context: Context, appWidgetManager: AppWidgetManager,
+        appWidgetId: Int, newOptions: android.os.Bundle
     ) {
         update(context, appWidgetManager)
     }

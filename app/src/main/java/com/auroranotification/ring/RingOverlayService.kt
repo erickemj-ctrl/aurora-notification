@@ -1494,6 +1494,8 @@ class RingOverlayService : Service() {
             RingSettings.dueScene(this@RingOverlayService)?.let { name ->
                 RingSettings.getPreset(this@RingOverlayService, name)?.let { preset ->
                     RingSettings.applyPreset(this@RingOverlayService, preset)
+                    // F123 (B9): los widgets muestran la escena activa.
+                    RingSettings.setActiveScene(this@RingOverlayService, name)
                     WidgetCommon.updateAll(this@RingOverlayService)
                     RingEvents.onSettingsChanged?.invoke()
                     haptic()

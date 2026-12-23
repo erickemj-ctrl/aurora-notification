@@ -1147,6 +1147,8 @@ class MainActivity : Activity() {
                             setOnClickListener {
                                 RingSettings.getPreset(this@MainActivity, n)?.let {
                                     RingSettings.applyPreset(this@MainActivity, it)
+                                    // F123 (B9): los widgets muestran la escena activa.
+                                    RingSettings.setActiveScene(this@MainActivity, n)
                                 }
                                 RingEvents.onSettingsChanged?.invoke()
                                 hapticIfEnabled()

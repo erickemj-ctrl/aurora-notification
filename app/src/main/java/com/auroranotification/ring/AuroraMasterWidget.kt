@@ -72,6 +72,13 @@ class AuroraMasterWidget : AppWidgetProvider() {
                 R.id.master_lbl_toggle,
                 context.getString(if (hidden) R.string.master_show else R.string.master_hide)
             )
+            // F123 (B9): el botón de escena muestra la escena activa si la hay.
+            val activeScene = RingSettings.activeScene(context)
+            views.setTextViewText(
+                R.id.master_lbl_scene,
+                if (activeScene.isNotEmpty()) context.getString(R.string.scene_active, activeScene)
+                else context.getString(R.string.master_scene)
+            )
             views.setTextViewText(
                 R.id.master_lbl_media,
                 context.getString(
@@ -136,6 +143,14 @@ class AuroraMasterWidget : AppWidgetProvider() {
         update(context, appWidgetManager)
     }
 
+    // F123 (C): re-pintar al redimensionar.
+    override fun onAppWidgetOptionsChanged(
+        context: Context, appWidgetManager: AppWidgetManager,
+        appWidgetId: Int, newOptions: android.os.Bundle
+    ) {
+        update(context, appWidgetManager)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         val cmd = when {
@@ -157,11 +172,8 @@ class AuroraMasterWidget : AppWidgetProvider() {
                 RingSettings.setThemeId(context, "custom")
                 RingEvents.onSettingsChanged?.invoke()
                 WidgetCommon.updateAll(context)
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.master_toast_theme, t.name),
-                    Toast.LENGTH_SHORT
-                ).show()
+                // F123 (B8): aviso con el nombre del color.
+                WidgetCommon.toastRandomTheme(context, t)
             }
             "scene" -> {
                 val names = RingSettings.presetNames(context)
@@ -174,6 +186,8 @@ class AuroraMasterWidget : AppWidgetProvider() {
                 prefs.edit().putInt("scene_idx", idx).apply()
                 RingSettings.getPreset(context, names[idx])?.let {
                     RingSettings.applyPreset(context, it)
+                    // F123 (B9): el botón pasa a mostrar la escena activa.
+                    RingSettings.setActiveScene(context, names[idx])
                     RingEvents.onSettingsChanged?.invoke()
                 }
                 WidgetCommon.updateAll(context)

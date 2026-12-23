@@ -22,6 +22,29 @@ class AuroraActionsWidget : AppWidgetProvider() {
             val ids = WidgetCommon.ids(context, AuroraActionsWidget::class.java)
             if (ids.isEmpty()) return
             val views = RemoteViews(context.packageName, R.layout.widget_actions)
+            // F123 (B6): los botones reflejan el estado real (lo publica el
+            // servicio en WidgetCommon) y se tiñen con el acento del tema.
+            val accent = WidgetCommon.themeData(context).accent
+            views.setTextViewText(
+                R.id.widget_btn_media,
+                context.getString(
+                    if (WidgetCommon.mediaPlaying) R.string.master_pause else R.string.master_play
+                )
+            )
+            views.setTextColor(
+                R.id.widget_btn_media,
+                if (WidgetCommon.mediaPlaying) accent else 0xFFFFFFFF.toInt()
+            )
+            views.setTextViewText(
+                R.id.widget_btn_torch,
+                context.getString(
+                    if (WidgetCommon.torchOn) R.string.master_torch_off else R.string.master_torch
+                )
+            )
+            views.setTextColor(
+                R.id.widget_btn_torch,
+                if (WidgetCommon.torchOn) accent else 0xFFFFFFFF.toInt()
+            )
             views.setOnClickPendingIntent(
                 R.id.widget_btn_media,
                 WidgetCommon.actionPending(context, AuroraActionsWidget::class.java, ACTION_MEDIA, 4)
@@ -36,6 +59,14 @@ class AuroraActionsWidget : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray
+    ) {
+        update(context, appWidgetManager)
+    }
+
+    // F123 (C): re-pintar al redimensionar.
+    override fun onAppWidgetOptionsChanged(
+        context: Context, appWidgetManager: AppWidgetManager,
+        appWidgetId: Int, newOptions: android.os.Bundle
     ) {
         update(context, appWidgetManager)
     }
