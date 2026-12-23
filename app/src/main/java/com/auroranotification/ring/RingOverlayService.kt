@@ -2486,13 +2486,21 @@ class RingOverlayService : Service() {
         }
     }
 
-    /** F133: envía la acción de la notificación (contestar / rechazar). Si no
-     *  está disponible o el sistema la rechaza, abre el marcador (como antes). */
+    /** F133: envía la acción de la notificación (contestar / rechazar).
+     *  El usuario pide CONTESTAR desde la píldora: si hay acción y falla, NO
+     *  se abre la app de teléfono (solo se loguea); el fallback a ACTION_DIAL
+     *  queda reservado para el caso de no tener ninguna acción. */
     private fun sendCallAction(answer: Boolean) {
         val pi = if (answer) callAnswerIntent else callDeclineIntent
-        val ok = pi != null && runCatching { pi.send() }.isSuccess
-        android.util.Log.d("AuroraDbg", "F133 call action answer=$answer ok=$ok")
-        if (!ok) {
+        var err: String? = null
+        val ok = pi != null && runCatching { pi.send() }
+            .onFailure { err = it.toString() }
+            .isSuccess
+        android.util.Log.d(
+            "AuroraDbg", "F133 call action answer=$answer ok=$ok" +
+                (if (err != null) " err=$err" else "")
+        )
+        if (!ok && pi == null) {
             runCatching {
                 startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
