@@ -83,6 +83,30 @@
     <string name="widget_btn_media">▶ / ⏸</string>
     <string name="widget_btn_torch">🔦 Linterna</string>
     <string name="widget_actions_desc">Reproducir/pausar y linterna sin abrir la app</string>
+    <!-- F124: widget maestro (todas las funciones) -->
+    <string name="master_desc">Todas las funciones de Aurora en un solo widget</string>
+    <string name="master_status">%1$s · %2$d%%</string>
+    <string name="master_visible">Ring visible</string>
+    <string name="master_hidden">Ring oculto</string>
+    <string name="master_playing">▶ sonando</string>
+    <string name="master_torch_on">🔦 encendida</string>
+    <string name="master_theme">Tema</string>
+    <string name="master_scene">Escena</string>
+    <string name="master_hide">Ocultar</string>
+    <string name="master_show">Mostrar</string>
+    <string name="master_play">Reproducir</string>
+    <string name="master_pause">Pausar</string>
+    <string name="master_torch">Linterna</string>
+    <string name="master_torch_off">Apagar</string>
+    <string name="master_timer">Temporizador</string>
+    <string name="master_compass">Brújula</string>
+    <string name="master_weather">Clima</string>
+    <string name="master_app">App</string>
+    <string name="master_dnd">No Molestes</string>
+    <string name="master_camera">Cámara</string>
+    <string name="master_settings">Ajustes</string>
+    <string name="master_toast_theme">Tema aleatorio: %1$s</string>
+    <string name="master_toast_scene">Escena: %1$s</string>
     <!-- F39: reporte de problemas (diagnóstico local) -->
     <string name="report_device">Dispositivo</string>
     <string name="report_language">Idioma</string>

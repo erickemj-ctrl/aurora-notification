@@ -2147,10 +2147,12 @@ class MainActivity : Activity() {
         if (RingSettings.themeId(this) == "material") {
             RingTheme.materialTheme(this)?.let {
                 RingTheme.useTheme(it)
-                runCatching { WidgetCommon.updateAll(this) }
                 refreshPreview()
             }
         }
+        // F123 (A4): los widgets se refrescan SIEMPRE al abrir la app (barato:
+        // solo redibuja los colocados), no solo con el tema Material.
+        runCatching { WidgetCommon.updateAll(this) }
         // F13: arranque automático si el ring no está activo
         if (RingSettings.autoStartEnabled(this) &&
             !RingOverlayService.isRunning &&

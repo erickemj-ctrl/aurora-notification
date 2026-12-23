@@ -84,6 +84,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- F123 (A3): refrescar widgets al actualizar la APK -->
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
@@ -200,6 +202,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/aurora_toggle_info" />
+        </receiver>
+        <!-- F124: widget MAESTRO (todas las funciones) -->
+        <receiver
+            android:name=".AuroraMasterWidget"
+            android:exported="true"
+            android:previewImage="@drawable/widget_preview_master">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.auroranotification.ring.WIDGET_MASTER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aurora_master_info" />
         </receiver>
         <!-- F18: acciones rápidas (media + linterna) -->
         <receiver

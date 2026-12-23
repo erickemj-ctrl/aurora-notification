@@ -37,8 +37,17 @@ object WidgetCommon {
     /** Batería real del dispositivo (0–100). */
     fun batteryPct(context: Context): Int {
         val mgr = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        return mgr.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            .takeIf { it in 0..100 } ?: 100
+        val pct = mgr.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        if (pct in 1..100) return pct
+        // F123: en MIUI getIntProperty devuelve 0 a veces → intent pegajoso
+        // (mismo cálculo que el servicio del ring).
+        val sticky = runCatching {
+            context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        val level = sticky?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = sticky?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        if (level >= 0 && scale > 0) return (level * 100) / scale
+        return pct.takeIf { it in 0..100 } ?: 100
     }
 
     /**
@@ -99,7 +108,7 @@ object WidgetCommon {
         return bmp
     }
 
-    /** PendingIntent de broadcast para una acción de widget. */
+    /** Pendiente de broadcast para una acción de widget. */
     fun actionPending(
         context: Context, receiver: Class<*>, action: String, req: Int
     ): PendingIntent = PendingIntent.getBroadcast(
@@ -107,6 +116,16 @@ object WidgetCommon {
         Intent(context, receiver).setAction(action),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
+
+    // ---- F124: estado vivo que el servicio publica para los widgets ----
+    /** true si hay media sonando (lo publica el servicio del ring). */
+    @Volatile
+    var mediaPlaying: Boolean = false
+
+    /** true si la linterna está encendida (lo publica el servicio del ring). */
+    @Volatile
+    var torchOn: Boolean = false
+
 
     /** Redibuja todos los widgets colocados de los tres tipos. */
     fun updateAll(context: Context) {

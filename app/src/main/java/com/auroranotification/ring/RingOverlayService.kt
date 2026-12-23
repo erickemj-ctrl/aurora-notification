@@ -225,6 +225,8 @@ class RingOverlayService : Service() {
         // F18: acciones rápidas invocadas desde el widget del escritorio.
         RingEvents.onQuickMedia = { mainHandler.post { haptic(); toggleMedia() } }
         RingEvents.onQuickTorch = { mainHandler.post { haptic(); toggleTorch() } }
+        // F124: widget maestro — las 6 acciones del panel de burbujas.
+        RingEvents.onQuickAction = { cmd -> mainHandler.post { haptic(); dispatchQuick(cmd) } }
         RingEvents.onQuickCountdown = {
             mainHandler.post { startCountdown(RingSettings.countdownMinutes(this)) }
         }
@@ -355,6 +357,7 @@ class RingOverlayService : Service() {
         RingEvents.onEnsureVisible = null
         RingEvents.onQuickMedia = null
         RingEvents.onQuickTorch = null
+        RingEvents.onQuickAction = null            // F124
         RingEvents.onQuickCountdown = null
         RingEvents.onStartCountdown = null           // F107f
         RingEvents.onAddCountdown = null             // F107g
@@ -1043,6 +1046,11 @@ class RingOverlayService : Service() {
         musicPlaying = trackedControllers.any {
             it.playbackState?.state == PlaybackState.STATE_PLAYING
         }
+        // F124: el widget maestro refleja ▶/⏸ en vivo.
+        if (WidgetCommon.mediaPlaying != musicPlaying) {
+            WidgetCommon.mediaPlaying = musicPlaying
+            runCatching { WidgetCommon.updateAll(this) }
+        }
         // F51: el ring de multimedia aparece al empezar a sonar y se oculta
         // a los 60 s de estar parado (reaparece cuando vuelva a sonar).
         if (musicPlaying) {
@@ -1068,7 +1076,11 @@ class RingOverlayService : Service() {
     private fun handleBatteryIntent(intent: Intent) {
         val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+        val prev = batteryPct
         if (level >= 0 && scale > 0) batteryPct = (level * 100) / scale
+        // A2 (F123): al cambiar el % se refrescan los widgets (el arco del
+        // widget maestro/compacto deja de quedarse congelado). Solo si cambió.
+        if (batteryPct != prev) runCatching { WidgetCommon.updateAll(this) }
         // F122: temperatura de la batería (décimas de °C) → aviso/calor
         val tenths = intent.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1)
         if (tenths > 0) onBatteryTemp(tenths / 10f)
@@ -1534,6 +1546,23 @@ class RingOverlayService : Service() {
     }
 
     // ---------- F115: implementación de las nuevas acciones ----------
+
+    /**
+     * F124: despacha una acción rápida del widget maestro por id. Usa la MISMA
+     * lógica que las burbujas del ring (una sola fuente de verdad).
+     */
+    private fun dispatchQuick(cmd: String) {
+        when (cmd) {
+            "timer" -> openTimerPopup()
+            "compass" -> showCompass()
+            "weather" -> showWeatherGlanceNow()
+            "app" -> openFavApp()
+            "dnd" -> toggleDndNow()
+            "camera" -> openCameraApp()
+            "torch" -> toggleTorch()
+            "media" -> toggleMedia()
+        }
+    }
 
     /** Destello del clima ahora (o aviso si no está configurado). */
     private fun showWeatherGlanceNow() {
@@ -2307,6 +2336,11 @@ class RingOverlayService : Service() {
             val id = cm.cameraIdList.firstOrNull() ?: return
             torchOn = !torchOn
             cm.setTorchMode(id, torchOn)
+            // F124: el widget maestro refleja la linterna en vivo.
+            if (WidgetCommon.torchOn != torchOn) {
+                WidgetCommon.torchOn = torchOn
+                runCatching { WidgetCommon.updateAll(this) }
+            }
             // F120: brillo configurable (Android 13+; el HW anuncia el máximo)
             val lvl = RingSettings.torchLevel(this)
             if (torchOn && lvl > 0 && android.os.Build.VERSION.SDK_INT >= 33) {

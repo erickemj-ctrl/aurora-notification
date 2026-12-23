@@ -47,6 +47,14 @@ object RingEvents {
     /** F18: acciones rápidas desde el widget (linterna). */
     var onQuickTorch: (() -> Unit)? = null
 
+    /**
+     * F124: widget maestro — acción rápida genérica por id
+     * (timer|compass|weather|app|dnd|camera). El servicio la despacha con la
+     * MISMA lógica que las burbujas del ring; un solo hook en vez de seis.
+     */
+    @Volatile
+    var onQuickAction: ((String) -> Unit)? = null
+
     /** F30: iniciar la cuenta atrás (panel de acciones rápidas / ajustes). */
     var onQuickCountdown: (() -> Unit)? = null
 
