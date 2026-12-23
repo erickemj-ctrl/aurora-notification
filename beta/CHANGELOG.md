@@ -38,6 +38,9 @@ The fourth verse of the series. 🌄
 - The call pill could show only its status dot: the text had no room (the pill
   was as wide as the ring), so the caller's name never appeared. The pill now
   sizes itself to the text and the ring stays anchored in place.
+- The ring broke its shape after answering a call: the arc was drawn at more
+  than twice its size and the bubbles lost their alignment (the arc radius was
+  derived from the window center instead of the ring size).
 - Ring gestures no longer miss taps near the edge of the screen in landscape.
 - The compact widget mixed languages when the app language differed from the
   phone's (e.g. «Tema» next to «Scene»): every label is now resolved by the
