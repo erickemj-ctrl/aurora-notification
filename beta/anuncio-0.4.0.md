@@ -52,32 +52,21 @@ Android 12+ · probada en Pixel y Xiaomi ✅
 
 ---
 
-## 🧵 Threads — publicación única
+## 🧵 Threads — publicación única (475 caracteres · límite 500)
 
-🌅 ¡Nueva versión de Aurora Ring! ✨
-
-**v0.4.0 · Golden hour over the hills**
-*Inspired by iPhone · Designed for Android*
+🌅 Aurora Ring v0.4.0 · Golden hour over the hills
 
 El ring de estado para tu pantalla, ahora con:
-
-🧩 **Widget maestro** — todas las funciones en un solo widget de inicio: tema, escena, mostrar/ocultar, música, linterna, temporizador, brújula, clima, app, No Molestes, cámara y ajustes, con cabecera en vivo (ring · tema · % de batería · estado)
-🛡️ **Anti burn-in** — el ring se desplaza unos píxeles para no marcar la pantalla (con interruptor)
-🧭 **Guía anti-kill** — los pasos exactos de tu marca para que el ring no desaparezca en segundo plano
-🔥 **Termómetro + modo calor** — aviso a 40 °C y calma el destello mientras dure
-🔦 **Brillo de linterna** configurable (Android 13+) · **☎️ Píldora de llamada** con el nombre de quien llama
-🧩 **Widgets que se refrescan solos** — batería, reinicio, actualización y redimensionado; el anillo compacto muestra el % dentro del arco
-
+🧩 Widget maestro con todas las funciones
+🛡️ Anti burn-in + guía anti-kill por marca
+🔥 Termómetro y modo calor a 40 °C
+☎️ Píldora de llamada con el nombre de quien llama
 🔒 Sin Internet por defecto · Sin rastreo · Sin cuentas
-📱 Android 12+ · probada en Pixel y Xiaomi ✅
 
-⬇️ Descarga: https://github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.4.0
-🌐 En vivo: https://erickemj-ctrl.github.io/aurora-notification/
-💬 Testers: https://t.me/+aqNAxPRv4L0wZWIx
+⬇️ github.com/erickemj-ctrl/aurora-notification/releases/tag/v0.4.0
+💬 t.me/+aqNAxPRv4L0wZWIx
 
 ¿La pruebas y me cuentas cómo se ve en tu móvil? 🌌
-
-#Android #OpenSource
 
 ---
 

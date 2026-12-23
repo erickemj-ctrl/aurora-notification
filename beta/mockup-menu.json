@@ -196,6 +196,19 @@
         {"type": "body", "descKey": "sb_guide"},
         {"type": "body", "descKey": "sb_reboot"}
       ]
+    },
+    {
+      "id": "support",
+      "titleKey": "about_support_title",
+      "icon": "bolt_center",
+      "rows": [
+        {"type": "body", "descKey": "about_support_body"},
+        {"type": "label", "titleKey": "about_support_amounts"},
+        {"type": "chips", "ids": ["1", "3", "5"], "literals": {"1": "$1", "3": "$3", "5": "$5"}},
+        {"type": "button", "titleKey": "about_support_btn"},
+        {"type": "body", "descKey": "about_support_thanks"},
+        {"type": "text", "literal": "EMJ Apps · Ideas que se convierten en aplicaciones."}
+      ]
     }
   ]
 }

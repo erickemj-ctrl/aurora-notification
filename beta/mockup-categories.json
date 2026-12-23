@@ -7,6 +7,6 @@
     {"titleKey": "cat_ring", "subKey": "cat_ring_sub", "icon": "position", "sections": ["behavior", "position"]},
     {"titleKey": "section_permissions", "subKey": "cat_permissions_sub", "icon": "privacy", "sections": ["privacy"]},
     {"titleKey": "cat_statusbar", "subKey": "cat_statusbar_sub", "icon": "charging", "sections": ["charging"]},
-    {"titleKey": "section_info", "subKey": "cat_info_sub", "icon": "info", "sections": ["info"]}
+    {"titleKey": "section_info", "subKey": "cat_info_sub", "icon": "info", "sections": ["info", "support"]}
   ]
 }

@@ -39,6 +39,15 @@
 html,body{margin:0;padding:0;background:#111418;font-family:"Roboto","Segoe UI",system-ui,sans-serif;color:var(--txt)}
 body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
 .stage{padding:18px 12px 76px}
+/* ---------- marco de teléfono SVG (para GRABAR clips) ----------
+   Los marcos de Recursos/Modelos miden 1200×2400 con el hueco de la pantalla
+   en x/y86..(1114/2314): margen 7.17% lateral y 3.58% vertical. */
+.frameImg{display:none}
+.stage.framed{position:relative;padding:0;width:460.6px;height:917.4px;margin:0 auto}
+.stage.framed .frameImg{display:block;position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:5}
+.stage.framed .phone{position:absolute;left:7.167%;top:3.583%;width:85.667%;height:92.833%;
+  max-width:none;border-radius:0;box-shadow:none}
 .phone{width:393px;height:812px;max-width:100%;background:var(--bg);border-radius:34px;overflow:hidden;
   box-shadow:0 0 0 10px #1b1e24,0 0 0 12px #2a2f38,0 24px 60px rgba(0,0,0,.6);position:relative}
 @media (max-width:430px){ .stage{padding:0 0 70px} .phone{border-radius:0;box-shadow:none;width:100%;height:100vh} }
@@ -67,6 +76,36 @@ body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh
 .pbtns{display:flex;gap:8px;margin-top:9px}
 .pbtns button{flex:1;font-size:11px;padding:8px 4px;border-radius:10px;border:0;background:var(--btn);color:#fff;font-weight:700;cursor:pointer}
 .pcap{font-size:10px;color:var(--txt2);opacity:.75;margin-top:8px;text-align:center}
+
+/* ---------- vista previa en vivo: estados y ANIMACIONES del ring ---------- */
+.pchip{cursor:pointer;user-select:none;transition:transform .12s ease,filter .12s ease}
+.pchip:active{transform:scale(.93);filter:brightness(1.2)}
+/* despliegue: el arco se dibuja de0 a su sitio (pathLength=100 en el SVG) */
+.mring .prog{animation:ringDraw .95s cubic-bezier(.32,.72,0,1) both}
+@keyframes ringDraw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+/* carga: pulso del arco */
+.mring.st-charging .prog{animation:ringPulse 1.2s ease-in-out infinite}
+@keyframes ringPulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* música: el grupo gira suave (origin0,0 = centro tras translate(50,50)) */
+.mring.st-music .rot{transform-origin:0 0;animation:pvSpin 3.2s linear infinite}
+@keyframes pvSpin{to{transform:rotate(360deg)}}
+/* barras del ecualizador */
+.mring .bars rect{animation:pvBar .85s ease-in-out infinite alternate;transform-origin:center bottom}
+.mring .bars rect:nth-child(2){animation-delay:.18s}
+.mring .bars rect:nth-child(3){animation-delay:.36s}
+@keyframes pvBar{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+/* puntos que aparecen de dentro hacia fuera */
+.mring .dot{animation:pvDot .45s ease both}
+.mring .dot:nth-of-type(2){animation-delay:.08s}
+.mring .dot:nth-of-type(3){animation-delay:.16s}
+.mring .dot:nth-of-type(4){animation-delay:.24s}
+@keyframes pvDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+/* brújula: aguja que tiembla hacia el rumbo (origin0,0 local) */
+.mring.st-compass .needle{transform-origin:0 0;animation:pvNeedle 2.6s ease-in-out infinite alternate}
+@keyframes pvNeedle{from{transform:rotate(-16deg)}to{transform:rotate(18deg)}}
+/* demo: brillo recorriendo el anillo */
+.mring.demo .prog{stroke:#fff;opacity:.9;animation:ringDraw .95s cubic-bezier(.32,.72,0,1) both, pvGlow 1.1s ease-in-out .95s infinite alternate}
+@keyframes pvGlow{from{stroke:var(--accent)}to{stroke:#38BDF8}}
 
 /* ---------- hub ---------- */
 .hub{padding:14px 14px 6px}
@@ -203,15 +242,23 @@ body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh
   padding:9px 16px;border-radius:999px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 
-/* ---------- ayuda (se oculta con ?clean o H) ---------- */
-.helper{position:fixed;left:0;right:0;bottom:0;background:rgba(12,15,20,.96);border-top:1px solid #232A35;
-  padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:50;
-  font-size:12px;backdrop-filter:blur(6px)}
+/* ---------- navegación: BARRA LATERAL (se oculta con ?clean o H) ---------- */
+.helper{position:fixed;left:0;top:0;bottom:0;width:212px;background:rgba(12,15,20,.97);
+  border-right:1px solid #232A35;padding:14px 12px;display:flex;flex-direction:column;gap:6px;
+  overflow-y:auto;z-index:50;font-size:12px;backdrop-filter:blur(6px);scrollbar-width:thin}
+.helper::-webkit-scrollbar{width:8px}
+.helper::-webkit-scrollbar-thumb{background:#232A35;border-radius:8px}
 .helper button{background:#1B222C;border:1px solid #2A3441;color:#D7DEE8;border-radius:9px;
-  padding:7px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+  padding:8px 11px;font-size:12px;cursor:pointer;font-family:inherit;text-align:left;
+  transition:border-color .15s ease,color .15s ease,transform .1s ease}
 .helper button:hover{border-color:var(--accent);color:var(--accent)}
-.helper .grp{color:#5C6779;font-size:11px;align-self:center;margin:0 2px;letter-spacing:.06em}
+.helper button.sel{background:var(--accent);color:#04120C;border-color:transparent;font-weight:700}
+.helper button:active{transform:scale(.97)}
+.helper .grp{color:#5C6779;font-size:10.5px;margin:10px 2px 2px;letter-spacing:.09em}
 body.clean .helper{display:none}
+body{padding-left:212px}          /* el contenido no queda bajo la barra */
+@media (max-width:600px){ body{padding-left:0} .helper{width:148px;padding:10px 8px}
+  .helper button{padding:7px 8px;font-size:11px} }
 
 /* ---------- extras de fila (fidelidad) ---------- */
 .hintbox{margin-top:8px;background:#0E141B;border:1px dashed #2A3441;border-radius:10px;
@@ -239,6 +286,7 @@ body.clean .helper{display:none}
 </head>
 <body>
 <div class="stage">
+  <img class="frameImg" id="frameImg" alt="">
   <div class="phone">
     <div class="screen" id="screen"></div>
     <div class="wnd" id="wnd" hidden>
@@ -327,6 +375,47 @@ const STR_ES = {
     "widget_btn_media":  "▶ / ⏸",
     "widget_btn_torch":  "🔦 Linterna",
     "widget_actions_desc":  "Reproducir/pausar y linterna sin abrir la app",
+    "about_support_title":  "Apoya el proyecto",
+    "about_support_body":  "Aurora Ring siempre será gratis: sin funciones de pago ni suscripciones. Si te gusta y quieres ayudar a que siga creciendo, invítame a un café ☕. Cualquier aporte, por pequeño que sea, marca la diferencia.",
+    "about_support_amounts":  "Sugeridos: $1 · $3 · $5",
+    "about_support_btn":  "☕ Invítame a un café",
+    "about_support_err":  "No se pudo abrir el navegador",
+    "about_support_thanks":  "Gracias por considerar apoyar el proyecto. Tu aporte va directo al desarrollo de Aurora Ring: ayuda a seguir mejorando la app y a materializar nuevas ideas para Android.",
+    "master_desc":  "Todas las funciones de Aurora en un solo widget",
+    "master_status":  "%1$s · %2$d%%",
+    "master_visible":  "Ring visible",
+    "master_hidden":  "Ring oculto",
+    "master_playing":  "▶ sonando",
+    "master_torch_on":  "🔦 encendida",
+    "master_theme":  "Tema",
+    "master_scene":  "Escena",
+    "master_hide":  "Ocultar",
+    "master_show":  "Mostrar",
+    "master_play":  "Reproducir",
+    "master_pause":  "Pausar",
+    "master_torch":  "Linterna",
+    "master_torch_off":  "Apagar",
+    "master_timer":  "Temporizador",
+    "master_compass":  "Brújula",
+    "master_weather":  "Clima",
+    "master_app":  "App",
+    "master_dnd":  "No Molestes",
+    "master_camera":  "Cámara",
+    "master_settings":  "Ajustes",
+    "master_toast_theme":  "Tema aleatorio: %1$s",
+    "master_toast_scene":  "Escena: %1$s",
+    "color_red":  "Rojo",
+    "color_orange":  "Naranja",
+    "color_amber":  "Ámbar",
+    "color_yellow":  "Amarillo",
+    "color_green":  "Verde",
+    "color_cyan":  "Cian",
+    "color_blue":  "Azul",
+    "color_indigo":  "Índigo",
+    "color_violet":  "Violeta",
+    "color_pink":  "Rosa",
+    "color_gray":  "Gris",
+    "scene_active":  "Escena: %1$s",
     "report_device":  "Dispositivo",
     "report_language":  "Idioma",
     "report_what_happened":  "¿Qué pasó?",
@@ -788,6 +877,47 @@ const STR_EN = {
     "widget_btn_media":  "▶ / ⏸",
     "widget_btn_torch":  "🔦 Torch",
     "widget_actions_desc":  "Play/pause and torch without opening the app",
+    "about_support_title":  "Support the project",
+    "about_support_body":  "Aurora Ring will always be free: no paid features, no subscriptions. If you enjoy it and want to help it keep growing, buy me a coffee ☕. Any contribution, no matter how small, makes a difference.",
+    "about_support_amounts":  "Suggested: $1 · $3 · $5",
+    "about_support_btn":  "☕ Buy me a coffee",
+    "about_support_err":  "Couldn\\\u0027t open the browser",
+    "about_support_thanks":  "Thanks for considering supporting the project. Your contribution goes straight into Aurora Ring\\\u0027s development: it helps keep improving the app and turn new Android ideas into reality.",
+    "master_desc":  "All Aurora functions in a single widget",
+    "master_status":  "%1$s · %2$d%%",
+    "master_visible":  "Ring visible",
+    "master_hidden":  "Ring hidden",
+    "master_playing":  "▶ playing",
+    "master_torch_on":  "🔦 on",
+    "master_theme":  "Theme",
+    "master_scene":  "Scene",
+    "master_hide":  "Hide",
+    "master_show":  "Show",
+    "master_play":  "Play",
+    "master_pause":  "Pause",
+    "master_torch":  "Torch",
+    "master_torch_off":  "Off",
+    "master_timer":  "Timer",
+    "master_compass":  "Compass",
+    "master_weather":  "Weather",
+    "master_app":  "App",
+    "master_dnd":  "DND",
+    "master_camera":  "Camera",
+    "master_settings":  "Settings",
+    "master_toast_theme":  "Random theme: %1$s",
+    "master_toast_scene":  "Scene: %1$s",
+    "color_red":  "Red",
+    "color_orange":  "Orange",
+    "color_amber":  "Amber",
+    "color_yellow":  "Yellow",
+    "color_green":  "Green",
+    "color_cyan":  "Cyan",
+    "color_blue":  "Blue",
+    "color_indigo":  "Indigo",
+    "color_violet":  "Violet",
+    "color_pink":  "Pink",
+    "color_gray":  "Gray",
+    "scene_active":  "Scene: %1$s",
     "report_device":  "Device",
     "report_language":  "Language",
     "report_what_happened":  "What happened?",
@@ -1173,8 +1303,8 @@ const STR_EN = {
     "ambient_menu_hint":  "Color, landscape and hidden apps",
     "ambient_desc":  "The Aurora Ring signature: the ring decides its color from the background (it darkens on light screens and lightens on dark ones, with minimum contrast and always keeping the hue of your chosen theme). In landscape the dots retract and the ring shrinks. Chosen apps are always hidden too."
 };
-const SECTIONS = [{"id":"appearance","titleKey":"section_personalize","icon":"appearance","rows":[{"type":"label","titleKey":"icon_pack_label"},{"type":"body","descKey":"icon_pack_desc"},{"type":"chips","ids":["eclipse","aurora","set3","set4","set6"],"labelKeys":{"eclipse":"icon_pack_eclipse","aurora":"icon_pack_aurora","set3":"icon_pack_set3","set4":"icon_pack_set4","set6":"icon_pack_set6"}},{"type":"text","literal":"🎨  🧭  🔋  💬  ⏱️"},{"type":"seekbar","titleKey":"size_title","valueKey":"size_value"},{"type":"seekbar","titleKey":"icon_size_title","valueKey":"icon_size_value"},{"type":"label","titleKey":"theme_title"},{"type":"text","literal":"Aurora · 68%"},{"type":"chips","ids":["aurora","neon","fiel","violeta","sol","fuego","oceano","lima","rosa","hielo","material"],"literals":{"aurora":"Aurora","neon":"Neón","fiel":"Fiel Apple","violeta":"Violeta","sol":"Sol","fuego":"Fuego","oceano":"Océano","lima":"Lima","rosa":"Rosa","hielo":"Hielo","material":"Material"}},{"type":"button","titleKey":"btn_random_theme"},{"type":"button","titleKey":"btn_create_theme"},{"type":"toggle","titleKey":"pct_name","descKey":"pct_desc"},{"type":"toggle","titleKey":"arc_grad_name","descKey":"arc_grad_desc"},{"type":"label","titleKey":"dots_mode_label"},{"type":"body","descKey":"dots_mode_desc"},{"type":"seekbar","titleKey":"pct_size_title","valueKey":"pct_size_value"},{"type":"seekbar","titleKey":"pct_pos_title","valueKey":"pct_pos_value"},{"type":"seekbar","titleKey":"pct_x_title","valueKey":"pct_x_value"},{"type":"chips","ids":["0","1","2"],"labelKeys":{"0":"dots_mode_classic","1":"dots_mode_level","2":"dots_mode_pct"}},{"type":"toggle","titleKey":"pct_top_name","descKey":"pct_top_desc"},{"type":"button","titleKey":"ambient_name","descKey":"ambient_menu_hint"},{"type":"toggle","titleKey":"haptics_name","descKey":"haptics_desc"},{"type":"toggle","titleKey":"ui_material_name","descKey":"ui_material_desc"},{"type":"toggle","titleKey":"auto_theme_name","descKey":"auto_theme_desc"},{"type":"button","titleKey":"auto_t0"},{"type":"button","titleKey":"auto_t1"},{"type":"button","titleKey":"auto_t2"},{"type":"button","titleKey":"auto_t3"},{"type":"toggle","titleKey":"occasion_name","descKey":"occasion_desc"},{"type":"text","literal":"22 dic · Navidad"},{"type":"button","titleKey":"occasion_add"}]},{"id":"animations","titleKey":"sec_animations","icon":"animations","rows":[{"type":"toggle","titleKey":"anim_enabled_name","descKey":"anim_enabled_desc"},{"type":"toggle","titleKey":"charge_anim_name","descKey":"charge_anim_desc"},{"type":"label","titleKey":"anim_style_label"},{"type":"chips","ids":["unfold","soft","circle","spring","spin","slide","wave","pop","eclipse","flow","drops"],"labelKeys":{"soft":"anim_name_soft","circle":"anim_name_circle","spring":"anim_name_spring","spin":"anim_name_spin","slide":"anim_name_slide","wave":"anim_name_wave","pop":"anim_name_pop","eclipse":"anim_name_eclipse","flow":"anim_name_flow","drops":"anim_name_drops"},"literals":{"unfold":"Folding"}},{"type":"label","titleKey":"hide_anim_label"},{"type":"chips","ids":["folding","folding2","fade"],"labelKeys":{"fade":"hide_anim_fade"},"literals":{"folding":"Folding","folding2":"Folding 2"}},{"type":"label","titleKey":"speed_label"},{"type":"chips","ids":["fast","normal","slow","superSlow"],"labelKeys":{"fast":"speed_fast","normal":"speed_normal","slow":"speed_slow","superSlow":"speed_super_slow"}},{"type":"button","titleKey":"btn_preview_anim"}]},{"id":"scenes","titleKey":"sec_scenes","icon":"appearance","rows":[{"type":"body","descKey":"scenes_desc"},{"type":"hint","hintKey":"scene_name_hint"},{"type":"button","titleKey":"scene_save"},{"type":"body","descKey":"scene_none"},{"type":"scenerow","literal":"Mi escena","sched":"⏰ 22:00 – 08:00"},{"type":"button","titleKey":"scene_apply"}]},{"id":"bell","titleKey":"cat_messages","icon":"bell","rows":[{"type":"toggle","titleKey":"msg_preview_name","descKey":"msg_preview_desc"},{"type":"label","titleKey":"msg_autoclose_label"},{"type":"body","descKey":"msg_autoclose_desc"},{"type":"chips","ids":["10","30","60","-1"],"labelKeys":{"-1":"msg_autoclose_never"},"literals":{"10":"10 s","30":"30 s","60":"60 s"}},{"type":"toggle","titleKey":"msg_badge_name","descKey":"msg_badge_desc"}]},{"id":"behavior","titleKey":"section_behavior","icon":"behavior","rows":[{"type":"body","descKey":"auto_hide_desc"},{"type":"toggle","titleKey":"show_ring_name","descKey":"show_ring_desc"},{"type":"toggle","titleKey":"gestures_name","descKey":"gestures_desc"},{"type":"toggle","titleKey":"gest2_name","descKey":"gest2_desc"},{"type":"toggle","titleKey":"privacy_name","descKey":"privacy_desc"},{"type":"label","titleKey":"qa_section"},{"type":"body","descKey":"qa_section_desc"},{"type":"chips","ids":["timer","compass","torch","weather","app","dnd","camera"],"labelKeys":{"timer":"qa_timer","compass":"qa_compass","torch":"qa_torch","weather":"qa_weather","app":"qa_app","dnd":"qa_dnd","camera":"qa_camera"}},{"type":"text","titleKey":"qa_app","valueKey":"qa_app_none"},{"type":"button","titleKey":"qa_app_choose"},{"type":"seekbar","titleKey":"torch_level_name","valueKey":"torch_level_auto"},{"type":"toggle","titleKey":"auto_hide","descKey":"picker_hint"},{"type":"toggle","titleKey":"ultra_saver_name","descKey":"ultra_saver_desc"},{"type":"text","valueKey":"picker_count"},{"type":"button","titleKey":"btn_pick_apps"},{"type":"toggle","titleKey":"auto_start","descKey":"auto_start_desc"},{"type":"toggle","titleKey":"dnd_name","descKey":"dnd_desc"},{"type":"text","valueKey":"dnd_range"},{"type":"button","titleKey":"dnd_start_btn"},{"type":"button","titleKey":"dnd_end_btn"}]},{"id":"glance","titleKey":"section_glance","icon":"glance","rows":[{"type":"body","descKey":"glance_intro"},{"type":"toggle","titleKey":"glance_clock_name","descKey":"glance_clock_desc"},{"type":"label","titleKey":"glance_every_label"},{"type":"chips","ids":["15","30","60","120"],"labelKeys":{"60":"interval_1h","120":"interval_2h"},"literals":{"15":"15 min","30":"30 min"}},{"type":"toggle","titleKey":"weather_name","descKey":"weather_desc"},{"type":"toggle","titleKey":"glance_bt_name","descKey":"glance_bt_desc"},{"type":"toggle","titleKey":"glance_steps_name","descKey":"glance_steps_desc"},{"type":"label","titleKey":"steps_goal_label"},{"type":"chips","ids":["6000","8000","10000","15000","20000"],"numberFormat":true},{"type":"toggle","titleKey":"glance_storage_name","descKey":"glance_storage_desc"}]},{"id":"privacy","titleKey":"section_permissions","icon":"privacy","rows":[{"type":"body","descKey":"onboarding_hint"},{"type":"permRow","titleKey":"perm_overlay","descKey":"perm_overlay_desc","state":"ok"},{"type":"permRow","titleKey":"perm_notif","descKey":"perm_notif_desc","state":"ok"},{"type":"permRow","titleKey":"perm_phone","descKey":"perm_phone_desc","state":"ok"},{"type":"permRow","titleKey":"perm_listener","descKey":"perm_listener_desc","state":"ok"},{"type":"permRow","titleKey":"accessibility_label","descKey":"accessibility_desc","actionLabelKey":"btn_open_settings","grantedTextKey":"state_enabled","missingTextKey":"access_disabled_text","state":"ok"},{"type":"permRow","titleKey":"camera_name","descKey":"camera_desc","state":"ok"},{"type":"body","descKey":"miui_hint"},{"type":"button","titleKey":"kill_name","act":"kill","descKey":"kill_desc"}]},{"id":"position","titleKey":"section_position_control","icon":"position","rows":[{"type":"button","titleKey":"btn_reubicar"},{"type":"divider","titleKey":"section_ring"},{"type":"button","titleKey":"btn_start_ring"},{"type":"button","titleKey":"btn_stop_ring"},{"type":"text","literal":"Ring: activo"}]},{"id":"info","titleKey":"section_info","icon":"info","rows":[{"type":"body","descKey":"app_name"},{"type":"label","titleKey":"lang_label"},{"type":"chips","ids":["system","es","en"],"labelKeys":{"system":"lang_system","es":"lang_spanish","en":"lang_english"}},{"type":"body","descKey":"lang_hint"},{"type":"button","titleKey":"about_title"},{"type":"button","titleKey":"whats_new_btn","act":"whatsnew"},{"type":"button","titleKey":"info_report_btn"},{"type":"button","titleKey":"info_guide_btn"}]},{"id":"timer","titleKey":"sec_timer_compass","icon":"timer","rows":[{"type":"body","descKey":"timer_add_hint"},{"type":"label","titleKey":"timer_label"},{"type":"body","descKey":"timer_desc"},{"type":"chips","ids":["1","5","10","15"],"literals":{"1":"1 min","5":"5 min","10":"10 min","15":"15 min"}},{"type":"button","titleKey":"countdown_start_btn"},{"type":"label","titleKey":"compass_duration_label"},{"type":"body","descKey":"compass_duration_desc"},{"type":"chips","ids":["6","8","10","15"],"literals":{"6":"6 s","8":"8 s","10":"10 s","15":"15 s"}}]},{"id":"charging","titleKey":"cat_statusbar","icon":"charging","rows":[{"type":"body","descKey":"sb_disclaimer"},{"type":"statusline"},{"type":"toggle","titleKey":"sb_hide_icons","descKey":"sb_hide_icons_desc","def":false},{"type":"toggle","titleKey":"sb_hide_clock","descKey":"sb_hide_clock_desc","def":false},{"type":"button","titleKey":"sb_apply_btn"},{"type":"button","titleKey":"sb_restore_btn"},{"type":"label","titleKey":"sb_guide_title"},{"type":"body","descKey":"sb_guide"},{"type":"body","descKey":"sb_reboot"}]}];      // [{id,titleKey,icon,rows:[...]}]
-const CATEGORIES = [{"titleKey":"cat_appearance","subKey":"cat_appearance_sub","icon":"appearance","sections":["appearance","scenes"]},{"titleKey":"sec_animations","subKey":"cat_animations_sub","icon":"animations","sections":["animations"]},{"titleKey":"cat_messages","subKey":"cat_messages_sub","icon":"bell","sections":["bell"]},{"titleKey":"cat_glance","subKey":"cat_glance_sub","icon":"glance","sections":["glance","timer"]},{"titleKey":"cat_ring","subKey":"cat_ring_sub","icon":"position","sections":["behavior","position"]},{"titleKey":"section_permissions","subKey":"cat_permissions_sub","icon":"privacy","sections":["privacy"]},{"titleKey":"cat_statusbar","subKey":"cat_statusbar_sub","icon":"charging","sections":["charging"]},{"titleKey":"section_info","subKey":"cat_info_sub","icon":"info","sections":["info"]}];  // [{titleKey,subKey,icon,sections:[ids]}]
+const SECTIONS = [{"id":"appearance","titleKey":"section_personalize","icon":"appearance","rows":[{"type":"label","titleKey":"icon_pack_label"},{"type":"body","descKey":"icon_pack_desc"},{"type":"chips","ids":["eclipse","aurora","set3","set4","set6"],"labelKeys":{"eclipse":"icon_pack_eclipse","aurora":"icon_pack_aurora","set3":"icon_pack_set3","set4":"icon_pack_set4","set6":"icon_pack_set6"}},{"type":"text","literal":"🎨  🧭  🔋  💬  ⏱️"},{"type":"seekbar","titleKey":"size_title","valueKey":"size_value"},{"type":"seekbar","titleKey":"icon_size_title","valueKey":"icon_size_value"},{"type":"label","titleKey":"theme_title"},{"type":"text","literal":"Aurora · 68%"},{"type":"chips","ids":["aurora","neon","fiel","violeta","sol","fuego","oceano","lima","rosa","hielo","material"],"literals":{"aurora":"Aurora","neon":"Neón","fiel":"Fiel Apple","violeta":"Violeta","sol":"Sol","fuego":"Fuego","oceano":"Océano","lima":"Lima","rosa":"Rosa","hielo":"Hielo","material":"Material"}},{"type":"button","titleKey":"btn_random_theme"},{"type":"button","titleKey":"btn_create_theme"},{"type":"toggle","titleKey":"pct_name","descKey":"pct_desc"},{"type":"toggle","titleKey":"arc_grad_name","descKey":"arc_grad_desc"},{"type":"label","titleKey":"dots_mode_label"},{"type":"body","descKey":"dots_mode_desc"},{"type":"seekbar","titleKey":"pct_size_title","valueKey":"pct_size_value"},{"type":"seekbar","titleKey":"pct_pos_title","valueKey":"pct_pos_value"},{"type":"seekbar","titleKey":"pct_x_title","valueKey":"pct_x_value"},{"type":"chips","ids":["0","1","2"],"labelKeys":{"0":"dots_mode_classic","1":"dots_mode_level","2":"dots_mode_pct"}},{"type":"toggle","titleKey":"pct_top_name","descKey":"pct_top_desc"},{"type":"button","titleKey":"ambient_name","descKey":"ambient_menu_hint"},{"type":"toggle","titleKey":"haptics_name","descKey":"haptics_desc"},{"type":"toggle","titleKey":"ui_material_name","descKey":"ui_material_desc"},{"type":"toggle","titleKey":"auto_theme_name","descKey":"auto_theme_desc"},{"type":"button","titleKey":"auto_t0"},{"type":"button","titleKey":"auto_t1"},{"type":"button","titleKey":"auto_t2"},{"type":"button","titleKey":"auto_t3"},{"type":"toggle","titleKey":"occasion_name","descKey":"occasion_desc"},{"type":"text","literal":"22 dic · Navidad"},{"type":"button","titleKey":"occasion_add"}]},{"id":"animations","titleKey":"sec_animations","icon":"animations","rows":[{"type":"toggle","titleKey":"anim_enabled_name","descKey":"anim_enabled_desc"},{"type":"toggle","titleKey":"charge_anim_name","descKey":"charge_anim_desc"},{"type":"label","titleKey":"anim_style_label"},{"type":"chips","ids":["unfold","soft","circle","spring","spin","slide","wave","pop","eclipse","flow","drops"],"labelKeys":{"soft":"anim_name_soft","circle":"anim_name_circle","spring":"anim_name_spring","spin":"anim_name_spin","slide":"anim_name_slide","wave":"anim_name_wave","pop":"anim_name_pop","eclipse":"anim_name_eclipse","flow":"anim_name_flow","drops":"anim_name_drops"},"literals":{"unfold":"Folding"}},{"type":"label","titleKey":"hide_anim_label"},{"type":"chips","ids":["folding","folding2","fade"],"labelKeys":{"fade":"hide_anim_fade"},"literals":{"folding":"Folding","folding2":"Folding 2"}},{"type":"label","titleKey":"speed_label"},{"type":"chips","ids":["fast","normal","slow","superSlow"],"labelKeys":{"fast":"speed_fast","normal":"speed_normal","slow":"speed_slow","superSlow":"speed_super_slow"}},{"type":"button","titleKey":"btn_preview_anim"}]},{"id":"scenes","titleKey":"sec_scenes","icon":"appearance","rows":[{"type":"body","descKey":"scenes_desc"},{"type":"hint","hintKey":"scene_name_hint"},{"type":"button","titleKey":"scene_save"},{"type":"body","descKey":"scene_none"},{"type":"scenerow","literal":"Mi escena","sched":"⏰ 22:00 – 08:00"},{"type":"button","titleKey":"scene_apply"}]},{"id":"bell","titleKey":"cat_messages","icon":"bell","rows":[{"type":"toggle","titleKey":"msg_preview_name","descKey":"msg_preview_desc"},{"type":"label","titleKey":"msg_autoclose_label"},{"type":"body","descKey":"msg_autoclose_desc"},{"type":"chips","ids":["10","30","60","-1"],"labelKeys":{"-1":"msg_autoclose_never"},"literals":{"10":"10 s","30":"30 s","60":"60 s"}},{"type":"toggle","titleKey":"msg_badge_name","descKey":"msg_badge_desc"}]},{"id":"behavior","titleKey":"section_behavior","icon":"behavior","rows":[{"type":"body","descKey":"auto_hide_desc"},{"type":"toggle","titleKey":"show_ring_name","descKey":"show_ring_desc"},{"type":"toggle","titleKey":"gestures_name","descKey":"gestures_desc"},{"type":"toggle","titleKey":"gest2_name","descKey":"gest2_desc"},{"type":"toggle","titleKey":"privacy_name","descKey":"privacy_desc"},{"type":"label","titleKey":"qa_section"},{"type":"body","descKey":"qa_section_desc"},{"type":"chips","ids":["timer","compass","torch","weather","app","dnd","camera"],"labelKeys":{"timer":"qa_timer","compass":"qa_compass","torch":"qa_torch","weather":"qa_weather","app":"qa_app","dnd":"qa_dnd","camera":"qa_camera"}},{"type":"text","titleKey":"qa_app","valueKey":"qa_app_none"},{"type":"button","titleKey":"qa_app_choose"},{"type":"seekbar","titleKey":"torch_level_name","valueKey":"torch_level_auto"},{"type":"toggle","titleKey":"auto_hide","descKey":"picker_hint"},{"type":"toggle","titleKey":"ultra_saver_name","descKey":"ultra_saver_desc"},{"type":"text","valueKey":"picker_count"},{"type":"button","titleKey":"btn_pick_apps"},{"type":"toggle","titleKey":"auto_start","descKey":"auto_start_desc"},{"type":"toggle","titleKey":"dnd_name","descKey":"dnd_desc"},{"type":"text","valueKey":"dnd_range"},{"type":"button","titleKey":"dnd_start_btn"},{"type":"button","titleKey":"dnd_end_btn"}]},{"id":"glance","titleKey":"section_glance","icon":"glance","rows":[{"type":"body","descKey":"glance_intro"},{"type":"toggle","titleKey":"glance_clock_name","descKey":"glance_clock_desc"},{"type":"label","titleKey":"glance_every_label"},{"type":"chips","ids":["15","30","60","120"],"labelKeys":{"60":"interval_1h","120":"interval_2h"},"literals":{"15":"15 min","30":"30 min"}},{"type":"toggle","titleKey":"weather_name","descKey":"weather_desc"},{"type":"toggle","titleKey":"glance_bt_name","descKey":"glance_bt_desc"},{"type":"toggle","titleKey":"glance_steps_name","descKey":"glance_steps_desc"},{"type":"label","titleKey":"steps_goal_label"},{"type":"chips","ids":["6000","8000","10000","15000","20000"],"numberFormat":true},{"type":"toggle","titleKey":"glance_storage_name","descKey":"glance_storage_desc"}]},{"id":"privacy","titleKey":"section_permissions","icon":"privacy","rows":[{"type":"body","descKey":"onboarding_hint"},{"type":"permRow","titleKey":"perm_overlay","descKey":"perm_overlay_desc","state":"ok"},{"type":"permRow","titleKey":"perm_notif","descKey":"perm_notif_desc","state":"ok"},{"type":"permRow","titleKey":"perm_phone","descKey":"perm_phone_desc","state":"ok"},{"type":"permRow","titleKey":"perm_listener","descKey":"perm_listener_desc","state":"ok"},{"type":"permRow","titleKey":"accessibility_label","descKey":"accessibility_desc","actionLabelKey":"btn_open_settings","grantedTextKey":"state_enabled","missingTextKey":"access_disabled_text","state":"ok"},{"type":"permRow","titleKey":"camera_name","descKey":"camera_desc","state":"ok"},{"type":"body","descKey":"miui_hint"},{"type":"button","titleKey":"kill_name","act":"kill","descKey":"kill_desc"}]},{"id":"position","titleKey":"section_position_control","icon":"position","rows":[{"type":"button","titleKey":"btn_reubicar"},{"type":"divider","titleKey":"section_ring"},{"type":"button","titleKey":"btn_start_ring"},{"type":"button","titleKey":"btn_stop_ring"},{"type":"text","literal":"Ring: activo"}]},{"id":"info","titleKey":"section_info","icon":"info","rows":[{"type":"body","descKey":"app_name"},{"type":"label","titleKey":"lang_label"},{"type":"chips","ids":["system","es","en"],"labelKeys":{"system":"lang_system","es":"lang_spanish","en":"lang_english"}},{"type":"body","descKey":"lang_hint"},{"type":"button","titleKey":"about_title"},{"type":"button","titleKey":"whats_new_btn","act":"whatsnew"},{"type":"button","titleKey":"info_report_btn"},{"type":"button","titleKey":"info_guide_btn"}]},{"id":"timer","titleKey":"sec_timer_compass","icon":"timer","rows":[{"type":"body","descKey":"timer_add_hint"},{"type":"label","titleKey":"timer_label"},{"type":"body","descKey":"timer_desc"},{"type":"chips","ids":["1","5","10","15"],"literals":{"1":"1 min","5":"5 min","10":"10 min","15":"15 min"}},{"type":"button","titleKey":"countdown_start_btn"},{"type":"label","titleKey":"compass_duration_label"},{"type":"body","descKey":"compass_duration_desc"},{"type":"chips","ids":["6","8","10","15"],"literals":{"6":"6 s","8":"8 s","10":"10 s","15":"15 s"}}]},{"id":"charging","titleKey":"cat_statusbar","icon":"charging","rows":[{"type":"body","descKey":"sb_disclaimer"},{"type":"statusline"},{"type":"toggle","titleKey":"sb_hide_icons","descKey":"sb_hide_icons_desc","def":false},{"type":"toggle","titleKey":"sb_hide_clock","descKey":"sb_hide_clock_desc","def":false},{"type":"button","titleKey":"sb_apply_btn"},{"type":"button","titleKey":"sb_restore_btn"},{"type":"label","titleKey":"sb_guide_title"},{"type":"body","descKey":"sb_guide"},{"type":"body","descKey":"sb_reboot"}]},{"id":"support","titleKey":"about_support_title","icon":"bolt_center","rows":[{"type":"body","descKey":"about_support_body"},{"type":"label","titleKey":"about_support_amounts"},{"type":"chips","ids":["1","3","5"],"literals":{"1":"$1","3":"$3","5":"$5"}},{"type":"button","titleKey":"about_support_btn"},{"type":"body","descKey":"about_support_thanks"},{"type":"text","literal":"EMJ Apps · Ideas que se convierten en aplicaciones."}]}];      // [{id,titleKey,icon,rows:[...]}]
+const CATEGORIES = [{"titleKey":"cat_appearance","subKey":"cat_appearance_sub","icon":"appearance","sections":["appearance","scenes"]},{"titleKey":"sec_animations","subKey":"cat_animations_sub","icon":"animations","sections":["animations"]},{"titleKey":"cat_messages","subKey":"cat_messages_sub","icon":"bell","sections":["bell"]},{"titleKey":"cat_glance","subKey":"cat_glance_sub","icon":"glance","sections":["glance","timer"]},{"titleKey":"cat_ring","subKey":"cat_ring_sub","icon":"position","sections":["behavior","position"]},{"titleKey":"section_permissions","subKey":"cat_permissions_sub","icon":"privacy","sections":["privacy"]},{"titleKey":"cat_statusbar","subKey":"cat_statusbar_sub","icon":"charging","sections":["charging"]},{"titleKey":"section_info","subKey":"cat_info_sub","icon":"info","sections":["info","support"]}];  // [{titleKey,subKey,icon,sections:[ids]}]
 
 /* ================= idioma ================= */
 const qs = new URLSearchParams(location.search);
@@ -1191,7 +1321,10 @@ const STATE = {
   toggles: {},        // key -> bool
   chipOne: {},        // grupo -> índice seleccionado (selección única)
   chipMulti: {},      // grupo -> Set(ids) (máx 4, p. ej. acciones rápidas)
-  torchLevel: 45
+  torchLevel: 45,
+  pv: 'normal',       // F130: estado de la vista previa en vivo
+  demo: null,         // F130: intervalo de la demo completa
+  frame: null         // F131: marco de teléfono SVG (null = sin marco)
 };
 const MULTI_GROUPS = (ids) => ids.includes('timer') && ids.includes('camera');
 function tog(key, def){ if(STATE.toggles[key] === undefined) STATE.toggles[key] = !!def; return STATE.toggles[key]; }
@@ -1220,6 +1353,7 @@ const SEEK_DEF = {
 function route(){
   const h = (location.hash || '#hub').slice(1);
   if (h.startsWith('s:')) return {view:'sec', id:h.slice(2)};
+  if (h.startsWith('cat:')) return {view:'cat', i:+h.slice(4)};   // categoría con todas sus secciones
   if (h === 'kill') return {view:'kill'};
   if (h === 'feat') return {view:'feat'};
   return {view:'hub'};
@@ -1255,6 +1389,70 @@ function ringSVG(opts={}){
     <g stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" transform="translate(50,50)">
       <path d="M -9 -3 A 9 9 0 0 1 9 -3"/><path d="M -5 1 A 5 5 0 0 1 5 1"/><circle cx="0" cy="5.5" r="1.6" fill="#fff" stroke="none"/>
     </g>
+  </svg>`;
+}
+
+/* ---------- vista previa: los ESTADOS reales que muestra el ring ----------
+   Cada chip pinta lo que la app hace de verdad: batería, carga, batería
+   baja, pista, controles, brújula y cascada de acciones. */
+function pvSVG(state){
+  const st = state || 'normal';
+  const cfg = {
+    normal:   {pct:68, color:'rgb(80,220,130)'},
+    charging: {pct:86, color:'rgb(56,189,248)'},
+    low:      {pct:12, color:'rgb(248,113,113)'},
+    music:    {pct:55, color:'rgb(167,139,250)'},
+    skip:     {pct:64, color:'rgb(34,211,238)'},
+    compass:  {pct:68, color:'rgb(80,220,130)'},
+    actions:  {pct:68, color:'rgb(80,220,130)'}
+  }[st] || {pct:68, color:'rgb(80,220,130)'};
+  const pct = cfg.pct, color = cfg.color;
+  const R = 42, a0 = -210.8, sweep = 241.6;
+  const rad = d => d * Math.PI/180;
+  const pt = (a,r) => [50 + r*Math.cos(rad(a)), 50 + r*Math.sin(rad(a))];
+  const [sx,sy] = pt(a0,R), [ex,ey] = pt(a0+sweep,R);
+  const big = sweep > 180 ? 1 : 0;
+  const arc = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${R} ${R} 0 ${big} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  const prog = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${R} ${R} 0 ${big} 1 ${
+     (50 + R*Math.cos(rad(a0+sweep*pct/100))).toFixed(2)} ${(50 + R*Math.sin(rad(a0+sweep*pct/100))).toFixed(2)}`;
+  let dots = '';
+  for (let i=0;i<4;i++){ const [x,y] = pt(60+20*i, R);
+    dots += `<circle class="dot" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="4.375" fill="#fff" opacity="${i<3?1:.55}"/>`; }
+
+  let glyph = '';
+  if (st === 'charging') {                       // ⚡ con arco pulsando
+    glyph = `<path d="M -3 -12 L 7 -12 L 1 -3 L 9 -3 L -5 13 L -1 2 L -8 2 Z" fill="${color}"/>`;
+  } else if (st === 'low') {                     // batería casi vacía
+    glyph = `<g><rect x="-14" y="-8" width="26" height="16" rx="4" fill="none" stroke="${color}" stroke-width="3.2"/>
+      <rect x="13" y="-3.5" width="4.5" height="7" rx="1.6" fill="${color}"/>
+      <rect x="-10.5" y="-4.5" width="5" height="9" rx="1.4" fill="${color}"/></g>`;
+  } else if (st === 'music') {                   // ♪ girando con el progreso
+    glyph = `<g class="rot"><g fill="#fff"><circle cx="-7" cy="7" r="4.6"/><circle cx="7" cy="10" r="4.6"/>
+      <path d="M -2.4 7 L -2.4 -10 L 11.6 -13 L 11.6 -3 L -2.4 -1 Z"/></g></g>`;
+  } else if (st === 'skip') {                    // controles de pista
+    glyph = `<g fill="#fff"><path d="M -15 -9 L -15 9 L -4 0 Z"/><rect x="-2" y="-9" width="4" height="18" rx="1.8"/>
+      <path d="M 15 -9 L 15 9 L 4 0 Z"/></g>`;
+  } else if (st === 'compass') {                 // aguja de brújula
+    glyph = `<g class="needle"><path d="M 0 -15 L 5.5 4 L 0 0.5 L -5.5 4 Z" fill="#F87171"/>
+      <path d="M 0 15 L 5.5 -4 L 0 -0.5 L -5.5 -4 Z" fill="#E8EEF2" opacity=".85"/></g>`;
+  } else if (st === 'actions') {                 // cascada de burbujas
+    glyph = `<g><circle cx="-14" cy="0" r="7.5" fill="rgba(56,189,248,.92)"/>
+      <circle cx="3" cy="-10" r="7.5" fill="rgba(167,139,250,.92)"/>
+      <circle cx="5" cy="9" r="7.5" fill="rgba(80,220,130,.92)"/></g>`;
+  } else {                                        // wifi (estado normal)
+    glyph = `<g stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round">
+      <path d="M -9 -3 A 9 9 0 0 1 9 -3"/><path d="M -5 1 A 5 5 0 0 1 5 1"/>
+      <circle cx="0" cy="5.5" r="1.6" fill="#fff" stroke="none"/></g>`;
+  }
+
+  return `<svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="42" fill="none" stroke="#1C2530" stroke-width="6.7"
+      stroke-dasharray="${(2*Math.PI*R*sweep/360).toFixed(1)} 999" transform="rotate(-210.8 50 50)"/>
+    <path d="${arc}" fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round" opacity=".45"/>
+    <path class="prog" d="${prog}" pathLength="100" stroke-dasharray="100"
+      fill="none" stroke="${color}" stroke-width="6.7" stroke-linecap="round"/>
+    ${dots}
+    <g transform="translate(50,50)">${glyph}</g>
   </svg>`;
 }
 
@@ -1342,9 +1540,85 @@ function sectionView(sec){
   return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain(sec.titleKey))}</span></div>
     <div class="sec"><div class="card">${rows}</div></div>`;
 }
+/* Categoría con TODAS sus secciones apiladas (como en la app real: Apariencia
+   = Personalizar + Escenas, Vistazo = Vistazo + Temporizador…). Antes el hub
+   solo abría la primera y las demás solo eran alcanzables desde la ayuda. */
+function catView(i){
+  const c = CATEGORIES[i] || CATEGORIES[0];
+  const secs = (c.sections||[]).map(id=>SECTIONS.find(s=>s.id===id)).filter(Boolean);
+  if (secs.length <= 1) return sectionView(secs[0] || SECTIONS[0]);
+  return `<div class="back" data-go="#hub"><span>‹</span><span>${esc(tPlain(c.titleKey))}</span></div>` +
+    secs.map(sec=>`<div class="sec"><div class="label">${esc(tPlain(sec.titleKey))}</div>
+      <div class="card">${renderRows(sec.rows||[])}</div></div>`).join('');
+}
+/* ---------- F130: vista previa en vivo — textos por estado + demo ---------- */
+const PV_PCT = {normal:68, charging:86, low:12, music:55, skip:64, compass:68, actions:68};
+function pvStatus(){
+  const s = STATE.pv, pct = PV_PCT[s] ?? 68;
+  const es = {normal:'Tema: Aurora · %2$d%%', charging:'⚡ Cargando · %2$d%%',
+    low:'🪫 Batería baja · %2$d%%', music:'▶ Sonando · %2$d%%', skip:'⏸ En pausa · %2$d%%',
+    compass:'🧭 Rumbo 342° · %2$d%%', actions:'⚡ Acciones rápidas'}[s];
+  const en = {normal:'Theme: Aurora · %2$d%%', charging:'⚡ Charging · %2$d%%',
+    low:'🪫 Low battery · %2$d%%', music:'▶ Playing · %2$d%%', skip:'⏸ Paused · %2$d%%',
+    compass:'🧭 Heading 342° · %2$d%%', actions:'⚡ Quick actions'}[s];
+  return esc(fmt(LANG === 'en' ? en : es, ['Aurora', pct]));
+}
+function pvCap(){
+  const es = {normal:'Así se ve el ring con tu tema y tamaño reales.',
+    charging:'El arco se pone azul y pulsa mientras carga.',
+    low:'Con poca batería el arco se pone en rojo.',
+    music:'La pista gira suave mientras suena la música.',
+    skip:'Toca el ring para abrir los controles de pista.',
+    compass:'La brújula sigue el sensor magnético del móvil.',
+    actions:'La cascada de acciones: linterna, temporizador, clima…'}[STATE.pv];
+  const en = {normal:'This is how the ring looks with your real theme and size.',
+    charging:'The arc turns blue and pulses while charging.',
+    low:'Low battery turns the arc red.',
+    music:'The track spins slowly while music plays.',
+    skip:'Tap the ring to open the track controls.',
+    compass:'The needle follows the phone compass sensor.',
+    actions:'The quick-action cascade: torch, timer, weather…'}[STATE.pv];
+  return esc(LANG === 'en' ? en : es);
+}
+function stopDemo(){ if (STATE.demo){ clearInterval(STATE.demo); STATE.demo = null; } }
+/* Recorre los7 estados (2,2 s cada uno) para que se vea qué hace el ring. */
+function startDemo(){
+  stopDemo();
+  const order = ['normal','charging','low','music','skip','compass','actions'];
+  let i = 0;
+  STATE.pv = order[0]; render();
+  STATE.demo = setInterval(()=>{
+    i++;
+    if (i >= order.length){ stopDemo(); STATE.pv = 'normal'; render(); return; }
+    STATE.pv = order[i]; render();
+  }, 2200);
+}
+
+/* ---------- F131: marco de teléfono SVG (Recursos/Modelos) para grabar ---------- */
+const FRAMES = [
+  ['pixel9',   'Pixel 9',       '../Recursos/Modelos/Google_Pixel/pixel_9.svg'],
+  ['s25',      'Galaxy S25',    '../Recursos/Modelos/Samsung/samsung_s25.svg'],
+  ['xiaomi15', 'Xiaomi 15',     '../Recursos/Modelos/Xiaomi/xiaomi_15.svg'],
+  ['redmi',    'Redmi Note 14', '../Recursos/Modelos/Redmi/redmi_note14_pro_plus.svg']
+];
+function setFrame(id){
+  STATE.frame = id || null;
+  const img = document.getElementById('frameImg');
+  const st = document.querySelector('.stage');
+  if (!img || !st) return;
+  if (!STATE.frame){ st.classList.remove('framed'); img.removeAttribute('src'); }
+  else { const f = FRAMES.find(x => x[0] === STATE.frame);
+         if (f) img.src = f[2]; st.classList.add('framed'); }
+  buildHelper();
+}
+function nextFrame(){
+  const i = FRAMES.findIndex(x => x[0] === STATE.frame);
+  setFrame(i < 0 ? FRAMES[0][0] : (i + 1 < FRAMES.length ? FRAMES[i+1][0] : null));
+}
+
 function hubView(){
   const cats = CATEGORIES.map((c,i)=>`
-    <div class="cat" data-go="#s:${c.sections[0]}">
+    <div class="cat" data-go="${c.sections.length>1 ? '#cat:'+i : '#s:'+c.sections[0]}">
       <div class="cicon">${iconFor(c.icon)}</div>
       <div class="ctxt"><div class="ctitle">${esc(tPlain(c.titleKey))}</div>
         <div class="csub">${esc(tPlain(c.subKey))}</div></div>
@@ -1355,7 +1629,7 @@ function hubView(){
                   skip:'chip_skip', compass:'chip_compass', actions:'chip_actions'};
   const pvLabels = {}; pv.forEach(k => pvLabels[k] = tDef(pvKeys[k], k === 'actions' ? 'Acciones' : k));
   return `
-  <img class="banner" src="../Version Banners/Costa al atardecer con auroras y flores silvestres.png" alt="">
+  <img class="banner" src="../Version Banners/Acantilados al Atardecer bajo Auroras.png" alt="">
   <div class="hdr"><div class="app">${esc(tPlain('app_name'))}</div>
     <div class="ver">v0.4.0 · ${esc(tPlain('version_codename'))}</div>
     <div class="tag">${esc(tPlain('app_tagline'))}</div></div>
@@ -1363,13 +1637,13 @@ function hubView(){
   <div class="search">🔍 <span>${esc(tPlain('search_hint'))}</span></div>
   <div class="preview">
     <div class="pt"><span>${esc(tDef('preview_title','👁 Vista previa en vivo'))}</span>
-      <span>${esc(fmt(tDef('preview_status_normal','Tema: %1$s · %2$d%%'), ['Aurora', 68]))}</span></div>
+      <span>${pvStatus()}</span></div>
     <div style="display:flex;justify-content:center;padding:8px 0 2px">
-      <div class="mring" style="width:104px;height:104px">${ringSVG({pct:68})}</div></div>
-    <div class="pchips">${pv.map(k=>`<span class="pchip ${k==='normal'?'on':''}">${esc(pvLabels[k])}</span>`).join('')}</div>
+      <div class="mring st-${STATE.pv}" style="width:104px;height:104px">${pvSVG(STATE.pv)}</div></div>
+    <div class="pchips">${pv.map(k=>`<span class="pchip ${k===STATE.pv?'on':''}" data-act="pv:${k}">${esc(pvLabels[k])}</span>`).join('')}</div>
     <div class="pbtns"><button data-act="replay">▶ ${esc(tDef('preview_replay_anim','Reproducir animación'))}</button>
       <button data-act="demo">✨ ${esc(tDef('preview_demo','Demo completa'))}</button></div>
-    <div class="pcap">${esc(tDef('preview_note',''))}</div>
+    <div class="pcap">${pvCap()}</div>
   </div>
   <div class="hub">${cats}
     <img class="emj" src="../app/src/main/res/drawable-nodpi/emj_apps_footer.png" alt="EMJ Apps"></div>`;
@@ -1509,9 +1783,11 @@ document.getElementById('wnd').addEventListener('click', e=>{
 /* ---------------- render principal ---------------- */
 function render(){
   const r = route();
+  if (r.view !== 'hub') stopDemo();              // F130: la demo solo corre en el hub
   const el = document.getElementById('screen');
   let html = '';
   if (r.view === 'hub') html = hubView();
+  else if (r.view === 'cat') html = catView(r.i);
   else if (r.view === 'kill') html = killView();
   else if (r.view === 'feat') html = featView();
   else {
@@ -1536,7 +1812,10 @@ document.addEventListener('click', (e)=>{
     if (a === 'otp'){ toast(LANG==='en'?'Code copied':'Código copiado'); return; }
     if (a === 'sbtoggle'){ document.getElementById('sbdemo')?.classList.toggle('hideR');
                            document.getElementById('sbdemo')?.classList.toggle('hideL'); return; }
-    if (a === 'replay' || a === 'demo'){ toast('▶ '+(LANG==='en'?'animation':'animación')); return; }
+    if (a && a.startsWith('pv:')){ STATE.pv = a.slice(3); stopDemo(); render(); return; }  // F130
+    if (a === 'replay'){ render(); return; }     // F130: reinyecta el SVG → re-anima el despliegue
+    if (a === 'demo'){ if (STATE.demo){ stopDemo(); render(); } else startDemo(); return; } // F130
+    if (a && a.startsWith('frame:')){ const id = a.slice(6); setFrame(id === 'off' ? null : id); return; } // F131
     if (a === 'killopen'){ toast('⚙ '+(LANG==='en'?'opening settings…':'abriendo ajustes…')); return; }
     if (a === 'kill'){ go('#kill'); return; }
     if (a === 'whatsnew'){ openWhatsNew(); return; }
@@ -1575,12 +1854,17 @@ document.addEventListener('click', (e)=>{
 function buildHelper(){
   const h = document.getElementById('helper');
   const secs = SECTIONS.map(s=>`<button data-go="#s:${s.id}">${esc(tPlain(s.titleKey))}</button>`).join('');
+  const cats = CATEGORIES.map((c,i)=>`<button data-go="#cat:${i}">${esc(tPlain(c.titleKey))}</button>`).join('');
+  const frames = FRAMES.map(f=>`<button data-act="frame:${f[0]}" class="${STATE.frame===f[0]?'sel':''}">📱 ${f[1]}</button>`).join('')
+    + `<button data-act="frame:off" class="${STATE.frame?'':'sel'}">🚫 Sin marco</button>`;
   h.innerHTML = `<button data-go="#hub">🏠 Hub</button>
     <button data-go="#feat">✨ ${esc(tPlain('whats_new_btn'))}</button>
     <button data-go="#kill">🚀 ${esc(tPlain('kill_name'))}</button>
+    <span class="grp">CATEGORÍAS</span>${cats}
+    <span class="grp">MÓVIL (para grabar)</span>${frames}
     <span class="grp">SECCIONES</span>${secs}
     <button id="btnLang">${LANG==='en'?'ES':'EN'}</button>
-    <button id="btnClean">👁</button>`;
+    <button id="btnClean">👁 Limpiar (H)</button>`;
   h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   document.getElementById('btnLang').onclick = ()=>{
     LANG = LANG==='es' ? 'en' : 'es';
@@ -1592,6 +1876,7 @@ function buildHelper(){
 document.addEventListener('keydown', e=>{
   if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean');
   if (e.key === 'ArrowLeft') go('#hub');
+  if (e.key === 'f' || e.key === 'F') nextFrame();   // F131: marco de teléfono
 });
 if (qs.get('clean') === '1') document.body.classList.add('clean');
 
