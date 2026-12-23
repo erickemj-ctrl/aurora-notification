@@ -20,6 +20,9 @@ The fourth verse of the series. 🌄
 - **Hang up from the ring**: while the phone rings, the pill shows a red ✕
   that rejects the call with one tap, and the caller's name is always fully
   visible (the pill widens to fit it).
+- **Sensor alerts that fit the design**: the camera/microphone badge now
+  detaches from a ring dot, drops down and unfolds into the bubble — with
+  animated dots while the sensor is in use.
 - **Flashlight brightness**: a slider to pick the torch level (Android 13+;
   older phones get full brightness).
 - **Heat protection**: a thermometer flash when the battery passes 40 °C and a
