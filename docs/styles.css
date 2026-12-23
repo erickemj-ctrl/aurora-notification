@@ -738,3 +738,28 @@ footer {
   color: #E8EDF5;
   background: rgba(255, 255, 255, .06);
 }
+
+/* F128 · agradecimiento + logo EMJ Apps bajo el botón de Ko-fi */
+.kofi-thanks {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.kofi-thanks-logo {
+  width: 72px;
+  height: auto;
+  flex: 0 0 auto;
+  border-radius: 10px;
+}
+.kofi-thanks p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(232, 237, 245, .78);
+}
+@media (max-width: 560px) {
+  .kofi-thanks { flex-direction: column; text-align: center; }
+}
