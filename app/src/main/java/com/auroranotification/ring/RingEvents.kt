@@ -118,6 +118,10 @@ object RingEvents {
     @Volatile
     var onDebugTemp: ((Float) -> Unit)? = null
 
+    /** F134 (depuración): forzar el aviso de accesos 📷/🎤 en el ring. */
+    @Volatile
+    var onDebugPrivacy: ((String?) -> Unit)? = null
+
     /** F31: luminancia media (0..1) del fondo tras el ring, medida por accesibilidad. */
     var onBackgroundLuminance: ((Float) -> Unit)? = null
 }

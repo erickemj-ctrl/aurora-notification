@@ -173,6 +173,18 @@ class AuroraNotificationListener : NotificationListenerService() {
                         v.toFloatOrNull()?.let { t -> RingEvents.onDebugTemp?.invoke(t) }
                         return
                     }
+                    // F134 (SOLO depuración): forzar el aviso de accesos —
+                    // `--es privacy1 mic|cam` (y `privacy1 off` para quitarlo).
+                    intent.getStringExtra("privacy1")?.let { kind ->
+                        RingEvents.onDebugPrivacy?.invoke(
+                            when (kind) {
+                                "cam" -> "📷"
+                                "off" -> null
+                                else -> "🎤"
+                            }
+                        )
+                        return
+                    }
                     // F108c (SOLO depuración): volcar los hilos encolados
                     // (`--es dumpthreads`) — comprueba si el hilo conserva la
                     // acción de respuesta tras llegar un resumen.

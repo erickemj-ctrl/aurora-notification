@@ -341,6 +341,10 @@ class RingOverlayService : Service() {
         RingEvents.onDebugOpCheck = { mainHandler.post { debugOpScan() } }
         // F122 (SOLO depuración): forzar temperatura — `--es temp1 45`
         RingEvents.onDebugTemp = { t -> mainHandler.post { onBatteryTemp(t) } }
+        // F134 (SOLO depuración): forzar el aviso de accesos — `--es privacy1 mic|cam`
+        RingEvents.onDebugPrivacy = { e ->
+            mainHandler.post { ringView?.setPrivacyBadge(e) }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -394,6 +398,7 @@ class RingOverlayService : Service() {
         RingEvents.onDebugCall = null          // F119
         RingEvents.onDebugOpCheck = null       // F121
         RingEvents.onDebugTemp = null          // F122
+        RingEvents.onDebugPrivacy = null       // F134
         mainHandler.removeCallbacks(downloadTick)   // F105
         dlTicking = false
         mainHandler.removeCallbacks(countdownRunnable)

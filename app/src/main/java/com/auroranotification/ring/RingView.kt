@@ -1532,13 +1532,88 @@ class RingView(context: Context) : View(context) {
     // ---------- F121: aviso de accesos (cámara/micro/ubicación) ----------
     // Burbuja apilada BAJO el ring (como 💬 y 🧭), nunca sobre el anillo.
     private var privacyEmoji: String? = null
+    // F134: uno de los puntos del ring se desprende, baja y se transforma en
+    // la burbuja — mismo mecanismo que la brújula (F58), los mensajes (F63)
+    // y las acciones rápidas (F61).
+    private var privacyDrop = 0f        // 0..1 recorrido del punto
+    private var privacyAppear = 0f      // 0..1 despliegue de la burbuja
+    private var privacyPointOut = false // el punto está fuera del ring
+    private var privacySource = 0       // índice del punto que se desprende
+    private var privacyAnimator: android.animation.ValueAnimator? = null
 
-    /** F121: actualiza la burbuja de aviso (null = sin aviso). */
+    /** F121/F134: actualiza la burbuja de aviso (null = sin aviso). */
     fun setPrivacyBadge(emoji: String?) {
         if (privacyEmoji == emoji) return
+        privacyAnimator?.cancel()
+        if (emoji == null) {
+            // ---- ocultar: la burbuja se pliega y el punto vuelve al ring ----
+            privacyAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 640
+                addUpdateListener {
+                    val t = it.animatedValue as Float
+                    if (t < 0.55f) {
+                        val u = t / 0.55f
+                        privacyAppear = 1f - u * u
+                    } else {
+                        privacyAppear = 0f
+                        val u = (t - 0.55f) / 0.45f
+                        val s = u * u * (3f - 2f * u)
+                        privacyDrop = 1f - s
+                    }
+                    invalidate()
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        privacyEmoji = null
+                        privacyDrop = 0f
+                        privacyAppear = 0f
+                        privacyPointOut = false
+                        requestLayout()
+                        invalidate()
+                    }
+                })
+                start()
+            }
+            return
+        }
+        // ---- aparecer: elegir un punto libre y soltarlo hacia abajo ----
+        val slotBusy = booleanArrayOf(
+            compassPointOut,                                          // i0 (60°)
+            skipRevealed || skipDrop > 0f || qaActive || qaPointOut,   // i1 (80°)
+            mediaActive || dotTraveling,                               // i2 (100°)
+            msgPointOut || msgActive,                                  // i3 (120°)
+        )
+        privacySource = listOf(2, 1, 3, 0).firstOrNull { !slotBusy[it] } ?: 0
         privacyEmoji = emoji
+        privacyPointOut = true
+        privacyDrop = 0f
+        privacyAppear = 0f
         requestLayout()   // la ventana crece hacia abajo (como la brújula)
-        invalidate()
+        privacyAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 840
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                if (t < 0.45f) {
+                    val u = t / 0.45f
+                    privacyDrop = u * u            // caída con gravedad
+                    privacyAppear = 0f
+                } else {
+                    privacyDrop = 1f
+                    val u = (t - 0.45f) / 0.55f
+                    privacyAppear = 1f - (1f - u) * (1f - u)   // despliegue
+                }
+                privacyPointOut = true
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    privacyDrop = 1f
+                    privacyAppear = 1f
+                    invalidate()
+                }
+            })
+            start()
+        }
     }
 
     fun privacyShowing(): Boolean = privacyEmoji != null
@@ -1556,18 +1631,61 @@ class RingView(context: Context) : View(context) {
         val baseY = ringSizePx + (mediaExtraPx() - callExtraPx() - privacyExtraPx())
         val cy = baseY + dp(10f) + ringSizePx / 2f
         val r = ringSizePx / 2f
-        fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f)
-        canvas.drawCircle(cx, cy, r, fillPaint)
-        // Punto de color del sensor (como el indicador del sistema)
+        val stroke = ringSizePx * strokeRatio
+        val arcR = ringSizePx / 2f - stroke / 2f
+
+        // F134: gota en tránsito desde el punto del ring (60° + i*20°)
+        if (privacyPointOut && privacyDrop < 1f && privacyAppear <= 0.01f) {
+            val rad = Math.toRadians((60f + privacySource * 20f).toDouble())
+            val sx = ringSizePx / 2f + (arcR * cos(rad)).toFloat()
+            val sy = ringSizePx / 2f + (arcR * sin(rad)).toFloat()
+            val x = sx + (cx - sx) * privacyDrop
+            val y = sy + (cy - sy) * privacyDrop
+            dotPaint.color = adaptColor(RingTheme.current.dotOn)
+            canvas.drawCircle(x, y, ringSizePx * 0.04375f, dotPaint)
+            return
+        }
+        if (privacyAppear <= 0.01f) return
+
+        // F134: despliegue de la burbuja (mismo lenguaje que los mensajes)
+        val pa = privacyAppear
+        val sweepIn = min(1f, pa / 0.75f)
+        val scale = 0.85f + 0.15f * sweepIn
+        val ringAlpha = min(1f, pa * 1.5f)
+        val glyphAlpha = ((pa - 0.55f) / 0.45f).coerceIn(0f, 1f)
         val dot = when (e) {
             "📷" -> Color.rgb(52, 211, 153)
             "🎤" -> Color.rgb(52, 211, 153)
             else -> Color.rgb(96, 165, 250)
         }
-        fillPaint.color = withAlpha(dot, 0.95f)
-        canvas.drawCircle(cx + r * 0.62f, cy - r * 0.62f, dp(5f), fillPaint)
-        fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f)
-        drawEmoji(canvas, e, cx, cy, r * 0.46f, 1f)
+
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.scale(scale, scale)
+        canvas.translate(-cx, -cy)
+
+        fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f * ringAlpha)
+        canvas.drawCircle(cx, cy, r, fillPaint)
+
+        // F134: dots en cascada — el sensor «sigue trabajando» a la vista
+        val now = android.os.SystemClock.uptimeMillis()
+        val head = (now % 900f) / 900f
+        val dx = cx + r * 0.62f
+        val dy = cy - r * 0.62f
+        for (k in 0 until 3) {
+            var local = head - k * 0.22f
+            if (local < 0f) local += 1f
+            val a = if (local < 0.3f) local / 0.3f
+            else (1f - (local - 0.3f) / 0.7f).coerceIn(0f, 1f)
+            fillPaint.color = withAlpha(dot, (0.18f + 0.82f * a) * ringAlpha)
+            canvas.drawCircle(dx + (k - 1) * dp(7f), dy, dp(2.6f), fillPaint)
+        }
+
+        fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f * ringAlpha)
+        drawEmoji(canvas, e, cx, cy, r * 0.46f, glyphAlpha)
+        canvas.restore()
+
+        postInvalidateDelayed(70)   // F134: los dots corren mientras esté activo
     }
 
     /** F133/F119: qué hay bajo el toque — 0 nada · 1 píldora (marcador) ·
@@ -1656,6 +1774,12 @@ class RingView(context: Context) : View(context) {
         hideQuickActionsDots(animated = false)
         hideMessageDot(animated = false)   // F63
         hideCall()                          // F119
+        // F134: reset instantáneo (setPrivacyBadge(null) es asíncrono)
+        privacyAnimator?.cancel()
+        privacyEmoji = null
+        privacyDrop = 0f
+        privacyAppear = 0f
+        privacyPointOut = false
         setPrivacyBadge(null)               // F121
     }
 
@@ -2994,6 +3118,7 @@ class RingView(context: Context) : View(context) {
             if (compassPointOut && i == 0) continue
             if ((qaActive || qaPointOut) && (i == 1 || i == 3)) continue   // F61
             if (msgPointOut && i == msgSource) continue                    // F63
+            if (privacyPointOut && i == privacySource) continue            // F134
             val angleDeg = 60f + i * 20f
             val rad = Math.toRadians(angleDeg.toDouble())
             val x = c + (arcR * cos(rad)).toFloat()
