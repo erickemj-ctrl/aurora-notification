@@ -1562,9 +1562,12 @@ class RingView(context: Context) : View(context) {
     private fun drawCallLayer(canvas: Canvas) {
         if (ambientShrink > 0.01f) return   // F78: encogido en horizontal → nada
         if (!callActive) return
+        // F129: la píldora vive en coordenadas REALES (ocupa todo el ancho de
+        // la ventana), así que anulamos el desplazamiento del translate de onDraw.
+        val fShift = (width - ringSizePx).toFloat()
+        canvas.save()
+        if (fShift != 0f) canvas.translate(-fShift, 0f)
         val top = ringSizePx + (mediaExtraPx() - callExtraPx()) + dp(10f)
-        // F129: la píldora ocupa el ancho de la ventana (que crece hacia la
-        // izquierda con Gravity.END); el ring queda anclado al borde derecho.
         val rect = RectF(dp(3f), top, width - dp(3f), top + dp(38f))
         fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f)
         canvas.drawRoundRect(rect, dp(12f), dp(12f), fillPaint)
@@ -1583,6 +1586,7 @@ class RingView(context: Context) : View(context) {
         ).toString()
         val baseline = rect.centerY() - (callTextPaint.descent() + callTextPaint.ascent()) / 2f
         canvas.drawText(txt, rect.left + dp(22f), baseline, callTextPaint)
+        canvas.restore()   // F129: cierra el save del desplazamiento
     }
 
     // ---------- F62: accesos para la vista previa en vivo de Ajustes ----------
@@ -1895,6 +1899,10 @@ class RingView(context: Context) : View(context) {
         if (onTap == null && onLongPress == null && onMediaTap == null && onSkip == null &&
             onMessageTap == null
         ) return super.onTouchEvent(event)
+        // F129: el dibujo del ring va desplazado (translate en onDraw) cuando la
+        // ventana es más ancha que el ring; todos sus toques se leen en esa misma
+        // coordenada local. La píldora de llamada vive en coordenadas REALES.
+        val evx = event.x - (width - ringSizePx)
         // F51/F52/F53: la zona inferior de la ventana pertenece al ring de
         // multimedia y su pila de controles (F58: o a la burbuja de brújula,
         // que se consume sin acciones si no hay ring de media; F63: o a la
@@ -1908,7 +1916,7 @@ class RingView(context: Context) : View(context) {
                 when (event.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         if (qaCascade) return true   // F61b: toques ignorados en la cascada
-                        val q = qaHitTest(event.x, event.y)
+                        val q = qaHitTest(evx, event.y)
                         if (q != 0) {
                             pendingQa = q
                             return true
@@ -1918,7 +1926,7 @@ class RingView(context: Context) : View(context) {
                         if (pendingQa != 0) {
                             val q = pendingQa
                             pendingQa = 0
-                            if (qaHitTest(event.x, event.y) == q) {
+                            if (qaHitTest(evx, event.y) == q) {
                                 performHaptic()
                                 // F61b/F115: ⏱ y las nuevas actúan al instante;
                                 // 🧭 abre la brújula al terminar la cascada
@@ -1939,7 +1947,7 @@ class RingView(context: Context) : View(context) {
                 when (event.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         if (qaCascade) return true
-                        val mh = msgHitTest(event.x, event.y)
+                        val mh = msgHitTest(evx, event.y)
                         if (mh) {
                             pendingMsg = true
                             msgDownY = event.y   // F74: gesto de deslizar
@@ -1965,7 +1973,7 @@ class RingView(context: Context) : View(context) {
                                     performHaptic()
                                     hideMessageDot(animated = true)
                                 }
-                                msgHitTest(event.x, event.y) -> {
+                                msgHitTest(evx, event.y) -> {
                                     performHaptic()
                                     onMessageTap?.invoke()
                                 }
@@ -2009,7 +2017,7 @@ class RingView(context: Context) : View(context) {
             if (!mediaActive) return true   // F58: solo brújula abajo → no tocar
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
-                        val ctrl = skipHitTest(event.x, event.y)
+                        val ctrl = skipHitTest(evx, event.y)
                     pendingSkipControl = ctrl
                     mediaLongPressFired = false
                     if (ctrl == 0) postDelayed(mediaLongPressRunnable, 480)
@@ -2024,7 +2032,7 @@ class RingView(context: Context) : View(context) {
                     when {
                         pending != 0 ->
                             // tap sobre un control → saltar pista
-                            if (skipHitTest(event.x, event.y) == pending)
+                            if (skipHitTest(evx, event.y) == pending)
                                 onSkip?.invoke(pending > 0)
                         mediaLongPressFired -> { /* la pulsación larga ya actuó */ }
                         else -> onMediaTap?.invoke()
@@ -2044,7 +2052,7 @@ class RingView(context: Context) : View(context) {
         if (addTimeVisible) {
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
-                    val c = addTimeHitTest(event.x, event.y)
+                    val c = addTimeHitTest(evx, event.y)
                     if (c == 0) {
                         setAddTimeVisible(false)   // toque fuera → se cierra
                         return true
@@ -2056,7 +2064,7 @@ class RingView(context: Context) : View(context) {
                 android.view.MotionEvent.ACTION_UP -> {
                     val c = pendingAddChip
                     pendingAddChip = 0
-                    if (c != 0 && addTimeHitTest(event.x, event.y) == c) {
+                    if (c != 0 && addTimeHitTest(evx, event.y) == c) {
                         performHaptic()
                         onAddTime?.invoke(addTimeChips[c - 1])
                     }
@@ -2485,10 +2493,18 @@ class RingView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         if (appear <= 0.01f) return
 
+        // F129: con la píldora de llamada la ventana es más ancha que el ring
+        // y todo el dibujo va desplazado hacia la derecha (Gravity.END mantiene
+        // el borde derecho, así que el ring no se mueve). Sin llamada el
+        // desplazamiento es0 y no cambia nada: los puntos que dibujan con
+        // cx = ringSizePx/2 siguen exactamente igual que antes.
+        val fShift = (width - ringSizePx).toFloat()
+        if (fShift != 0f) canvas.translate(fShift, 0f)
+
         val t = RingTheme.current
-        val c = width - ringSizePx / 2f   // F129: anclado al borde derecho (END)
+        val c = ringSizePx / 2f                     // centro local del ring
         val stroke = ringSizePx * strokeRatio
-        val arcR = c - stroke / 2f
+        val arcR = ringSizePx / 2f - stroke / 2f    // F129: del TAMAÑO del ring (no de c)
         val rect = RectF(c - arcR, c - arcR, c + arcR, c + arcR)
 
         // Parámetros según el estilo elegido
@@ -3032,6 +3048,8 @@ class RingView(context: Context) : View(context) {
         drawCallLayer(canvas)
         // F107: chips de suma de tiempo (+1/+5/+10 min)
         drawAddTimeLayer(canvas)
+
+        if (fShift != 0f) canvas.translate(-fShift, 0f)   // F129: deshacer
     }
 
     /**
