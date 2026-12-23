@@ -1468,6 +1468,25 @@ class RingView(context: Context) : View(context) {
     /** Altura extra que ocupa la píldora en la ventana. */
     private fun callExtraPx(): Float = if (callActive) dp(10f) + dp(38f) else 0f
 
+    /** F119/F129: texto de la píldora — el nombre del llamador o el estado. */
+    private fun callRawText(): String =
+        "📞 " + (callName ?: context.getString(
+            if (callRinging) R.string.call_incoming else R.string.call_active
+        ))
+
+    /** F129: ancho de la ventana con la píldora de llamada — «📞 nombre/estado»
+     *  necesita hueco; con el ancho del ring el hueco del texto quedaba en 0
+     *  (`rect.width() −34dp` ≈ 0 con el ring de40dp) y solo se veía el punto.
+     *  Se mide el texto y se pide el ancho justo (con suelo y techo). El ring
+     *  se ancla al borde derecho (Gravity.END), así que la ventana crece hacia
+     *  la IZQUIERDA y el ring no se mueve de su sitio. */
+    private fun callPillWidthPx(): Float {
+        if (!callActive) return ringSizePx
+        callTextPaint.textSize = dp(10f)
+        val needed = callTextPaint.measureText(callRawText()) + dp(30f)
+        return minOf(maxOf(ringSizePx, needed, dp(84f)), dp(200f))
+    }
+
     /** F119: muestra la píldora (ringing = entrante, si no = en curso). */
     fun showCall(ringing: Boolean, name: String?) {
         callActive = true
@@ -1534,7 +1553,8 @@ class RingView(context: Context) : View(context) {
     private fun callHitTest(x: Float, y: Float): Boolean {
         if (!callActive) return false
         val top = ringSizePx + (mediaExtraPx() - callExtraPx()) + dp(10f)
-        return x >= dp(3f) && x <= ringSizePx - dp(3f) &&
+        // F129: todo el ancho de la píldora (antes solo el ancho del ring)
+        return x >= dp(3f) && x <= width - dp(3f) &&
             y >= top && y <= top + dp(38f)
     }
 
@@ -1543,24 +1563,26 @@ class RingView(context: Context) : View(context) {
         if (ambientShrink > 0.01f) return   // F78: encogido en horizontal → nada
         if (!callActive) return
         val top = ringSizePx + (mediaExtraPx() - callExtraPx()) + dp(10f)
-        val rect = RectF(dp(3f), top, ringSizePx - dp(3f), top + dp(38f))
+        // F129: la píldora ocupa el ancho de la ventana (que crece hacia la
+        // izquierda con Gravity.END); el ring queda anclado al borde derecho.
+        val rect = RectF(dp(3f), top, width - dp(3f), top + dp(38f))
         fillPaint.color = withAlpha(Color.rgb(26, 32, 44), 0.94f)
         canvas.drawRoundRect(rect, dp(12f), dp(12f), fillPaint)
         // Acento: rojo mientras suena, ámbar en curso (identidad del sistema)
         val accent = if (callRinging) Color.rgb(239, 68, 68) else Color.rgb(245, 158, 11)
         fillPaint.color = withAlpha(accent, 0.95f)
         canvas.drawCircle(rect.left + dp(13f), rect.centerY(), dp(5f), fillPaint)
-        val raw = "📞 " + (callName ?: context.getString(
-            if (callRinging) R.string.call_incoming else R.string.call_active
-        ))
+        val raw = callRawText()   // F129: mismo texto que define el ancho
         callTextPaint.textSize = dp(10f)
         callTextPaint.color = Color.WHITE
-        val maxW = rect.width() - dp(34f)
+        // F129: hueco real (el punto llega a18dp y el texto empieza en22dp);
+        // antes restaba34dp y con el ancho del ring el resultado era ~0.
+        val maxW = rect.width() - dp(26f)
         val txt = android.text.TextUtils.ellipsize(
             raw, callTextPaint, maxW, android.text.TextUtils.TruncateAt.END
         ).toString()
         val baseline = rect.centerY() - (callTextPaint.descent() + callTextPaint.ascent()) / 2f
-        canvas.drawText(txt, rect.left + dp(24f), baseline, callTextPaint)
+        canvas.drawText(txt, rect.left + dp(22f), baseline, callTextPaint)
     }
 
     // ---------- F62: accesos para la vista previa en vivo de Ajustes ----------
@@ -2410,8 +2432,9 @@ class RingView(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // F51: con el ring de media activo la ventana crece hacia abajo
         // F70: y con el modo Porcentaje, para que el % no se corte
+        // F129: y con la píldora de llamada, para que el texto del llamador quepa
         val h = (ringSizePx + mediaExtraPx() + pctExtraPx()).toInt()
-        setMeasuredDimension(ringSizePx.toInt(), h)
+        setMeasuredDimension(callPillWidthPx().toInt(), h)
     }
 
     // ---------- Pinturas ----------
@@ -2463,7 +2486,7 @@ class RingView(context: Context) : View(context) {
         if (appear <= 0.01f) return
 
         val t = RingTheme.current
-        val c = width / 2f
+        val c = width - ringSizePx / 2f   // F129: anclado al borde derecho (END)
         val stroke = ringSizePx * strokeRatio
         val arcR = c - stroke / 2f
         val rect = RectF(c - arcR, c - arcR, c + arcR, c + arcR)
