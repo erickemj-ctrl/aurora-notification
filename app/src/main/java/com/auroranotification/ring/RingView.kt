@@ -1461,9 +1461,17 @@ class RingView(context: Context) : View(context) {
     private var callRinging = false
     private var callName: String? = null
     private var pendingCallTap = false
+    private var pendingCallBtn = 0      // F133:0 nada ·1 píldora ·2 rechazar ·3 contestar
+    // F133: botones Contestar / Rechazar (solo cuando la llamada suena)
+    private var callHasAnswer = false
+    private var callHasDecline = false
 
     /** Toque en la píldora → abrir la app de teléfono (el servicio la resuelve). */
     var onCallTap: (() -> Unit)? = null
+
+    /** F133: pulsar «Contestar» / «Rechazar» en la píldora. */
+    var onCallAnswer: (() -> Unit)? = null
+    var onCallDecline: (() -> Unit)? = null
 
     /** Altura extra que ocupa la píldora en la ventana. */
     private fun callExtraPx(): Float = if (callActive) dp(10f) + dp(38f) else 0f
@@ -1483,15 +1491,25 @@ class RingView(context: Context) : View(context) {
     private fun callPillWidthPx(): Float {
         if (!callActive) return ringSizePx
         callTextPaint.textSize = dp(10f)
-        val needed = callTextPaint.measureText(callRawText()) + dp(30f)
-        return minOf(maxOf(ringSizePx, needed, dp(84f)), dp(200f))
+        // F133: si suena y hay botones, dejarles su hueco (6+28+4+28 = 66dp)
+        val btns = if (callRinging && (callHasAnswer || callHasDecline)) dp(66f) else 0f
+        val needed = callTextPaint.measureText(callRawText()) + dp(30f) + btns
+        return minOf(maxOf(ringSizePx, needed, dp(84f)), dp(260f))
     }
 
-    /** F119: muestra la píldora (ringing = entrante, si no = en curso). */
-    fun showCall(ringing: Boolean, name: String?) {
+    /** F119: muestra la píldora (ringing = entrante, si no = en curso).
+     *  F133: con hasAnswer/hasDecline dibuja los botones de contestar/rechazar. */
+    fun showCall(
+        ringing: Boolean,
+        name: String?,
+        hasAnswer: Boolean = false,
+        hasDecline: Boolean = false
+    ) {
         callActive = true
         callRinging = ringing
         callName = name
+        callHasAnswer = hasAnswer
+        callHasDecline = hasDecline
         requestLayout()   // la ventana crece hacia abajo (como la brújula)
         invalidate()
     }
@@ -1501,6 +1519,8 @@ class RingView(context: Context) : View(context) {
         if (!callActive) return
         callActive = false
         callName = null
+        callHasAnswer = false
+        callHasDecline = false
         requestLayout()
         invalidate()
     }
@@ -1549,13 +1569,25 @@ class RingView(context: Context) : View(context) {
         drawEmoji(canvas, e, cx, cy, r * 0.46f, 1f)
     }
 
-    /** F119: ¿la píldora está en este punto? (es el ÚLTIMO slot de la pila). */
-    private fun callHitTest(x: Float, y: Float): Boolean {
-        if (!callActive) return false
+    /** F133/F119: qué hay bajo el toque — 0 nada · 1 píldora (marcador) ·
+     *  2 rechazar · 3 contestar. */
+    private fun callHitTest(x: Float, y: Float): Int {
+        if (!callActive) return 0
         val top = ringSizePx + (mediaExtraPx() - callExtraPx()) + dp(10f)
         // F129: todo el ancho de la píldora (antes solo el ancho del ring)
-        return x >= dp(3f) && x <= width - dp(3f) &&
-            y >= top && y <= top + dp(38f)
+        if (x < dp(3f) || x > width - dp(3f) || y < top || y > top + dp(38f)) return 0
+        if (callRinging && (callHasAnswer || callHasDecline)) {
+            val bh = dp(38f) - dp(8f)
+            val by = top + dp(4f)
+            // mismas coordenadas que drawCallLayer (6+28+4+28 =66dp)
+            val bx = width - dp(3f) - dp(6f) - dp(28f)   // rechazar
+            val ax = bx - dp(32f)                        // contestar
+            if (y >= by && y <= by + bh) {
+                if (x >= bx && x <= bx + dp(28f)) return 2
+                if (x >= ax && x <= ax + dp(28f)) return 3
+            }
+        }
+        return 1
     }
 
     /** F119: píldora de llamada — redondeada, con 📞 y el nombre (o el estado). */
@@ -1578,14 +1610,38 @@ class RingView(context: Context) : View(context) {
         val raw = callRawText()   // F129: mismo texto que define el ancho
         callTextPaint.textSize = dp(10f)
         callTextPaint.color = Color.WHITE
-        // F129: hueco real (el punto llega a18dp y el texto empieza en22dp);
-        // antes restaba34dp y con el ancho del ring el resultado era ~0.
-        val maxW = rect.width() - dp(26f)
+        // F133: hueco para los botones Contestar / Rechazar (solo si suena)
+        val btns = callRinging && (callHasAnswer || callHasDecline)
+        val btnW = if (btns) dp(66f) else 0f
+        // F129: hueco real (el punto llega a18dp y el texto empieza en22dp)
+        val maxW = rect.width() - dp(22f) - btnW
         val txt = android.text.TextUtils.ellipsize(
             raw, callTextPaint, maxW, android.text.TextUtils.TruncateAt.END
         ).toString()
         val baseline = rect.centerY() - (callTextPaint.descent() + callTextPaint.ascent()) / 2f
         canvas.drawText(txt, rect.left + dp(22f), baseline, callTextPaint)
+
+        if (btns) {
+            // F133: ✓ Contestar (verde) y ✕ Rechazar (rojo) a la derecha
+            // hueco total =6 (margen) +28 +4 +28 =66dp, igual que btnW
+            val bh = rect.height() - dp(8f)
+            val by = rect.top + dp(4f)
+            val bx = rect.right - dp(6f) - dp(28f)     // rechazar
+            val ax = bx - dp(32f)                      // contestar
+            val cyTxt = by + bh / 2f - (callTextPaint.descent() + callTextPaint.ascent()) / 2f
+            fillPaint.color = withAlpha(Color.rgb(239, 68, 68), 0.95f)
+            canvas.drawRoundRect(RectF(bx, by, bx + dp(28f), by + bh), dp(8f), dp(8f), fillPaint)
+            callTextPaint.textSize = dp(12f)
+            callTextPaint.textAlign = Paint.Align.CENTER
+            callTextPaint.color = Color.WHITE
+            canvas.drawText("✕", bx + dp(14f), cyTxt, callTextPaint)
+            fillPaint.color = withAlpha(Color.rgb(52, 211, 153), 0.95f)
+            canvas.drawRoundRect(RectF(ax, by, ax + dp(28f), by + bh), dp(8f), dp(8f), fillPaint)
+            canvas.drawText("✓", ax + dp(14f), cyTxt, callTextPaint)
+            callTextPaint.textAlign = Paint.Align.LEFT  // restaurar
+            callTextPaint.textSize = dp(10f)
+        }
+
         canvas.restore()   // F129: cierra el save del desplazamiento
     }
 
@@ -1987,21 +2043,30 @@ class RingView(context: Context) : View(context) {
                     }
                 }
             }
-            // F119: píldora de llamada (último slot) — toque → app de teléfono
+            // F119/F133: píldora de llamada — toque → marcador · ✓ contestar · ✕ rechazar
             if (callActive) {
                 when (event.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
-                        if (callHitTest(event.x, event.y)) {
+                        val c = callHitTest(event.x, event.y)
+                        if (c != 0) {
                             pendingCallTap = true
+                            pendingCallBtn = c
                             return true
                         }
                     }
                     android.view.MotionEvent.ACTION_UP -> {
                         if (pendingCallTap) {
+                            val was = pendingCallBtn
                             pendingCallTap = false
-                            if (callHitTest(event.x, event.y)) {
+                            pendingCallBtn = 0
+                            val now = callHitTest(event.x, event.y)
+                            if (now != 0 && now == was) {
                                 performHaptic()
-                                onCallTap?.invoke()
+                                when (was) {
+                                    3 -> onCallAnswer?.invoke()
+                                    2 -> onCallDecline?.invoke()
+                                    else -> onCallTap?.invoke()
+                                }
                             }
                             return true
                         }
@@ -2009,6 +2074,7 @@ class RingView(context: Context) : View(context) {
                     android.view.MotionEvent.ACTION_CANCEL -> {
                         if (pendingCallTap) {
                             pendingCallTap = false
+                            pendingCallBtn = 0
                             return true
                         }
                     }

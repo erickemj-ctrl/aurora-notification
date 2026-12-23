@@ -100,6 +100,12 @@ object RingEvents {
     @Volatile
     var onCallName: ((String?) -> Unit)? = null
 
+    /** F133: acciones de la notificación de llamada — (contestar, rechazar).
+     *  Son los PendingIntent del propio marcador; solo viven en memoria
+     *  (REQ-007) y se envían desde la píldora del ring. */
+    @Volatile
+    var onCallActions: ((android.app.PendingIntent?, android.app.PendingIntent?) -> Unit)? = null
+
     /** F119 (depuración): simular una llamada — estado de telefonía + nombre. */
     @Volatile
     var onDebugCall: ((Int, String?) -> Unit)? = null

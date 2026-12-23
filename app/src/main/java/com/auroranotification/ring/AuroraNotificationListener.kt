@@ -149,6 +149,18 @@ class AuroraNotificationListener : NotificationListenerService() {
                             },
                             nm
                         )
+                        // F133 (SOLO depuración): inyectar acciones de prueba
+                        // para ver los botones Contestar/Rechazar y comprobar
+                        // que se envían, sin necesidad de una llamada real.
+                        if (st == "incoming") {
+                            val act = android.app.PendingIntent.getActivity(
+                                applicationContext, 7331,
+                                android.content.Intent(android.content.Intent.ACTION_DIAL)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                android.app.PendingIntent.FLAG_IMMUTABLE
+                            )
+                            RingEvents.onCallActions?.invoke(act, act)
+                        }
                         return
                     }
                     // F121 (SOLO depuración): sondeo isOpActive — `--es opcheck1`
@@ -305,6 +317,23 @@ class AuroraNotificationListener : NotificationListenerService() {
         if (n0?.category == android.app.Notification.CATEGORY_CALL) {
             val nm = ex0?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
             RingEvents.onCallName?.invoke(nm)
+            // F133: acciones de la notificación (Contestar / Rechazar). El
+            // PendingIntent lo crea el marcador; se guarda SOLO en memoria
+            // (REQ-007) y se envía desde la píldora del ring.
+            var ans: android.app.PendingIntent? = null
+            var dec: android.app.PendingIntent? = null
+            n0.actions?.forEach { a ->
+                val t = a.title?.toString()?.lowercase() ?: return@forEach
+                when {
+                    t.contains("contest") || t.contains("accept") || t.contains("answer") ||
+                        t.contains("responder") || t.contains("aceptar") ->
+                        if (ans == null) ans = a.actionIntent
+                    t.contains("rechaz") || t.contains("declin") || t.contains("reject") ||
+                        t.contains("dismiss") ->
+                        if (dec == null) dec = a.actionIntent
+                }
+            }
+            RingEvents.onCallActions?.invoke(ans, dec)
         }
 
         // F63: vista previa de mensajes — apagada por defecto.

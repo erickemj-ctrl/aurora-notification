@@ -255,7 +255,21 @@ class RingOverlayService : Service() {
                 // si la llamada ya está visible, actualiza el nombre al vuelo
                 if (callStateNow != TelephonyManager.CALL_STATE_IDLE) {
                     ringView?.showCall(
-                        callStateNow == TelephonyManager.CALL_STATE_RINGING, nm
+                        callStateNow == TelephonyManager.CALL_STATE_RINGING, nm,
+                        callAnswerIntent != null, callDeclineIntent != null
+                    )
+                }
+            }
+        }
+        // F133: acciones de la notificación → Contestar / Rechazar desde la píldora
+        RingEvents.onCallActions = { ans, dec ->
+            mainHandler.post {
+                callAnswerIntent = ans
+                callDeclineIntent = dec
+                if (callStateNow != TelephonyManager.CALL_STATE_IDLE) {
+                    ringView?.showCall(
+                        callStateNow == TelephonyManager.CALL_STATE_RINGING, callName,
+                        ans != null, dec != null
                     )
                 }
             }
@@ -372,6 +386,7 @@ class RingOverlayService : Service() {
         RingEvents.onDebugHide = null          // F113
         RingEvents.onDebugBurn = null          // F117
         RingEvents.onCallName = null           // F119
+        RingEvents.onCallActions = null        // F133
         RingEvents.onDebugCall = null          // F119
         RingEvents.onDebugOpCheck = null       // F121
         RingEvents.onDebugTemp = null          // F122
@@ -487,6 +502,9 @@ class RingOverlayService : Service() {
                 )
             }
         }
+        // F133: botones Contestar / Rechazar de la píldora (llamada entrante)
+        view.onCallAnswer = { haptic(); sendCallAction(answer = true) }
+        view.onCallDecline = { haptic(); sendCallAction(answer = false) }
         // F107: chips +1/+5/+10 min — suman a la cuenta atrás en marcha
         view.onAddTime = { mins -> haptic(); addCountdownMinutes(mins) }
         // F63: tocar la burbuja 💬 abre la tarjeta con el mensaje
@@ -2427,6 +2445,11 @@ class RingOverlayService : Service() {
      *  del marcador, EXTRA_NAME; nunca se guarda en disco, REQ-007). */
     private var callName: String? = null
 
+    /** F133: PendingIntent de Contestar / Rechazar de la notificación del
+     *  marcador — también SOLO en memoria (REQ-007). */
+    private var callAnswerIntent: android.app.PendingIntent? = null
+    private var callDeclineIntent: android.app.PendingIntent? = null
+
     /** F119: estado de llamada → píldora en el ring (entrante / en curso). */
     private fun applyCallState(state: Int) {
         val v = ringView ?: return
@@ -2434,20 +2457,44 @@ class RingOverlayService : Service() {
         when (state) {
             TelephonyManager.CALL_STATE_RINGING -> {
                 android.util.Log.d(
-                    "AuroraDbg", "F119 llamada ENTRANTE nombre=${callName ?: "-"}"
+                    "AuroraDbg", "F119 llamada ENTRANTE nombre=${callName ?: "-"} " +
+                        "answer=${callAnswerIntent != null} decline=${callDeclineIntent != null}"
                 )
-                v.showCall(ringing = true, name = callName)
+                v.showCall(
+                    ringing = true, name = callName,
+                    hasAnswer = callAnswerIntent != null,
+                    hasDecline = callDeclineIntent != null
+                )
             }
             TelephonyManager.CALL_STATE_OFFHOOK -> {
                 android.util.Log.d(
                     "AuroraDbg", "F119 llamada EN CURSO nombre=${callName ?: "-"}"
                 )
-                v.showCall(ringing = false, name = callName)
+                // F133: en curso no hay acciones (contestar ya no aplica)
+                v.showCall(
+                    ringing = false, name = callName,
+                    hasAnswer = false, hasDecline = false
+                )
             }
             else -> {
                 android.util.Log.d("AuroraDbg", "F119 llamada terminada")
                 v.hideCall()
                 callName = null
+                callAnswerIntent = null      // F133
+                callDeclineIntent = null     // F133
+            }
+        }
+    }
+
+    /** F133: envía la acción de la notificación (contestar / rechazar). Si no
+     *  está disponible o el sistema la rechaza, abre el marcador (como antes). */
+    private fun sendCallAction(answer: Boolean) {
+        val pi = if (answer) callAnswerIntent else callDeclineIntent
+        val ok = pi != null && runCatching { pi.send() }.isSuccess
+        android.util.Log.d("AuroraDbg", "F133 call action answer=$answer ok=$ok")
+        if (!ok) {
+            runCatching {
+                startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }
     }
